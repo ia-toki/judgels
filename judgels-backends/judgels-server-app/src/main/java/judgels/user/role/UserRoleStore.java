@@ -1,16 +1,16 @@
 package judgels.user.role;
 
 import jakarta.inject.Inject;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserWithRoles;
+import judgels.persistence.api.Page;
 import judgels.persistence.dao.UserRoleDao;
 import judgels.persistence.model.UserRoleModel;
 
@@ -32,26 +32,20 @@ public class UserRoleStore {
                 .collect(Collectors.toList());
     }
 
-    public List<UserWithRoles> getUsersWithRoles() {
-        Map<String, Set<UserRole>> rolesByUserJid = new LinkedHashMap<>();
-        for (UserRoleModel m : userRoleDao.selectAll()) {
+    public Page<UserWithRoles> getUsersWithRoles(Set<UserRole> roles, String term, int pageNumber, int pageSize) {
+        Page<String> userJids = userRoleDao.selectPagedUserJidsByRoles(roles, term, pageNumber, pageSize);
+
+        Map<String, Set<UserRole>> rolesByUserJid = new HashMap<>();
+        for (UserRoleModel m : userRoleDao.selectAllByUserJids(userJids.getPage())) {
             rolesByUserJid.computeIfAbsent(m.userJid, k -> EnumSet.noneOf(UserRole.class)).add(UserRole.valueOf(m.role));
         }
 
-        List<UserWithRoles> superadmins = new ArrayList<>();
-        List<UserWithRoles> others = new ArrayList<>();
-        for (Map.Entry<String, Set<UserRole>> e : rolesByUserJid.entrySet()) {
-            Set<UserRole> roles = e.getValue();
-            UserWithRoles userWithRoles = new UserWithRoles.Builder()
-                    .userJid(e.getKey())
-                    .roles(expand(roles))
-                    .build();
-            (roles.contains(UserRole.SUPERADMIN) ? superadmins : others).add(userWithRoles);
-        }
-
-        List<UserWithRoles> result = new ArrayList<>(superadmins);
-        result.addAll(others);
-        return result;
+        return userJids.mapPage(page -> page.stream()
+                .<UserWithRoles>map(userJid -> new UserWithRoles.Builder()
+                        .userJid(userJid)
+                        .roles(expand(rolesByUserJid.getOrDefault(userJid, EnumSet.noneOf(UserRole.class))))
+                        .build())
+                .toList());
     }
 
     public void setRoles(String userJid, Set<UserRole> roles, Set<UserRole> scope) {

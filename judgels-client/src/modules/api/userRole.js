@@ -1,3 +1,5 @@
+import { stringify } from 'query-string';
+
 import { APP_CONFIG } from '../../conf';
 import { get, post, put } from './http';
 
@@ -27,8 +29,9 @@ export const isTrainingAdmin = roles => holds(roles, UserRole.TrainingAdmin);
 const baseURL = `${APP_CONFIG.apiUrl}/v2/user-roles`;
 
 export const userRoleAPI = {
-  getRoles: token => {
-    return get(baseURL, token);
+  getRoles: (token, roles, term, page) => {
+    const params = stringify({ role: roles, term, page });
+    return get(`${baseURL}?${params}`, token);
   },
 
   addRoles: (token, usernames, roles) => {

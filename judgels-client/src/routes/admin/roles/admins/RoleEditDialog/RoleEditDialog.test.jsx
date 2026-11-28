@@ -1,0 +1,50 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { setSession } from '../../../../../modules/session';
+import { QueryClientProviderWrapper } from '../../../../../test/QueryClientProviderWrapper';
+import { TestRouter } from '../../../../../test/RouterWrapper';
+import { nockApi } from '../../../../../utils/nock';
+import { RoleEditDialog } from './RoleEditDialog';
+
+describe('RoleEditDialog', () => {
+  beforeEach(() => {
+    setSession('token', { jid: 'userJid1' });
+  });
+
+  const renderComponent = async (user, onClose = () => {}) => {
+    await act(async () =>
+      render(
+        <QueryClientProviderWrapper>
+          <TestRouter>
+            <RoleEditDialog user={user} onClose={onClose} />
+          </TestRouter>
+        </QueryClientProviderWrapper>
+      )
+    );
+  };
+
+  test('locks the own system admin role', async () => {
+    await renderComponent({ userJid: 'userJid1', username: 'andi', roles: ['SYSTEM_ADMIN'], isSelf: true });
+    expect(await screen.findByRole('checkbox', { name: /system admin/i })).toBeDisabled();
+  });
+
+  test('edits the roles of a user, keeping the problem writer role', async () => {
+    const onClose = vi.fn();
+    await renderComponent(
+      { userJid: 'userJid2', username: 'budi', roles: ['PROBLEM_ADMIN', 'PROBLEM_WRITER'], isSelf: false },
+      onClose
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('checkbox', { name: /problem admin/i })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: /contest admin/i }));
+
+    const scope = nockApi()
+      .put('/v2/user-roles/userJid2', ['PROBLEM_WRITER', 'PROBLEM_ADMIN', 'CONTEST_ADMIN'])
+      .reply(200);
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(scope.isDone()).toBe(true));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+});

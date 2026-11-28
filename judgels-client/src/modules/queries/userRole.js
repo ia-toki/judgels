@@ -4,11 +4,13 @@ import { userRoleAPI } from '../api/userRole';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
-export const userRolesQueryOptions = () =>
-  queryOptions({
-    queryKey: ['user-roles'],
-    queryFn: () => userRoleAPI.getRoles(getToken()),
+export const userRolesQueryOptions = params => {
+  const { roles, term, page } = params || {};
+  return queryOptions({
+    queryKey: ['user-roles', ...(params ? [params] : [])],
+    queryFn: () => userRoleAPI.getRoles(getToken(), roles, term, page),
   });
+};
 
 export const addUserRolesMutationOptions = () => ({
   mutationFn: ({ usernames, roles }) => userRoleAPI.addRoles(getToken(), usernames, roles),

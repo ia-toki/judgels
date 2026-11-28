@@ -1,42 +1,36 @@
-import { Alert, Button, Classes, HTMLTable, Intent, Tag } from '@blueprintjs/core';
+import { Alert, Button, HTMLTable, Intent, Tag } from '@blueprintjs/core';
 import { Edit, Trash } from '@blueprintjs/icons';
 import { Flex } from '@blueprintjs/labs';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { ActionButtons } from '../../../../../components/ActionButtons/ActionButtons';
-import { ButtonLink } from '../../../../../components/ButtonLink/ButtonLink';
 import { UserRef } from '../../../../../components/UserRef/UserRef';
-import { adminRoles, isSuperadmin } from '../../../../../modules/api/userRole';
+import { adminRoles } from '../../../../../modules/api/userRole';
 import { setUserRolesMutationOptions } from '../../../../../modules/queries/userRole';
 import { useSession } from '../../../../../modules/session';
 import { getRoleFields } from '../RoleCheckboxes/RoleCheckboxes';
+import { RoleEditDialog } from '../RoleEditDialog/RoleEditDialog';
 
 import * as toastActions from '../../../../../modules/toast/toastActions';
-
-export function buildUsers(roles, actorJid) {
-  const { data, profilesMap } = roles;
-  const users = data.map(({ userJid, roles }) => ({
-    userJid,
-    roles,
-    profile: profilesMap[userJid],
-    username: profilesMap[userJid]?.username ?? userJid,
-    isSuperadmin: isSuperadmin(roles),
-    isSelf: userJid === actorJid,
-  }));
-  return users.sort((a, b) => a.username.localeCompare(b.username));
-}
 
 export function RolesSection({ roles }) {
   const { user: actor } = useSession();
 
+  const [userToEdit, setUserToEdit] = useState(undefined);
   const [userToRemove, setUserToRemove] = useState(undefined);
 
   const removeRoleMutation = useMutation(setUserRolesMutationOptions(userToRemove?.userJid));
 
   const roleFields = getRoleFields();
-  const allUsers = buildUsers(roles, actor?.jid);
-  const users = allUsers.filter(user => !user.isSuperadmin && user.roles.some(role => adminRoles.includes(role)));
+  const { data, profilesMap } = roles;
+  const users = data.page.map(({ userJid, roles }) => ({
+    userJid,
+    roles,
+    profile: profilesMap[userJid],
+    username: profilesMap[userJid]?.username ?? userJid,
+    isSelf: userJid === actor?.jid,
+  }));
 
   const removeUser = async () => {
     await removeRoleMutation.mutateAsync(userToRemove.roles.filter(role => !adminRoles.includes(role)));
@@ -46,14 +40,7 @@ export function RolesSection({ roles }) {
 
   const renderActions = user => (
     <ActionButtons flexWrap="nowrap">
-      <ButtonLink
-        small
-        className={Classes.MINIMAL}
-        aria-label={`Edit ${user.username}`}
-        to={`/admin/roles/admins/${user.username}`}
-      >
-        <Edit />
-      </ButtonLink>
+      <Button small minimal icon={<Edit />} aria-label={`Edit ${user.username}`} onClick={() => setUserToEdit(user)} />
       <Button
         small
         minimal
@@ -91,6 +78,8 @@ export function RolesSection({ roles }) {
         </thead>
         <tbody>{users.map(renderRow)}</tbody>
       </HTMLTable>
+
+      <RoleEditDialog user={userToEdit} onClose={() => setUserToEdit(undefined)} />
 
       <Alert
         isOpen={userToRemove !== undefined}

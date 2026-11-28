@@ -52,7 +52,6 @@ import {
 import { basicProfileQueryOptions } from '../../modules/queries/profile';
 import { userByUsernameQueryOptions } from '../../modules/queries/user';
 import { userInfoQueryOptions } from '../../modules/queries/userInfo';
-import { userRolesQueryOptions } from '../../modules/queries/userRole';
 import { queryClient } from '../../modules/queryClient';
 import { isRatingEnabled, isTrainingEnabled } from '../../modules/webConfig';
 import { createDocumentTitle } from '../../utils/title';
@@ -117,44 +116,12 @@ export const createAdminRoutes = appRoute => {
     component: lazyRouteComponent(retryImport(() => import('./roles/admins/RolesPage/RolesPage'))),
   });
 
-  const adminRoleAddRoute = createRoute({
-    getParentRoute: () => adminRoute,
-    path: 'roles/admins/-/add',
-    component: lazyRouteComponent(retryImport(() => import('./roles/admins/add/RoleAddPage/RoleAddPage'))),
-    loader: async () => {
-      await queryClient.ensureQueryData(userRolesQueryOptions());
-    },
-  });
-
   const adminProblemWritersRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: 'roles/problem-writers',
     component: lazyRouteComponent(
       retryImport(() => import('./roles/problemWriters/ProblemWritersPage/ProblemWritersPage'))
     ),
-    loader: async () => {
-      await queryClient.ensureQueryData(userRolesQueryOptions());
-    },
-  });
-
-  const adminProblemWriterAddRoute = createRoute({
-    getParentRoute: () => adminRoute,
-    path: 'roles/problem-writers/-/add',
-    component: lazyRouteComponent(
-      retryImport(() => import('./roles/problemWriters/add/ProblemWriterAddPage/ProblemWriterAddPage'))
-    ),
-    loader: async () => {
-      await queryClient.ensureQueryData(userRolesQueryOptions());
-    },
-  });
-
-  const adminRoleEditRoute = createRoute({
-    getParentRoute: () => adminRoute,
-    path: 'roles/admins/$username',
-    component: lazyRouteComponent(retryImport(() => import('./roles/admins/single/RoleEditPage/RoleEditPage'))),
-    loader: async () => {
-      await queryClient.ensureQueryData(userRolesQueryOptions());
-    },
   });
 
   const adminRatingsRoute = createRoute({
@@ -742,10 +709,7 @@ export const createAdminRoutes = appRoute => {
     adminUserRoute,
     adminRolesRoute,
     adminRoleAdminsRoute,
-    adminRoleAddRoute,
     adminProblemWritersRoute,
-    adminProblemWriterAddRoute,
-    adminRoleEditRoute,
     adminRatingsRoute,
     adminContestRatingChangesRoute,
     adminContestsRoute,
