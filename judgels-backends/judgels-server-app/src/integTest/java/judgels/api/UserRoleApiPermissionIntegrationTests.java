@@ -6,6 +6,7 @@ import judgels.api.user.User;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserRolesAddData;
 import judgels.client.UserRoleClient;
+import judgels.client.UserRoleClient.GetRolesParams;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ public class UserRoleApiPermissionIntegrationTests extends BaseJudgelsApiIntegra
 
     private ThrowingCallable getAddSetRoles(String token, UserRole role) {
         return callAll(
-                () -> userRoleClient.getRoles(token),
+                () -> userRoleClient.getRoles(token, new GetRolesParams()),
                 () -> userRoleClient.addRoles(token, new UserRolesAddData.Builder()
                         .addUsernames("user")
                         .addRoles(role)

@@ -1,35 +1,39 @@
 import { Alert, Button, HTMLTable, Intent } from '@blueprintjs/core';
 import { Trash } from '@blueprintjs/icons';
 import { Flex } from '@blueprintjs/labs';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useLocation } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { ContentCard } from '../../../../../components/ContentCard/ContentCard';
+import { LoadingState } from '../../../../../components/LoadingState/LoadingState';
+import Pagination from '../../../../../components/Pagination/Pagination';
+import SearchBox from '../../../../../components/SearchBox/SearchBox';
 import { UserRef } from '../../../../../components/UserRef/UserRef';
-import { UserRole, isSuperadmin } from '../../../../../modules/api/userRole';
+import { UserRole } from '../../../../../modules/api/userRole';
 import { setUserRolesMutationOptions, userRolesQueryOptions } from '../../../../../modules/queries/userRole';
 import { RolesTopbar } from '../../RolesTopbar/RolesTopbar';
 
 import * as toastActions from '../../../../../modules/toast/toastActions';
 import { RolesActions } from '../../RolesActions/RolesActions';
 
+const PAGE_SIZE = 20;
+
 export default function ProblemWritersPage() {
-  const {
-    data: { data, profilesMap },
-  } = useSuspenseQuery(userRolesQueryOptions());
+  const location = useLocation();
+  const term = location.search.term;
+  const page = location.search.page;
+
+  const { data: response, isFetching } = useQuery(
+    userRolesQueryOptions({ roles: [UserRole.ProblemWriter], term, page })
+  );
 
   const [writerToRemove, setWriterToRemove] = useState(undefined);
   const removeWriterMutation = useMutation(setUserRolesMutationOptions(writerToRemove?.userJid));
 
-  const writers = data
-    .filter(({ roles }) => roles.includes(UserRole.ProblemWriter) && !isSuperadmin(roles))
-    .map(({ userJid, roles }) => ({
-      userJid,
-      roles,
-      profile: profilesMap[userJid],
-      username: profilesMap[userJid]?.username ?? userJid,
-    }))
-    .sort((a, b) => a.username.localeCompare(b.username));
+  const searchBoxUpdateQueries = (term, queries) => {
+    return { ...queries, page: undefined, term };
+  };
 
   const removeWriter = async () => {
     await removeWriterMutation.mutateAsync(writerToRemove.roles.filter(role => role !== UserRole.ProblemWriter));
@@ -38,6 +42,18 @@ export default function ProblemWritersPage() {
   };
 
   const renderContent = () => {
+    if (!response) {
+      return <LoadingState />;
+    }
+
+    const { data, profilesMap } = response;
+    const writers = data.page.map(({ userJid, roles }) => ({
+      userJid,
+      roles,
+      profile: profilesMap[userJid],
+      username: profilesMap[userJid]?.username ?? userJid,
+    }));
+
     if (writers.length === 0) {
       return (
         <p>
@@ -78,7 +94,9 @@ export default function ProblemWritersPage() {
     <ContentCard title="Roles" action={<RolesActions />}>
       <Flex flexDirection="column" gap={5}>
         <RolesTopbar activeItemPath="/admin/roles/problem-writers" />
+        <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={term || ''} isLoading={isFetching} />
         {renderContent()}
+        {response && <Pagination pageSize={PAGE_SIZE} totalCount={response.data.totalCount} />}
       </Flex>
 
       <Alert

@@ -1,45 +1,34 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { setSession } from '../../../../../../modules/session';
-import { QueryClientProviderWrapper } from '../../../../../../test/QueryClientProviderWrapper';
-import { TestRouter } from '../../../../../../test/RouterWrapper';
-import { nockApi } from '../../../../../../utils/nock';
-import RoleAddPage from './RoleAddPage';
+import { setSession } from '../../../../../modules/session';
+import { QueryClientProviderWrapper } from '../../../../../test/QueryClientProviderWrapper';
+import { TestRouter } from '../../../../../test/RouterWrapper';
+import { nockApi } from '../../../../../utils/nock';
+import { RoleAddDialog } from './RoleAddDialog';
 
-describe('RoleAddPage', () => {
+describe('RoleAddDialog', () => {
   beforeEach(() => {
     setSession('token', { jid: 'userJid1' });
   });
 
-  const renderComponent = async () => {
-    nockApi()
-      .get('/v2/user-roles')
-      .reply(200, {
-        data: [
-          {
-            userJid: 'superadminJid',
-            roles: ['SUPERADMIN', 'SYSTEM_ADMIN', 'PROBLEM_ADMIN', 'CONTEST_ADMIN', 'TRAINING_ADMIN'],
-          },
-        ],
-        profilesMap: { superadminJid: { username: 'superadmin' } },
-      })
-      .persist();
-
+  const openDialog = async () => {
     await act(async () =>
       render(
         <QueryClientProviderWrapper>
-          <TestRouter initialEntries={['/admin/roles/admins/-/add']}>
-            <RoleAddPage />
+          <TestRouter>
+            <RoleAddDialog />
           </TestRouter>
         </QueryClientProviderWrapper>
       )
     );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /add admins/i }));
+    return user;
   };
 
   test('adds admins, keeping the users not found', async () => {
-    await renderComponent();
-    const user = userEvent.setup();
+    const user = await openDialog();
 
     await user.type(await screen.findByLabelText(/usernames/i), 'caca\ndodi');
     expect(screen.getByRole('button', { name: /^submit$/i })).toBeDisabled();
@@ -55,14 +44,17 @@ describe('RoleAddPage', () => {
     expect(screen.getByLabelText(/usernames/i)).toHaveValue('dodi');
   });
 
-  test('rejects the superadmin', async () => {
-    await renderComponent();
-    const user = userEvent.setup();
+  test('closes after adding every user', async () => {
+    const user = await openDialog();
 
-    await user.type(await screen.findByLabelText(/usernames/i), 'superadmin');
+    await user.type(await screen.findByLabelText(/usernames/i), 'caca');
     await user.click(screen.getByRole('checkbox', { name: /contest admin/i }));
+
+    nockApi()
+      .post('/v2/user-roles/add', { usernames: ['caca'], roles: ['CONTEST_ADMIN'] })
+      .reply(200, { addedUserProfilesMap: { caca: { username: 'caca' } } });
     await user.click(screen.getByRole('button', { name: /^submit$/i }));
 
-    expect(await screen.findByText('superadmin already holds every role.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

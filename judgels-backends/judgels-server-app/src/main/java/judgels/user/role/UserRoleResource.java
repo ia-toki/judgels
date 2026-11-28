@@ -11,6 +11,7 @@ import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
@@ -18,7 +19,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import java.util.List;
+import jakarta.ws.rs.QueryParam;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,6 +30,7 @@ import judgels.api.user.role.UserRolesAddResponse;
 import judgels.api.user.role.UserRolesResponse;
 import judgels.api.user.role.UserWithRoles;
 import judgels.core.api.AuthHeader;
+import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
 import judgels.user.UserRoleChecker;
@@ -36,6 +38,8 @@ import judgels.user.UserStore;
 
 @Path("/api/v2/user-roles")
 public class UserRoleResource {
+    private static final int PAGE_SIZE = 20;
+
     @Inject protected ActorChecker actorChecker;
     @Inject protected UserRoleChecker roleChecker;
     @Inject protected UserStore userStore;
@@ -47,22 +51,27 @@ public class UserRoleResource {
     @GET
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
-    public UserRolesResponse getRoles(@HeaderParam(AUTHORIZATION) AuthHeader authHeader) {
+    public UserRolesResponse getRoles(
+            @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
+            @QueryParam("role") Set<UserRole> rolesFilter,
+            @QueryParam("term") @DefaultValue("") String termFilter,
+            @QueryParam("page") @DefaultValue("1") int pageNumber) {
+
         String actorJid = actorChecker.check(authHeader);
         Set<UserRole> manageableRoles = roleChecker.getManageableRoles(actorJid);
         checkAllowed(!manageableRoles.isEmpty());
 
-        List<UserWithRoles> roles = userRoleStore.getUsersWithRoles()
-                .stream()
-                .map(u -> withOnlyRoles(u, manageableRoles))
-                .filter(u -> !u.getRoles().isEmpty())
-                .collect(Collectors.toList());
+        Set<UserRole> roles = rolesFilter.isEmpty() ? manageableRoles : rolesFilter;
+        checkAllowed(manageableRoles.containsAll(roles));
 
-        var userJids = Lists.transform(roles, UserWithRoles::getUserJid);
+        Page<UserWithRoles> users = userRoleStore.getUsersWithRoles(roles, termFilter, pageNumber, PAGE_SIZE)
+                .mapPage(page -> Lists.transform(page, u -> withOnlyRoles(u, manageableRoles)));
+
+        var userJids = Lists.transform(users.getPage(), UserWithRoles::getUserJid);
         Map<String, Profile> profilesMap = profileStore.getProfiles(userJids);
 
         return new UserRolesResponse.Builder()
-                .data(roles)
+                .data(users)
                 .profilesMap(profilesMap)
                 .build();
     }
@@ -86,10 +95,9 @@ public class UserRoleResource {
 
         Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(data.getUsernames());
         for (String userJid : usernameToJidMap.values()) {
-            checkAllowed(!isSuperadmin(userJid));
-        }
-        for (String userJid : usernameToJidMap.values()) {
-            userRoleStore.addRoles(userJid, data.getRoles());
+            if (!isSuperadmin(userJid)) {
+                userRoleStore.addRoles(userJid, data.getRoles());
+            }
         }
 
         Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
