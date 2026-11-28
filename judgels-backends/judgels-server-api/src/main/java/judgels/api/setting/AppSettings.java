@@ -13,6 +13,7 @@ public interface AppSettings {
     String getName();
     String getSlogan();
     Optional<String> getAnnouncement();
+    Optional<String> getFooter();
 
     class Builder extends ImmutableAppSettings.Builder {}
 }

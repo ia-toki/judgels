@@ -49,6 +49,7 @@ public class SettingCreator {
                     .name(app.getName().isEmpty() ? AppSettings.DEFAULT_NAME : app.getName())
                     .slogan(app.getSlogan().isEmpty() ? AppSettings.DEFAULT_SLOGAN : app.getSlogan())
                     .announcement(app.getAnnouncement())
+                    .footer(app.getFooter())
                     .build());
         }
         if (!homeInitialized) {
