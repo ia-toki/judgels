@@ -13,6 +13,7 @@ public interface UserWebConfig {
     String getAppName();
     String getAppSlogan();
     Optional<String> getAppAnnouncement();
+    Optional<String> getAppFooter();
     String getHomeBanner();
     Optional<String> getGoogleAuthClientId();
     Optional<String> getRecaptchaSiteKey();

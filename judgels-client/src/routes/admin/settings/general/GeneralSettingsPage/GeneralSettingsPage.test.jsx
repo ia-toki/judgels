@@ -14,7 +14,12 @@ describe('GeneralSettingsPage', () => {
   });
 
   const settings = {
-    app: { name: 'Judgels', slogan: 'Programming Contest System', announcement: 'Hi' },
+    app: {
+      name: 'Judgels',
+      slogan: 'Programming Contest System',
+      announcement: 'Hi',
+      footer: 'Privacy Policy',
+    },
     home: { banner: 'Welcome' },
     session: { disableLogout: false, maxConcurrentSessionsPerUser: 5 },
   };
@@ -42,6 +47,7 @@ describe('GeneralSettingsPage', () => {
 
     expect(screen.getByText('Judgels')).toBeInTheDocument();
     expect(screen.getByText('Programming Contest System')).toBeInTheDocument();
+    expect(screen.getByText('Privacy Policy')).toBeInTheDocument();
     expect(screen.getByText('Welcome')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
   });
@@ -83,7 +89,12 @@ describe('GeneralSettingsPage', () => {
 
     nockApi()
       .put('/v2/settings', {
-        app: { name: 'New Judge', slogan: 'Programming Contest System', announcement: 'Hi' },
+        app: {
+          name: 'New Judge',
+          slogan: 'Programming Contest System',
+          announcement: 'Hi',
+          footer: 'Privacy Policy',
+        },
       })
       .reply(200);
 

@@ -5,6 +5,10 @@
   padding-top: 12px;
 }
 
+.footer__custom p {
+  margin: 0;
+}
+
 @media only screen and (min-width: $breakpoint-tablet + 1) {
   .is-course-chapter-problem .footer {
     display: none;

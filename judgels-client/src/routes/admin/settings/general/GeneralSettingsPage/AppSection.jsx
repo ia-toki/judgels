@@ -24,6 +24,7 @@ export function AppSection({ app }) {
     { key: 'name', title: 'Name', value: app.name },
     { key: 'slogan', title: 'Slogan', value: app.slogan },
     { key: 'announcement', title: 'Announcement', value: <HtmlText>{app.announcement || ''}</HtmlText> },
+    { key: 'footer', title: 'Footer', value: <HtmlText>{app.footer || ''}</HtmlText> },
   ];
 
   const updateSettings = async values => {
@@ -33,6 +34,7 @@ export function AppSection({ app }) {
           name: values.name,
           slogan: values.slogan,
           announcement: values.announcement || '',
+          footer: values.footer || '',
         },
       },
       {
@@ -58,6 +60,7 @@ export function AppSection({ app }) {
         name: app.name,
         slogan: app.slogan,
         announcement: app.announcement,
+        footer: app.footer,
       };
       return (
         <Form onSubmit={updateSettings} initialValues={initialValues}>
@@ -72,6 +75,7 @@ export function AppSection({ app }) {
                   </tbody>
                 </HTMLTable>
                 <Field component={FormRichTextArea} rows={5} name="announcement" label="Announcement" />
+                <Field component={FormRichTextArea} rows={2} name="footer" label="Footer" />
                 <ActionButtons justifyContent="end">
                   <Button text="Cancel" disabled={submitting} onClick={() => setIsEditing(false)} />
                   <Button type="submit" text="Save" intent={Intent.PRIMARY} loading={submitting} />

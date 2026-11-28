@@ -45,6 +45,7 @@ public class UserWebResource {
                 .appName(settings.getApp().getName())
                 .appSlogan(settings.getApp().getSlogan())
                 .appAnnouncement(settings.getApp().getAnnouncement())
+                .appFooter(settings.getApp().getFooter())
                 .homeBanner(settings.getHome().getBanner())
                 .googleAuthClientId(googleAuth.map(GoogleAuth::getClientId))
                 .recaptchaSiteKey(trainingAccountChecker.getRecaptchaSiteKey())

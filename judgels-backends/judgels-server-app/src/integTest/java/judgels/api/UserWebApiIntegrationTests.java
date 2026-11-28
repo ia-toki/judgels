@@ -24,6 +24,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         UserWebConfig anonymousConfig = userWebClient.getWebConfig();
         assertThat(anonymousConfig.getAppName()).isEqualTo(AppSettings.DEFAULT_NAME);
         assertThat(anonymousConfig.getAppSlogan()).isEqualTo(AppSettings.DEFAULT_SLOGAN);
+        assertThat(anonymousConfig.getAppFooter()).isEmpty();
         assertThat(anonymousConfig.getHomeBanner()).isEqualTo(HomeSettings.DEFAULT_BANNER);
         assertThat(anonymousConfig.getRoles()).isEmpty();
         assertThat(anonymousConfig.getProfile()).isEmpty();
@@ -52,6 +53,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .name("Updated")
                         .slogan("Updated slogan")
                         .announcement("Hi")
+                        .footer("<a href=\"https://example.com/privacy\">Privacy Policy</a>")
                         .build())
                 .home(new HomeSettings.Builder()
                         .banner("<h1>Updated</h1>")
@@ -75,6 +77,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(updatedConfig.getAppName()).isEqualTo("Updated");
         assertThat(updatedConfig.getAppSlogan()).isEqualTo("Updated slogan");
         assertThat(updatedConfig.getAppAnnouncement()).contains("Hi");
+        assertThat(updatedConfig.getAppFooter()).contains("<a href=\"https://example.com/privacy\">Privacy Policy</a>");
         assertThat(updatedConfig.getHomeBanner()).isEqualTo("<h1>Updated</h1>");
         assertThat(updatedConfig.getTrainingAccountRegistrationEnabled()).isTrue();
         assertThat(updatedConfig.getTrainingAccountPasswordResetEnabled()).isTrue();

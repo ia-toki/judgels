@@ -13,6 +13,10 @@ export function getAppSlogan() {
   return getUserWebConfig()?.appSlogan;
 }
 
+export function getAppFooter() {
+  return getUserWebConfig()?.appFooter;
+}
+
 export function getHomeBanner() {
   return getUserWebConfig()?.homeBanner;
 }

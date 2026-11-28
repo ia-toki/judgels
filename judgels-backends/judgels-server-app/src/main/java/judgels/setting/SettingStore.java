@@ -38,6 +38,8 @@ public class SettingStore {
                         .slogan(settings.getOrDefault("app_slogan", ""))
                         .announcement(Optional.ofNullable(settings.get("app_announcement"))
                                 .filter(announcement -> !announcement.isEmpty()))
+                        .footer(Optional.ofNullable(settings.get("app_footer"))
+                                .filter(footer -> !footer.isEmpty()))
                         .build())
                 .home(new HomeSettings.Builder()
                         .banner(settings.getOrDefault("home_banner", ""))
@@ -84,6 +86,7 @@ public class SettingStore {
             upsertSetting("app_name", app.getName());
             upsertSetting("app_slogan", app.getSlogan());
             upsertSetting("app_announcement", app.getAnnouncement().orElse(""));
+            upsertSetting("app_footer", app.getFooter().orElse(""));
         });
         data.getHome().ifPresent(home -> {
             upsertSetting("home_banner", home.getBanner());
