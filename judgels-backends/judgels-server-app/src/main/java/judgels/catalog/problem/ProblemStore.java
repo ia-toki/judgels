@@ -69,10 +69,6 @@ public class ProblemStore extends BaseProblemStore {
         return problemDao.selectBySlug(slug).isPresent();
     }
 
-    public Optional<Problem> getProblemById(long problemId) {
-        return problemDao.selectById(problemId).map(ProblemStore::fromModel);
-    }
-
     public Optional<Problem> getProblemByJid(String problemJid) {
         return problemDao.selectByJid(problemJid).map(ProblemStore::fromModel);
     }

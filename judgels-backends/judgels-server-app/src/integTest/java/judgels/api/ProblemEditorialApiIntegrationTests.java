@@ -17,17 +17,11 @@ import judgels.api.catalog.problem.editorial.ProblemEditorialCreateData;
 import judgels.api.catalog.problem.editorial.ProblemEditorialLanguagesResponse;
 import judgels.client.ProblemEditorialClient;
 import judgels.client.ProblemVersionClient;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final ProblemEditorialClient editorialClient = createClient(ProblemEditorialClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
-
-    @BeforeAll
-    static void setUpWebTarget() {
-        webTarget = createWebTarget();
-    }
 
     @Test
     void create_update_editorial() {

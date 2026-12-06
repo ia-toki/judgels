@@ -16,17 +16,11 @@ import judgels.api.catalog.problem.ProblemStatement;
 import judgels.api.catalog.problem.statement.ProblemStatementLanguagesResponse;
 import judgels.client.ProblemStatementClient;
 import judgels.client.ProblemVersionClient;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ProblemStatementApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final ProblemStatementClient statementClient = createClient(ProblemStatementClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
-
-    @BeforeAll
-    static void setUpWebTarget() {
-        webTarget = createWebTarget();
-    }
 
     @Test
     void update_statement() {

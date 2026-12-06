@@ -2,12 +2,9 @@ package judgels.submission.bundle;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.core.MultivaluedMap;
 import java.io.IOException;
 import java.nio.file.Paths;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import judgels.api.submission.bundle.BundleAnswer;
 import judgels.api.submission.bundle.BundleGradingResult;
 import judgels.api.submission.bundle.BundleSubmission;
@@ -39,21 +36,6 @@ public class BundleSubmitter {
         this.submissionDao = submissionDao;
         this.gradingDao = gradingDao;
         this.grader = grader;
-    }
-
-    public BundleAnswer createBundleAnswerFromNewSubmission(MultivaluedMap<String, String> form, String language) {
-        Map<String, String> answers = new HashMap<>();
-        for (String jid : form.keySet()) {
-            String answer = form.getFirst(jid);
-            if (!answer.isEmpty()) {
-                answers.put(jid, form.getFirst(jid));
-            }
-        }
-
-        return new BundleAnswer.Builder()
-                .answers(answers)
-                .languageCode(language)
-                .build();
     }
 
     public BundleAnswer createBundleAnswerFromPastSubmission(String submissionJid) {
