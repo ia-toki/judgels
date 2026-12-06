@@ -9,10 +9,10 @@ This page explains the required concepts for deploying a Judgels instance.
 ### A. Judgels services
 
 Judgels consists of 3 apps (services):
-- **Judgels client app**: a React app serving the contestant web interface.
-  * Contestants access the contestant web interface to do the contest.
-- **Judgels server app**: a Java app serving the admin web interface and the API server endpoints.
-  * Admins access the admin web interface to set up the problems and other administrative tasks.
+- **Judgels client app**: a React app serving the web interface.
+  * Contestants access the web interface to do the contest.
+  * Admins access the **Admin** tab of the same web interface to set up the problems and other administrative tasks.
+- **Judgels server app**: a Java app serving the API server endpoints.
   * Contestant web browsers access the API server endpoints (via AJAX requests).
 - **Judgels grader app**: a Java app grading contestant submissions.
 
@@ -36,15 +36,11 @@ The server and grader apps communicate with each other via a RabbitMQ queue. The
 
 ### D. Domains
 
-To access the web interfaces, we typically need 3 domains:
-- ***domain*** (e.g. `mycontest.org`)
-  * For the contestants to access the contestant web interface. This is the URL that we publish to the contestants.
-- **api.*domain*** (e.g. `api.mycontest.org`)
-  * For the contestant web browsers to connect to the API server (via AJAX requests).
-- **admin.*domain***(e.g. `admin.mycontest.org`)
-  * For the admins to access the admin web interface.
+We need a domain (e.g. `mycontest.org`).
 
-Requests from contestants and admins are routed by Nginx.
+Nginx routes the requests on this domain:
+- `/api/` goes to the server app, for the web browsers to connect to the API server (via AJAX requests).
+- Everything else goes to the client app, which serves the web interface.
 
 ### E. (Virtual) machines
 
