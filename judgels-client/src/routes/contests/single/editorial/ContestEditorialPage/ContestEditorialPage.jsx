@@ -1,3 +1,4 @@
+import { Flex } from '@blueprintjs/labs';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { useMemo } from 'react';
@@ -47,7 +48,7 @@ export default function ContestEditorialPage() {
     const { preface, problems, problemsMap, problemEditorialsMap, problemMetadatasMap, profilesMap } = response;
 
     return (
-      <div className="contest-editorial">
+      <Flex className="contest-editorial" flexDirection="column" gap={2}>
         {renderPreface(preface, profilesMap)}
         {problems
           .filter(p => problemMetadatasMap[p.problemJid].hasEditorial)
@@ -60,7 +61,7 @@ export default function ContestEditorialPage() {
               profilesMap
             )
           )}
-      </div>
+      </Flex>
     );
   };
 
@@ -69,7 +70,7 @@ export default function ContestEditorialPage() {
       return null;
     }
     return (
-      <ContentCard>
+      <ContentCard framed>
         <HtmlText profilesMap={profilesMap}>{preface}</HtmlText>
       </ContentCard>
     );
@@ -77,7 +78,7 @@ export default function ContestEditorialPage() {
 
   const renderProblemEditorial = (problem, problemInfo, editorial, metadata, profilesMap) => {
     return (
-      <ContentCard key={problem.problemJid + defaultLanguage}>
+      <ContentCard framed key={problem.problemJid + defaultLanguage}>
         <ProblemEditorial
           title={`${problem.alias}. ${getProblemName(problemInfo, defaultLanguage)}`}
           settersMap={metadata.settersMap}
