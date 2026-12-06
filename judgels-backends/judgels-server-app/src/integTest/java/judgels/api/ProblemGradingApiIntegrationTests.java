@@ -21,7 +21,6 @@ import judgels.api.catalog.problem.programming.grading.ProblemGradingEngineUpdat
 import judgels.client.ProblemGradingClient;
 import judgels.client.ProblemVersionClient;
 import judgels.grading.api.LanguageRestriction;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ProblemGradingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
@@ -29,11 +28,6 @@ class ProblemGradingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     private final ProblemGradingClient gradingClient = createClient(ProblemGradingClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
-
-    @BeforeAll
-    static void setUpWebTarget() {
-        webTarget = createWebTarget();
-    }
 
     @Test
     void update_grading_engine_and_config() throws IOException {

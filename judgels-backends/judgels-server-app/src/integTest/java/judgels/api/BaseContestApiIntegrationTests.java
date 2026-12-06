@@ -129,11 +129,9 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
                 .putRatingsMap(userB.getJid(), UserRating.of(1000, 1000))
                 .build());
 
-        webTarget = createWebTarget();
-
-        problem1 = createProblemViaMichael(managerToken, PROBLEM_1_SLUG, "Batch");
-        problem2 = createProblemViaMichael(managerToken, PROBLEM_2_SLUG, "Batch");
-        problem3 = createProblemViaMichael(managerToken, PROBLEM_3_SLUG, "Bundle");
+        problem1 = createProblem(managerToken, PROBLEM_1_SLUG, "Batch");
+        problem2 = createProblem(managerToken, PROBLEM_2_SLUG, "Batch");
+        problem3 = createProblem(managerToken, PROBLEM_3_SLUG, "Bundle");
     }
 
     @AfterEach

@@ -3,7 +3,6 @@ package judgels.user.role;
 import jakarta.inject.Inject;
 import java.util.Set;
 import judgels.api.user.role.UserRole;
-import judgels.session.Actor;
 
 public class ProblemAdminRoleChecker {
     private final UserRoleStore userRoleStore;
@@ -11,10 +10,6 @@ public class ProblemAdminRoleChecker {
     @Inject
     public ProblemAdminRoleChecker(UserRoleStore userRoleStore) {
         this.userRoleStore = userRoleStore;
-    }
-
-    public boolean isAdmin(Actor actor) {
-        return actor.getRoles().contains(UserRole.PROBLEM_ADMIN);
     }
 
     public boolean isAdmin(String userJid) {

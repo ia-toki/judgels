@@ -1,6 +1,5 @@
 package judgels;
 
-import io.dropwizard.assets.AssetsBundle;
 import io.dropwizard.core.Application;
 import io.dropwizard.core.setup.Bootstrap;
 import io.dropwizard.core.setup.Environment;
@@ -16,8 +15,6 @@ import judgels.core.mailer.MailerModule;
 import judgels.core.messaging.RabbitMQModule;
 import judgels.core.recaptcha.RecaptchaModule;
 import judgels.grading.GradingModule;
-import judgels.michael.DaggerMichaelComponent;
-import judgels.michael.MichaelComponent;
 import judgels.persistence.JudgelsHibernateModule;
 import judgels.rating.RatingConfiguration;
 import judgels.session.SessionModule;
@@ -26,7 +23,6 @@ import judgels.training.TrainingConfiguration;
 import judgels.training.submission.bundle.TrainingItemSubmissionModule;
 import judgels.training.submission.programming.TrainingSubmissionModule;
 import judgels.user.superadmin.SuperadminModule;
-import org.eclipse.jetty.server.session.SessionHandler;
 
 public class JudgelsServerApplication extends Application<JudgelsServerApplicationConfiguration> {
     private final HibernateBundle<JudgelsServerApplicationConfiguration> hibernateBundle = new JudgelsServerHibernateBundle();
@@ -40,72 +36,13 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
         JudgelsObjectMappers.configure(bootstrap.getObjectMapper());
 
         bootstrap.addBundle(hibernateBundle);
-        bootstrap.addBundle(new AssetsBundle());
-        bootstrap.addBundle(new AssetsBundle("/META-INF/resources/webjars", "/webjars", null, "webjars"));
         bootstrap.addBundle(new MultiPartBundle());
         bootstrap.addBundle(new JudgelsServerMigrationsBundle());
-        bootstrap.addBundle(new JudgelsServerViewBundle());
         bootstrap.addBundle(new JudgelsServerWebSecurityBundle());
     }
 
     @Override
     public void run(JudgelsServerApplicationConfiguration config, Environment env) throws Exception {
-        RabbitMQModule rabbitMQModule = new RabbitMQModule(config.getJudgelsConfig().getRabbitMQConfig());
-
-        runMichael(config, env, rabbitMQModule);
-        runJudgelsServer(config, env, rabbitMQModule);
-    }
-
-    private void runMichael(
-            JudgelsServerApplicationConfiguration config,
-            Environment env,
-            RabbitMQModule rabbitMQModule) {
-
-        JudgelsServerConfiguration judgelsConfig = config.getJudgelsConfig();
-
-        MichaelComponent component = DaggerMichaelComponent.builder()
-                .judgelsServerModule(new JudgelsServerModule(judgelsConfig))
-                .judgelsSchedulerModule(new JudgelsSchedulerModule(env))
-                .judgelsHibernateModule(new JudgelsHibernateModule(hibernateBundle))
-                .authModule(new AuthModule(judgelsConfig.getAuthConfig()))
-                .rabbitMQModule(rabbitMQModule)
-                .gradingModule(new GradingModule(judgelsConfig.getGradingConfig()))
-                .build();
-
-        env.servlets().setSessionHandler(new SessionHandler());
-
-        env.jersey().register(JudgelsJerseyFeature.INSTANCE);
-        env.jersey().register(component.indexResource());
-        env.jersey().register(component.problemResource());
-        env.jersey().register(component.problemStatementResource());
-        env.jersey().register(component.problemStatementRenderResourceInEditProblemStatement());
-        env.jersey().register(component.problemStatementRenderResourceInViewProgrammingProblemStatement());
-        env.jersey().register(component.problemStatementRenderResourceInViewBundleProblemStatement());
-        env.jersey().register(component.problemStatementRenderResourceInViewBundleItemProblemStatement());
-        env.jersey().register(component.problemPartnerResource());
-        env.jersey().register(component.problemEditorialResource());
-        env.jersey().register(component.problemEditorialRenderResourceInEditProblemEditorial());
-        env.jersey().register(component.problemEditorialRenderResourceInViewProblemEditorial());
-        env.jersey().register(component.problemVersionResource());
-        env.jersey().register(component.programmingProblemStatementResource());
-        env.jersey().register(component.programmingProblemGradingResource());
-        env.jersey().register(component.programmingProblemSubmissionResource());
-        env.jersey().register(component.bundleProblemStatementResource());
-        env.jersey().register(component.bundleProblemItemResource());
-        env.jersey().register(component.bundleProblemSubmissionResource());
-        env.jersey().register(component.lessonResource());
-        env.jersey().register(component.lessonStatementResource());
-        env.jersey().register(component.lessonStatementRenderResourceInEditLessonStatement());
-        env.jersey().register(component.lessonStatementRenderResourceInViewLessonStatement());
-        env.jersey().register(component.lessonPartnerResource());
-        env.jersey().register(component.lessonVersionResource());
-    }
-
-    private void runJudgelsServer(
-            JudgelsServerApplicationConfiguration config,
-            Environment env,
-            RabbitMQModule rabbitMQModule) {
-
         JudgelsServerConfiguration judgelsConfig = config.getJudgelsConfig();
 
         boolean ratingEnabled = judgelsConfig.getRatingConfig()
@@ -120,7 +57,7 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
                 .judgelsSchedulerModule(new JudgelsSchedulerModule(env))
                 .judgelsHibernateModule(new JudgelsHibernateModule(hibernateBundle))
                 .authModule(new AuthModule(judgelsConfig.getAuthConfig()))
-                .rabbitMQModule(rabbitMQModule)
+                .rabbitMQModule(new RabbitMQModule(judgelsConfig.getRabbitMQConfig()))
                 .mailerModule(new MailerModule(judgelsConfig.getMailerConfig()))
                 .recaptchaModule(new RecaptchaModule(judgelsConfig.getRecaptchaConfig()))
                 .settingModule(new SettingModule(
@@ -137,6 +74,8 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
 
         component.settingCreator().initializeSettings();
         component.superadminCreator().ensureSuperadminExists();
+
+        env.jersey().register(JudgelsJerseyFeature.INSTANCE);
 
         env.jersey().register(component.settingResource());
         env.jersey().register(component.sessionResource());

@@ -12,17 +12,11 @@ import judgels.api.catalog.problem.ProblemUpdateData;
 import judgels.client.ProblemClient;
 import judgels.client.ProblemClient.GetProblemsParams;
 import judgels.client.ProblemTagClient;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ProblemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final ProblemClient problemClient = createClient(ProblemClient.class);
     private final ProblemTagClient problemTagClient = createClient(ProblemTagClient.class);
-
-    @BeforeAll
-    static void setUpWebTarget() {
-        webTarget = createWebTarget();
-    }
 
     @Test
     void end_to_end_flow() {
@@ -40,7 +34,7 @@ class ProblemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(problemA.getType()).isEqualTo(ProblemType.PROGRAMMING);
         assertThat(problemA.getAuthorJid()).isEqualTo(admin.getJid());
 
-        Problem problemB = createProblemViaMichael(userToken, "problem-b", "Bundle");
+        Problem problemB = createProblemAuthoredBy(user, "problem-b", "Bundle");
 
         assertBadRequest(() -> problemClient
                 .createProblem(adminToken, new ProblemCreateData.Builder()

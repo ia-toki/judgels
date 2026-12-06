@@ -58,10 +58,6 @@ public final class LessonStore extends BaseLessonStore {
         return lessonDao.selectBySlug(slug).isPresent();
     }
 
-    public Optional<Lesson> getLessonById(long lessonId) {
-        return lessonDao.selectById(lessonId).map(LessonStore::fromModel);
-    }
-
     public Optional<Lesson> getLessonByJid(String lessonJid) {
         return lessonDao.selectByJid(lessonJid).map(LessonStore::fromModel);
     }

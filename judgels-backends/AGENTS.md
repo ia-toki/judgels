@@ -1,6 +1,6 @@
 # Code layout
 
-Server packages and DTO packages (`judgels.api.…`) follow the layers defined in `GLOSSARY.md` at the repo root. Michael (`judgels.michael`) is exempt because it is being replaced.
+Server packages and DTO packages (`judgels.api.…`) follow the layers defined in `GLOSSARY.md` at the repo root.
 
 | Layer | Packages | API paths |
 |---|---|---|

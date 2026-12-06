@@ -1,6 +1,5 @@
 package judgels;
 
-import static jakarta.ws.rs.core.MediaType.APPLICATION_FORM_URLENCODED;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hibernate.cfg.AvailableSettings.DIALECT;
@@ -14,32 +13,24 @@ import io.dropwizard.core.server.DefaultServerFactory;
 import io.dropwizard.db.DataSourceFactory;
 import io.dropwizard.jetty.HttpConnectorFactory;
 import io.dropwizard.testing.DropwizardTestSupport;
-import jakarta.ws.rs.client.Entity;
-import jakarta.ws.rs.client.WebTarget;
-import jakarta.ws.rs.core.Cookie;
-import jakarta.ws.rs.core.Form;
-import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.lesson.LessonCreateData;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemCreateData;
 import judgels.api.catalog.problem.ProblemStatement;
-import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.bundle.ItemConfig;
 import judgels.api.catalog.problem.bundle.ItemType;
 import judgels.api.catalog.problem.bundle.item.ProblemItemCreateData;
@@ -70,8 +61,6 @@ import judgels.training.TrainingConfiguration;
 import judgels.user.superadmin.SuperadminConfiguration;
 import org.assertj.core.api.AbstractThrowableAssert;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
-import org.glassfish.jersey.client.JerseyClientBuilder;
-import org.glassfish.jersey.media.multipart.MultiPartFeature;
 import org.h2.Driver;
 import org.hibernate.dialect.H2Dialect;
 import org.junit.jupiter.api.BeforeAll;
@@ -93,8 +82,6 @@ public abstract class BaseJudgelsApiIntegrationTests {
     protected static String superadminToken;
     protected static String adminToken;
     protected static String userToken;
-
-    protected static WebTarget webTarget;
 
     @BeforeAll
     static void setUpUsers() {
@@ -280,13 +267,6 @@ public abstract class BaseJudgelsApiIntegrationTests {
         return new DropwizardTestSupport<>(JudgelsServerApplication.class, config);
     }
 
-    protected static WebTarget createWebTarget() {
-        return JerseyClientBuilder.createClient()
-                .property("jersey.config.client.followRedirects", false)
-                .register(MultiPartFeature.class)
-                .target(getLocalUrl());
-    }
-
     protected static <T> T createClient(Class<T> clientClass) {
         return FeignClients.create(clientClass, getLocalUrl());
     }
@@ -353,52 +333,12 @@ public abstract class BaseJudgelsApiIntegrationTests {
                 .build());
     }
 
-    // Only a problem admin can create a problem through the API.
-    // This goes through michael instead, for tests whose author must not be one.
-    protected static Problem createProblemViaMichael(String token, String slug, String gradingEngine) {
-        Form form = new Form();
-        form.param("slug", slug);
-        form.param("gradingEngine", gradingEngine);
-        form.param("additionalNote", "");
-        form.param("initialLanguage", "en-US");
-
-        Response response = webTarget
-                .path("/problems/new")
-                .request()
-                .cookie(new Cookie("JUDGELS_TOKEN", token))
-                .post(Entity.entity(form, APPLICATION_FORM_URLENCODED));
-
-        String redirect = response.getLocation().toString();
-
-        Pattern pattern = Pattern.compile("/(\\d+)/");
-        Matcher matcher = pattern.matcher(redirect);
-        matcher.find();
-
-        long problemId = Long.valueOf(matcher.group(1));
-
-        response = webTarget
-                .path("/problems/" + problemId)
-                .request()
-                .cookie(new Cookie("JUDGELS_TOKEN", token))
-                .get();
-
-        String html = response.readEntity(String.class);
-
-        pattern = Pattern.compile("(JID(?:BUND|PROG)[a-zA-Z0-9]+)");
-        matcher = pattern.matcher(html);
-        matcher.find();
-
-        String problemJid = matcher.group(1);
-
-        return new Problem.Builder()
-                .id(problemId)
-                .jid(problemJid)
-                .slug(slug)
-                .authorJid("JIDUSERxxx")
-                .additionalNote("")
-                .lastUpdateTime(Instant.now())
-                .type(gradingEngine.equals("Bundle") ? ProblemType.BUNDLE : ProblemType.PROGRAMMING)
-                .build();
+    // Only a problem writer can create a problem through the API.
+    // This creates it as the admin instead, then hands it to an author who need not be one.
+    protected static Problem createProblemAuthoredBy(User author, String slug, String gradingEngine) {
+        Problem problem = createProblem(adminToken, slug, gradingEngine);
+        setAuthor("sandalphon_problem", problem.getJid(), author);
+        return new Problem.Builder().from(problem).authorJid(author.getJid()).build();
     }
 
     protected static void updateProblemStatement(String token, Problem problem, String title, String text) {
@@ -460,49 +400,23 @@ public abstract class BaseJudgelsApiIntegrationTests {
     }
 
     // Only a training admin can create a lesson through the API.
-    // This goes through michael instead, for tests whose author must not be one.
-    protected static Lesson createLessonViaMichael(String token, String slug) {
-        Form form = new Form();
-        form.param("slug", slug);
-        form.param("additionalNote", "");
-        form.param("initialLanguage", "en-US");
+    // This creates it as the admin instead, then hands it to an author who need not be one.
+    protected static Lesson createLessonAuthoredBy(User author, String slug) {
+        Lesson lesson = createLesson(adminToken, slug);
+        setAuthor("sandalphon_lesson", lesson.getJid(), author);
+        return new Lesson.Builder().from(lesson).authorJid(author.getJid()).build();
+    }
 
-        Response response = webTarget
-                .path("/lessons/new")
-                .request()
-                .cookie(new Cookie("JUDGELS_TOKEN", token))
-                .post(Entity.entity(form, APPLICATION_FORM_URLENCODED));
-
-        String redirect = response.getLocation().toString();
-
-        Pattern pattern = Pattern.compile("/(\\d+)/");
-        Matcher matcher = pattern.matcher(redirect);
-        matcher.find();
-
-        long lessonId = Long.valueOf(matcher.group(1));
-
-        response = webTarget
-                .path("/lessons/" + lessonId)
-                .request()
-                .cookie(new Cookie("JUDGELS_TOKEN", token))
-                .get();
-
-        String html = response.readEntity(String.class);
-
-        pattern = Pattern.compile("(JIDLESS[a-zA-Z0-9]+)");
-        matcher = pattern.matcher(html);
-        matcher.find();
-
-        String lessonJid = matcher.group(1);
-
-        return new Lesson.Builder()
-                .id(lessonId)
-                .jid(lessonJid)
-                .slug(slug)
-                .authorJid("JIDUSERxxx")
-                .additionalNote("")
-                .lastUpdateTime(Instant.now())
-                .build();
+    private static void setAuthor(String table, String jid, User author) {
+        try (Connection connection = DriverManager.getConnection(DB_URL);
+                PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE " + table + " SET createdBy = ? WHERE jid = ?")) {
+            statement.setString(1, author.getJid());
+            statement.setString(2, jid);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     protected static String randomString() {

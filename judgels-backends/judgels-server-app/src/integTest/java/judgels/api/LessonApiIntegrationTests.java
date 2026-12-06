@@ -9,16 +9,10 @@ import judgels.api.catalog.lesson.LessonCreateData;
 import judgels.api.catalog.lesson.LessonUpdateData;
 import judgels.client.LessonClient;
 import judgels.client.LessonClient.GetLessonsParams;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class LessonApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final LessonClient lessonClient = createClient(LessonClient.class);
-
-    @BeforeAll
-    static void setUpWebTarget() {
-        webTarget = createWebTarget();
-    }
 
     @Test
     void end_to_end_flow() {
@@ -34,7 +28,7 @@ class LessonApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(lessonA.getAdditionalNote()).isEqualTo("This is lesson A");
         assertThat(lessonA.getAuthorJid()).isEqualTo(admin.getJid());
 
-        Lesson lessonB = createLessonViaMichael(userToken, "lesson-b");
+        Lesson lessonB = createLessonAuthoredBy(user, "lesson-b");
 
         assertBadRequest(() -> lessonClient
                 .createLesson(adminToken, new LessonCreateData.Builder()

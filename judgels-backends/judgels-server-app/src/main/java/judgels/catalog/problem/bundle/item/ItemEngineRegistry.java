@@ -1,6 +1,5 @@
 package judgels.catalog.problem.bundle.item;
 
-import com.google.common.collect.ImmutableMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import judgels.api.catalog.problem.bundle.ItemType;
@@ -22,13 +21,5 @@ public class ItemEngineRegistry {
             throw new IllegalArgumentException();
         }
         return REGISTRY.get(type);
-    }
-
-    public static Map<String, String> getTypes() {
-        Map<String, String> types = new LinkedHashMap<>();
-        for (Map.Entry<ItemType, ItemEngine> entry : REGISTRY.entrySet()) {
-            types.put(entry.getKey().name(), entry.getValue().getName());
-        }
-        return ImmutableMap.copyOf(types);
     }
 }

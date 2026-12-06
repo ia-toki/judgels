@@ -68,8 +68,6 @@ public abstract class BaseTrainingApiIntegrationTests extends BaseJudgelsApiInte
         userB = createUser("userB");
         userBToken = getToken(userB);
 
-        webTarget = createWebTarget();
-
         problem1 = createProblem(adminToken, PROBLEM_1_SLUG);
         problem2 = createProblem(adminToken, PROBLEM_2_SLUG);
         problem3 = createBundleProblem(adminToken, PROBLEM_3_SLUG);
