@@ -17,9 +17,9 @@ import judgels.persistence.dao.SettingDao;
 import judgels.persistence.model.SettingModel;
 
 public class SettingStore {
-    static final String TRAINING_ACCOUNT_REGISTRATION_ENABLED = "training_account_registration_enabled";
-    static final String TRAINING_ACCOUNT_PASSWORD_RESET_ENABLED = "training_account_password_reset_enabled";
-    static final String TRAINING_GOOGLE_ANALYTICS_TRACKING_ID = "training_google_analytics_tracking_id";
+    private static final String TRAINING_ACCOUNT_REGISTRATION_ENABLED = "training_account_registration_enabled";
+    private static final String TRAINING_ACCOUNT_PASSWORD_RESET_ENABLED = "training_account_password_reset_enabled";
+    private static final String TRAINING_GOOGLE_ANALYTICS_TRACKING_ID = "training_google_analytics_tracking_id";
 
     private final SettingDao settingDao;
 
@@ -75,10 +75,6 @@ public class SettingStore {
                                 .filter(trackingId -> !trackingId.isEmpty()))
                         .build())
                 .build();
-    }
-
-    boolean hasSetting(String key) {
-        return settingDao.selectByKey(key).isPresent();
     }
 
     public void updateSettings(SettingUpdateData data) {

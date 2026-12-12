@@ -60,10 +60,7 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
                 .rabbitMQModule(new RabbitMQModule(judgelsConfig.getRabbitMQConfig()))
                 .mailerModule(new MailerModule(judgelsConfig.getMailerConfig()))
                 .recaptchaModule(new RecaptchaModule(judgelsConfig.getRecaptchaConfig()))
-                .settingModule(new SettingModule(
-                        judgelsConfig.getUserRegistrationConfig(),
-                        judgelsConfig.getUserResetPasswordConfig(),
-                        judgelsConfig.getGoogleAnalyticsConfig()))
+                .settingModule(new SettingModule())
                 .sessionModule(new SessionModule())
                 .superadminModule(new SuperadminModule(judgelsConfig.getSuperadminConfig()))
                 .gradingModule(new GradingModule(judgelsConfig.getGradingConfig()))
