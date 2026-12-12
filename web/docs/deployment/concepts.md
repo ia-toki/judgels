@@ -52,10 +52,3 @@ The apps need to be deployed in one or more VMs (virtual machines). We find that
   * Nginx, routing the requests from contestants and admins.
   * RabbitMQ, for the server and grader apps to communicate with each other for grading requests/results.
 - 1 or more "grader" VMs  (at least 2 GB RAM, 2 CPUs), each running only a Judgels grader app.
-
-
-### F. Diagram
-
-To sum up, a summary about the deployment architecture and the dependencies can be seen in the following diagram:
-
-<img src={require("./img/judgels-deployment.png").default} width="600" />
