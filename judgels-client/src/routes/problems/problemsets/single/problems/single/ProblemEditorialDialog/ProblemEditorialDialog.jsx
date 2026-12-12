@@ -1,4 +1,5 @@
 import { Button, Card, Classes, Dialog, Intent } from '@blueprintjs/core';
+import { Flex } from '@blueprintjs/labs';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -49,10 +50,10 @@ export default function ProblemEditorialDialog({ settersMap, profilesMap }) {
   const renderDialog = () => {
     return (
       <Dialog className="problem-editorial-dialog" isOpen={isDialogOpen} onClose={toggleDialog} title="Editorial">
-        <div className={Classes.DIALOG_BODY}>
+        <Flex className={Classes.DIALOG_BODY} flexDirection="column" gap={2}>
           {renderEditorialLanguageWidget()}
           <Card className="problem-editorial-card">{renderEditorial()}</Card>
-        </div>
+        </Flex>
       </Dialog>
     );
   };
