@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Installation
 
-This page explains how to install Judgels step-by-step, using our Ansible playbooks. The playbooks deploy the Docker images of the apps to one core VM and one or more grader VMs. See [Architecture](/docs/architecture) for what each VM does.
+This page explains how to install Judgels step-by-step, using our Ansible playbooks. The playbooks deploy the Docker images of the apps to one core VM and one or more grader VMs. See [Architecture](../architecture.md) for what each VM does.
 
 ### Prerequisites
 
@@ -42,7 +42,7 @@ The env directory contains passwords and a private key. If we push it to a remot
 
 ### Creating the VMs
 
-1. Create one core VM and one or more grader VMs. See [Machines](/docs/architecture#machines) for their minimum sizes.
+1. Create one core VM and one or more grader VMs. See [Machines](../architecture.md#machines) for their minimum sizes.
 1. In `env/hosts.ini`, fill in the public IP of the core VM under `[core]`, and the public IPs of the grader VMs under `[grader]`, one per line. For example:
    ```
    [core]
@@ -81,7 +81,7 @@ If the VMs are accessed with an SSH key that is not in the default location, als
 ansible_ssh_private_key_file: <path to the private key>
 ```
 
-There are also some optional variables; see [Configuration](/docs/deployment/configuration).
+There are also some optional variables; see [Configuration](./configuration.md).
 
 ### Running the playbooks
 
@@ -105,8 +105,8 @@ In `deployment/v5-ubuntu-24.04/ansible`:
 
 1. Open `https://mycontest.org`, and verify that it does not show any error. This means that the web interface can access the API.
 1. Log in as `superadmin`, with the password set in `superadmin_initialPassword`, and verify that the **Admin** tab is shown.
-1. Create a programming problem in the **Admin** tab, submit a solution to it, and verify that it gets a verdict. This means that the graders work. If it stays pending, see [Troubleshooting](/docs/operations/troubleshooting).
+1. Create a programming problem in the **Admin** tab, submit a solution to it, and verify that it gets a verdict. This means that the graders work. If it stays pending, see [Troubleshooting](../operations/troubleshooting.md).
 
 Congratulations, you have just deployed Judgels successfully!
 
-A fresh deployment starts with a placeholder name and home page. To customize them, see [Settings in the Admin tab](/docs/deployment/configuration#settings-in-the-admin-tab).
+A fresh deployment starts with a placeholder name and home page. To customize them, see [Settings in the Admin tab](./configuration.md#settings-in-the-admin-tab).

@@ -19,7 +19,7 @@ A deployment has one **core** VM (virtual machine) and one or more **grader** VM
 |Core (exactly 1)|Nginx, client app, server app, MySQL, RabbitMQ|4 GB RAM, 2 CPUs|
 |Grader (1 or more)|Grader app|2 GB RAM, 2 CPUs|
 
-We find that this setup is sufficient for running a contest with around 100 contestants. To grade more submissions at the same time, [add more graders](/docs/operations/adding-graders).
+We find that this setup is sufficient for running a contest with around 100 contestants. To grade more submissions at the same time, [add more graders](./operations/adding-graders.md).
 
 The grader VMs must be able to reach the core VM via RabbitMQ (port 5672) and SSH.
 
