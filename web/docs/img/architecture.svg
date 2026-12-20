@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#1c2b39">
+  <title>Judgels deployment architecture</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5c7080"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="420" rx="8" fill="#ffffff"/>
+
+  <!-- VMs -->
+  <g fill="#f5f8fa" stroke="#a7b6c2" stroke-width="1.5">
+    <rect x="180" y="20" width="530" height="380" rx="8"/>
+    <rect x="822" y="32" width="160" height="376" rx="8"/>
+    <rect x="810" y="20" width="160" height="380" rx="8"/>
+  </g>
+  <g font-weight="600">
+    <text x="445" y="46">Core VM</text>
+    <text x="890" y="46">Grader VM</text>
+  </g>
+  <text x="890" y="66" font-size="13" fill="#5c7080">(1 or more)</text>
+
+  <!-- Connections -->
+  <g fill="none" stroke="#5c7080" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M120 150H200"/>
+    <path d="M290 150H310V90H420"/>
+    <path d="M290 150H310V210H420"/>
+    <path d="M475 235V315"/>
+    <path d="M510 235L598 315"/>
+    <path d="M530 210H580" marker-start="url(#arrow)"/>
+    <path d="M690 210H835" marker-start="url(#arrow)"/>
+    <path d="M690 352H835"/>
+    <path d="M890 325V235"/>
+  </g>
+  <g font-size="13" fill="#44525e">
+    <text x="150" y="141">HTTPS</text>
+    <text x="365" y="81">everything else</text>
+    <text x="365" y="201">/api/</text>
+    <text x="760" y="184">requests</text>
+    <text x="760" y="200">and results</text>
+    <text x="760" y="343">rsync (SSH)</text>
+  </g>
+
+  <!-- Judgels apps -->
+  <g fill="#d6e8f7" stroke="#2b75b3" stroke-width="1.5">
+    <rect x="420" y="65" width="110" height="50" rx="6"/>
+    <rect x="420" y="185" width="110" height="50" rx="6"/>
+    <rect x="835" y="185" width="110" height="50" rx="6"/>
+  </g>
+  <!-- Everything else -->
+  <g fill="#ffffff" stroke="#5c7080" stroke-width="1.5" stroke-linejoin="round">
+    <!-- Browser: window -->
+    <rect x="20" y="115" width="100" height="70" rx="6"/>
+    <path d="M20 133H120"/>
+    <!-- Nginx: hexagon -->
+    <path d="M200 150L215 123H275L290 150L275 177H215Z"/>
+    <!-- RabbitMQ: queue (horizontal cylinder) -->
+    <path d="M590 185H680A10 25 0 0 1 680 235H590A10 25 0 0 1 590 185Z"/>
+    <path d="M680 185A10 25 0 0 0 680 235"/>
+    <!-- MySQL: database (cylinder) -->
+    <path d="M420 325A55 10 0 0 1 530 325V370A55 10 0 0 1 420 370Z"/>
+    <path d="M420 325A55 10 0 0 0 530 325"/>
+    <!-- Local disk and test data copy: folders -->
+    <path id="folder" d="M580 319Q580 315 584 315H620L630 325H686Q690 325 690 329V376Q690 380 686 380H584Q580 380 580 376Z"/>
+    <use href="#folder" x="255"/>
+  </g>
+  <g fill="#5c7080">
+    <circle cx="30" cy="124" r="2.5"/>
+    <circle cx="39" cy="124" r="2.5"/>
+    <circle cx="48" cy="124" r="2.5"/>
+  </g>
+  <text x="70" y="164">Browser</text>
+  <text x="245" y="155">Nginx</text>
+  <text x="475" y="95">Client app</text>
+  <text x="475" y="215">Server app</text>
+  <text x="630" y="215">RabbitMQ</text>
+  <text x="475" y="360">MySQL</text>
+  <text x="635" y="358">Local disk</text>
+  <text x="890" y="215">Grader app</text>
+  <text x="890" y="349">Test data</text>
+  <text x="890" y="367">copy</text>
+</svg>
