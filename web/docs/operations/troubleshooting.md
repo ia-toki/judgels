@@ -1,10 +1,10 @@
 ---
-sidebar_position: 3
+sidebar_position: 2
 ---
 
-# Cheatsheet
+# Troubleshooting
 
-This page lists some technical details that Judgels admins should know in order to be able to debug issues arising from a Judgels deployment.
+This page lists where to look when debugging issues in a Judgels deployment: the containers, config files, logs and queues of each part.
 
 ### Core VM
 
@@ -12,20 +12,19 @@ This page lists some technical details that Judgels admins should know in order 
   - `judgels-client`
   - `judgels-server`
   - `rabbitmq`
-  - `phpmyadmin` (optional, can be stopped)
 - To tail running container logs: `docker logs --tail=100 -f <container name>`
   - e.g.: `docker logs --tail=100 -f judgels-server`
 
 ### Judgels client
 
-- Judgels client serves a static React app as the contestant web interface.
+- Judgels client serves a static React app as the web interface, including the **Admin** tab.
 - `/opt/judgels/client/var/` is a mounted volume:
   - Config file is located at `/opt/judgels/client/var/conf/judgels-client.js`.
     - Values are populated from `vars.yml` during deployment.
 
 ### Judgels server
 
-- Judgels server serves the admin web interface and the API server endpoints.
+- Judgels server serves the API endpoints.
 - `/opt/judgels/server/var/` is a mounted volume:
   - Config file is located at `/opt/judgels/server/var/conf/judgels-server.yml`.
     - Values are populated from `vars.yml` during deployment.
@@ -34,18 +33,14 @@ This page lists some technical details that Judgels admins should know in order 
 
 ### Nginx
 
-- The site config files are located at:
-  * `/etc/nginx/sites-available/judgels-client`
-  * `/etc/nginx/sites-available/judgels-server-admin`
-  * `/etc/nginx/sites-available/judgels-server-api`
-  * `/etc/nginx/sites-available/letsencrypt`
+- The site config file is located at `/etc/nginx/sites-available/judgels`, or `/etc/nginx/sites-available/judgels-http` if `nginx_certbot_enabled` is `false`.
 
 ### MySQL
 
 - Database name: `judgels`
 - Database username: `vars.yml` -> `db_username`
 - Database password: `vars.yml` -> `db_password`
-- phpMyAdmin is available at `http://<core VM IP>:8080`
+- phpMyAdmin is available at `http://<core VM IP>:8080`, if it was installed with the `playbooks/deploy-phpmyadmin.yml` playbook
 - To check MySQL status: `service mysql status`
 
 ### RabbitMQ
@@ -54,7 +49,7 @@ This page lists some technical details that Judgels admins should know in order 
 - To check the current grading queue, log in to the management web interface above using the credentials from `vars.yml` -> {`rabbitmq_username`, `rabbitmq_password`}, then click the Queues tab.
 - Judgels uses the following queues:
   * `judgels-grading-request`: grading requests, sent by the server and consumed by the graders.
-  * `judgels-grading-response-problem`, `judgels-grading-response-contest`, `judgels-grading-response-training`: grading results, sent by the graders and consumed by the server.
+  * `judgels-grading-response-problem`, `judgels-grading-response-contest`: grading results, sent by the graders and consumed by the server.
 
 ### Grader VM
 

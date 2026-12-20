@@ -49,7 +49,7 @@ const config = {
         respectPrefersColorScheme: false,
       },
       navbar: {
-        title: 'Judgels 2.x',
+        title: 'Judgels',
         logo: {
           alt: 'Judgels logo',
           src: 'img/logo.png',
