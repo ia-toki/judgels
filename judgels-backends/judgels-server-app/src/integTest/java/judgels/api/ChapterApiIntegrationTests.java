@@ -10,49 +10,52 @@ import org.junit.jupiter.api.Test;
 
 class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     @Test
-    void end_to_end_flow() {
-        // as admin
-
-        Chapter chapterA = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
+    void create_update_get_chapter() {
+        Chapter chapter = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
                 .slug("chapter-a")
                 .name("Chapter A")
                 .build());
-        assertThat(chapterA.getSlug()).isEqualTo("chapter-a");
-        assertThat(chapterA.getName()).isEqualTo("Chapter A");
+        assertThat(chapter.getSlug()).isEqualTo("chapter-a");
+        assertThat(chapter.getName()).isEqualTo("Chapter A");
 
-        chapterA = chapterClient.updateChapter(adminToken, chapterA.getJid(), new ChapterUpdateData.Builder()
-                .slug("really-chapter-a")
-                .name("Really Chapter A")
+        Chapter chapterB = createChapter("chapter-b");
+        assertThat(chapterClient.getChapters(adminToken).getData()).containsExactly(chapterB, chapter);
+
+        chapter = chapterClient.updateChapter(adminToken, chapter.getJid(), new ChapterUpdateData.Builder()
+                .slug("chapter-new")
+                .name("New Chapter")
                 .build());
+        assertThat(chapter.getSlug()).isEqualTo("chapter-new");
+        assertThat(chapter.getName()).isEqualTo("New Chapter");
+        assertThat(chapterClient.getChapters(adminToken).getData()).containsExactly(chapterB, chapter);
+    }
 
-        assertThat(chapterA.getSlug()).isEqualTo("really-chapter-a");
-        assertThat(chapterA.getName()).isEqualTo("Really Chapter A");
+    @Test
+    void create_update_chapter__bad_request() {
+        createChapter("chapter-a");
+        Chapter chapterB = createChapter("chapter-b");
 
-        Chapter chapterB = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
-                .slug("chapter-b")
-                .name("Chapter B")
-                .build());
-
-        assertThat(chapterB.getName()).isEqualTo("Chapter B");
-
-        assertBadRequest(() -> chapterClient
-                .createChapter(adminToken, new ChapterCreateData.Builder().slug("chapter-b").name("Chapter").build()))
+        assertBadRequest(() -> createChapter("chapter-a"))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
-
-        String chapterAJid = chapterA.getJid();
-        assertBadRequest(() -> chapterClient
-                .updateChapter(adminToken, chapterAJid, new ChapterUpdateData.Builder().slug("chapter-b").build()))
+        assertBadRequest(() -> chapterClient.updateChapter(
+                adminToken,
+                chapterB.getJid(),
+                new ChapterUpdateData.Builder().slug("chapter-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
+    }
 
-        var response = chapterClient.getChapters(adminToken);
-        assertThat(response.getData()).containsExactly(chapterB, chapterA);
+    @Test
+    void access() {
+        Chapter chapter = createChapter("chapter");
 
-        // as user
-
-        assertForbidden(() -> chapterClient
-                .createChapter(userToken, new ChapterCreateData.Builder().slug("chapter-c").name("Chapter C").build()));
-
-        assertForbidden(() -> chapterClient
-                .getChapters(userToken));
+        assertAccess(
+                token -> chapterClient.createChapter(token, new ChapterCreateData.Builder()
+                        .slug(randomString())
+                        .name("Chapter")
+                        .build()),
+                token -> chapterClient.updateChapter(token, chapter.getJid(), new ChapterUpdateData.Builder().build()),
+                token -> chapterClient.getChapters(token))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

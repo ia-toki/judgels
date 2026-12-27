@@ -1,10 +1,5 @@
 package judgels.api;
 
-import static org.hibernate.cfg.AvailableSettings.DIALECT;
-import static org.hibernate.cfg.AvailableSettings.DRIVER;
-import static org.hibernate.cfg.AvailableSettings.GENERATE_STATISTICS;
-import static org.hibernate.cfg.AvailableSettings.URL;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -35,17 +30,10 @@ import judgels.client.ContestModuleClient;
 import judgels.client.ContestProblemClient;
 import judgels.client.ContestSupervisorClient;
 import judgels.client.UserRatingClient;
-import org.h2.Driver;
-import org.hibernate.Session;
-import org.hibernate.SessionFactory;
-import org.hibernate.Transaction;
-import org.hibernate.cfg.Configuration;
-import org.hibernate.dialect.H2Dialect;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 
 public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
-    protected static final String ADMIN = "admin";
     protected static final String MANAGER = "manager";
     protected static final String SUPERVISOR = "supervisor";
     protected static final String SUPERVISOR_A = "supervisorA";
@@ -53,13 +41,12 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
     protected static final String CONTESTANT = "contestant";
     protected static final String CONTESTANT_A = "contestantA";
     protected static final String CONTESTANT_B = "contestantB";
-    protected static final String USER = "user";
     protected static final String USER_A = "userA";
     protected static final String USER_B = "userB";
 
-    protected static final String PROBLEM_1_SLUG = "problem1Slug";
-    protected static final String PROBLEM_2_SLUG = "problem2Slug";
-    protected static final String PROBLEM_3_SLUG = "problem3Slug";
+    protected static final String PROBLEM_1_SLUG = "problem-1";
+    protected static final String PROBLEM_2_SLUG = "problem-2";
+    protected static final String PROBLEM_3_SLUG = "problem-3";
 
     protected static User manager;
     protected static User supervisor;
@@ -123,45 +110,28 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
         userBToken = getToken(userB);
 
         updateRatings(new UserRatingUpdateData.Builder()
-                .time(Instant.now())
+                .time(Instant.now().minus(Duration.ofDays(30)))
                 .eventJid("some-contest-jid")
                 .putRatingsMap(userA.getJid(), UserRating.of(2000, 2000))
                 .putRatingsMap(userB.getJid(), UserRating.of(1000, 1000))
                 .build());
 
-        problem1 = createProblem(managerToken, PROBLEM_1_SLUG, "Batch");
-        problem2 = createProblem(managerToken, PROBLEM_2_SLUG, "Batch");
-        problem3 = createProblem(managerToken, PROBLEM_3_SLUG, "Bundle");
+        problem1 = createProblem(MANAGER, PROBLEM_1_SLUG, "Batch");
+        problem2 = createProblem(MANAGER, PROBLEM_2_SLUG, "Batch");
+        problem3 = createProblem(MANAGER, PROBLEM_3_SLUG, "Bundle");
     }
 
     @AfterEach
-    void afterEach() {
-        Configuration config = new Configuration();
-        config.setProperty(DIALECT, H2Dialect.class.getName());
-        config.setProperty(DRIVER, Driver.class.getName());
-        config.setProperty(URL, "jdbc:h2:mem:test");
-        config.setProperty(GENERATE_STATISTICS, "false");
-
-        SessionFactory sessionFactory = config.buildSessionFactory();
-        Session session = sessionFactory.openSession();
-        Transaction txn = session.beginTransaction();
-        session.createNativeQuery("delete from uriel_contest").executeUpdate();
-        txn.commit();
-        session.close();
+    void deleteContests() {
+        executeSql("DELETE FROM uriel_contest");
     }
 
     protected Contest createContest() {
-        return contestClient.createContest(adminToken, new ContestCreateData.Builder()
-                .slug(randomString())
-                .build());
+        return createContest(randomString());
     }
 
     protected Contest createContest(String slug) {
-        Contest contest = contestClient.createContest(adminToken, new ContestCreateData.Builder()
-                .slug(slug)
-                .build());
-        beginContest(contest);
-        return contest;
+        return contestClient.createContest(adminToken, new ContestCreateData.Builder().slug(slug).build());
     }
 
     protected Contest beginContest(Contest contest) {

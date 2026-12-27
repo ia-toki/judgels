@@ -1,383 +1,283 @@
 package judgels.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
-import java.time.Instant;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import java.util.List;
 import java.util.Map;
-import judgels.api.catalog.problem.bundle.EssayItemConfig;
+import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.ItemType;
-import judgels.api.catalog.problem.bundle.MultipleChoiceItemConfig;
-import judgels.api.catalog.problem.bundle.ShortAnswerItemConfig;
 import judgels.api.catalog.problem.bundle.StatementItemConfig;
+import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.contest.Contest;
-import judgels.api.contest.submission.bundle.ContestItemSubmissionsResponse;
 import judgels.api.contest.submission.bundle.ContestSubmissionSummaryResponse;
 import judgels.api.submission.bundle.Grading;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemSubmissionData;
 import judgels.api.submission.bundle.ItemVerdict;
 import judgels.client.ContestItemSubmissionClient;
+import judgels.client.ProblemItemClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegrationTests {
-    private static final String PROBLEM_3_ALIAS = "B";
     private final ContestItemSubmissionClient submissionClient = createClient(ContestItemSubmissionClient.class);
 
     private Contest contest;
 
+    private Problem problem;
+    private String choice1Jid;
+    private String choice2Jid;
+    private String shortAnswerJid;
+    private String essayJid;
+
     @BeforeEach
     void before() {
+        problem = createBundleProblem(MANAGER, randomString());
+        updateProblemStatement(MANAGER, problem, "Quiz", "text");
+
+        createBundleProblemItem(MANAGER, problem, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder()
+                .statement("<p>For questions 1-2</p>")
+                .build());
+        choice1Jid = createBundleProblemItem(
+                MANAGER, problem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(1, 0, "b"));
+        choice2Jid = createBundleProblemItem(
+                MANAGER, problem, ItemType.MULTIPLE_CHOICE, "2", multipleChoiceConfig(4, -1, "a"));
+        shortAnswerJid = createBundleProblemItem(
+                MANAGER, problem, ItemType.SHORT_ANSWER, "3", shortAnswerConfig(4, -1, "123"));
+        essayJid = createBundleProblemItem(
+                MANAGER, problem, ItemType.ESSAY, "4", essayConfig(12));
+
         contest = buildContestWithRoles()
                 .begun()
-                .problems(PROBLEM_3_ALIAS, PROBLEM_3_SLUG)
+                .problems("B", problem.getSlug())
+                .contestants(CONTESTANT, CONTESTANT_A)
                 .build();
     }
 
-    // CHECKSTYLE.OFF: MethodLengthCheck
     @Test
-    // CHECKSTYLE.ON: MethodLengthCheck
-    void submit_get_submissions() {
-        updateProblemStatement(managerToken, problem3, "Problem 3", "text");
+    void answer_change_answer_get_summary() {
+        // The contestant answers an item. They see their answer, but not whether it is correct.
 
-        String item1Jid = createBundleProblemItem(managerToken, problem3, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder()
-                .statement("<p>STATEMENT 1-2</p>")
+        submit(CONTESTANT, choice2Jid, "b");
+
+        Map<String, ItemSubmission> answersMap = getLatestAnswers(CONTESTANT, null);
+        assertThat(answersMap).containsOnlyKeys(choice2Jid);
+        assertThat(answersMap.get(choice2Jid).getContainerJid()).isEqualTo(contest.getJid());
+        assertThat(answersMap.get(choice2Jid).getProblemJid()).isEqualTo(problem.getJid());
+        assertThat(answersMap.get(choice2Jid).getUserJid()).isEqualTo(contestant.getJid());
+        assertThat(answersMap.get(choice2Jid).getAnswer()).isEqualTo("b");
+        assertThat(answersMap.get(choice2Jid).getGrading()).isEmpty();
+        assertThat(getSummary(CONTESTANT, null).getSubmissionsByItemJid().get(choice2Jid).getGrading()).isEmpty();
+
+        // The manager sees how it was graded.
+
+        assertThat(getGradings()).isEqualTo(Map.of(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+
+        // The contestant changes that answer, and answers the rest.
+
+        submit(CONTESTANT, choice2Jid, "a");
+        submit(CONTESTANT, choice1Jid, "a");
+        submit(CONTESTANT, shortAnswerJid, "123");
+        submit(CONTESTANT, essayJid, "print('hello world!')");
+
+        assertThat(getLatestAnswers(CONTESTANT, null))
+                .extractingFromEntries(entry -> entry.getKey(), entry -> entry.getValue().getAnswer())
+                .containsExactlyInAnyOrder(
+                        tuple(choice1Jid, "a"),
+                        tuple(choice2Jid, "a"),
+                        tuple(shortAnswerJid, "123"),
+                        tuple(essayJid, "print('hello world!')"));
+        assertThat(getGradings()).isEqualTo(Map.of(
+                choice1Jid, grading(ItemVerdict.WRONG_ANSWER, 0),
+                choice2Jid, grading(ItemVerdict.ACCEPTED, 4),
+                shortAnswerJid, grading(ItemVerdict.ACCEPTED, 4),
+                essayJid, new Grading.Builder().verdict(ItemVerdict.PENDING_MANUAL_GRADING).build()));
+    }
+
+    @Test
+    void get_submission_summary() {
+        var summary = getSummary(MANAGER, CONTESTANT);
+
+        assertThat(summary.getProfile().getUsername()).isEqualTo(CONTESTANT);
+        assertThat(summary.getProblemAliasesMap()).isEqualTo(Map.of(problem.getJid(), "B"));
+        assertThat(summary.getProblemNamesMap()).isEqualTo(Map.of(problem.getJid(), "Quiz"));
+        assertThat(summary.getItemJidsByProblemJid()).isEqualTo(Map.of(
+                problem.getJid(), List.of(choice1Jid, choice2Jid, shortAnswerJid, essayJid)));
+        assertThat(summary.getItemTypesMap()).isEqualTo(Map.of(
+                choice1Jid, ItemType.MULTIPLE_CHOICE,
+                choice2Jid, ItemType.MULTIPLE_CHOICE,
+                shortAnswerJid, ItemType.SHORT_ANSWER,
+                essayJid, ItemType.ESSAY));
+        assertThat(summary.getSubmissionsByItemJid()).isEmpty();
+        assertThat(summary.getConfig().getCanSupervise()).isTrue();
+        assertThat(summary.getConfig().getCanManage()).isTrue();
+    }
+
+    @Test
+    void get_submissions() {
+        submit(CONTESTANT, choice2Jid, "b");
+        submit(CONTESTANT_A, shortAnswerJid, "42");
+
+        var response = submissionClient.getItemSubmissions(contestantToken, contest.getJid(), null);
+        assertThat(response.getData().getPage())
+                .extracting(ItemSubmission::getUserJid, ItemSubmission::getItemJid, ItemSubmission::getAnswer)
+                .containsExactly(tuple(contestant.getJid(), choice2Jid, "b"));
+        assertThat(response.getData().getPage().get(0).getGrading()).isEmpty();
+        assertThat(response.getProfilesMap()).containsOnlyKeys(contestant.getJid());
+        assertThat(response.getProblemAliasesMap()).isEqualTo(Map.of(problem.getJid(), "B"));
+        assertThat(response.getItemNumbersMap()).isEqualTo(Map.of(choice2Jid, 2));
+        assertThat(response.getItemTypesMap()).isEqualTo(Map.of(choice2Jid, ItemType.MULTIPLE_CHOICE));
+        assertThat(response.getConfig().getCanSupervise()).isFalse();
+        assertThat(response.getConfig().getCanManage()).isFalse();
+
+        response = submissionClient.getItemSubmissions(supervisorToken, contest.getJid(), null);
+        assertThat(response.getData().getPage())
+                .extracting(ItemSubmission::getUserJid)
+                .containsExactly(contestantA.getJid(), contestant.getJid());
+        assertThat(response.getConfig().getCanSupervise()).isTrue();
+        assertThat(response.getConfig().getCanManage()).isFalse();
+    }
+
+    @Test
+    void get_submissions__with_filters() {
+        submit(CONTESTANT, choice2Jid, "b");
+        submit(CONTESTANT_A, shortAnswerJid, "42");
+
+        assertThat(getSubmitterJids(CONTESTANT_A, null)).containsExactly(contestantA.getJid());
+        assertThat(getSubmitterJids(null, "B")).containsExactly(contestantA.getJid(), contestant.getJid());
+        assertThat(getSubmitterJids(CONTESTANT, "B")).containsExactly(contestant.getJid());
+
+        assertThat(getSubmitterJids("bogus", null)).isEmpty();
+        assertThat(getSubmitterJids(null, "bogus")).isEmpty();
+    }
+
+    @Test
+    void get_answers__of_others() {
+        submit(CONTESTANT, choice2Jid, "b");
+        submit(CONTESTANT_A, shortAnswerJid, "42");
+
+        assertThat(getLatestAnswers(CONTESTANT, CONTESTANT_A)).containsOnlyKeys(choice2Jid);
+
+        var summary = getSummary(CONTESTANT, CONTESTANT_A);
+        assertThat(summary.getProfile().getUsername()).isEqualTo(CONTESTANT);
+        assertThat(summary.getSubmissionsByItemJid()).containsOnlyKeys(choice2Jid);
+    }
+
+    @Test
+    void regrade_submissions() {
+        submit(CONTESTANT, choice1Jid, "a");
+        submit(CONTESTANT, choice2Jid, "b");
+        assertThat(getGradings()).isEqualTo(Map.of(
+                choice1Jid, grading(ItemVerdict.WRONG_ANSWER, 0),
+                choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+
+        // The answer keys turn out to be wrong.
+        ProblemItemClient itemClient = createClient(ProblemItemClient.class);
+        itemClient.updateItem(managerToken, problem.getJid(), choice1Jid, "en-US", new ProblemItemUpdateData.Builder()
+                .type(ItemType.MULTIPLE_CHOICE)
+                .meta("1")
+                .config(multipleChoiceConfig(1, 0, "a"))
                 .build());
-
-        String item2Jid = createBundleProblemItem(managerToken, problem3, ItemType.MULTIPLE_CHOICE, "1", new MultipleChoiceItemConfig.Builder()
-                .statement("<p>QUESTION 1</p>")
-                .score(1)
-                .penalty(0)
-                .addChoices(
-                        new MultipleChoiceItemConfig.Choice.Builder()
-                                .alias("a")
-                                .content("answer a")
-                                .isCorrect(false)
-                                .build(),
-                        new MultipleChoiceItemConfig.Choice.Builder()
-                                .alias("b")
-                                .content("answer b")
-                                .isCorrect(true)
-                                .build())
+        itemClient.updateItem(managerToken, problem.getJid(), choice2Jid, "en-US", new ProblemItemUpdateData.Builder()
+                .type(ItemType.MULTIPLE_CHOICE)
+                .meta("2")
+                .config(multipleChoiceConfig(4, -1, "b"))
                 .build());
+        commitProblem(MANAGER, problem, "Fix answer keys");
 
-        String item3Jid = createBundleProblemItem(managerToken, problem3, ItemType.MULTIPLE_CHOICE, "2", new MultipleChoiceItemConfig.Builder()
-                .statement("<p>QUESTION 2</p>")
-                .score(4)
-                .penalty(-1)
-                .addChoices(
-                        new MultipleChoiceItemConfig.Choice.Builder()
-                                .alias("a")
-                                .content("answer a")
-                                .isCorrect(true)
-                                .build(),
-                        new MultipleChoiceItemConfig.Choice.Builder()
-                                .alias("b")
-                                .content("answer b")
-                                .isCorrect(false)
-                                .build())
-                .build());
+        String submission1Jid = getSummary(MANAGER, CONTESTANT).getSubmissionsByItemJid().get(choice1Jid).getJid();
+        submissionClient.regradeItemSubmission(managerToken, submission1Jid);
+        assertThat(getGradings()).isEqualTo(Map.of(
+                choice1Jid, grading(ItemVerdict.ACCEPTED, 1),
+                choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
-        String item4Jid = createBundleProblemItem(managerToken, problem3, ItemType.SHORT_ANSWER, "3", new ShortAnswerItemConfig.Builder()
-                .statement("<p>QUESTION 3</p>")
-                .score(4)
-                .penalty(-1)
-                .inputValidationRegex("\\d+")
-                .gradingRegex("123")
-                .build());
+        var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
+        params.contestJid = contest.getJid();
+        submissionClient.regradeItemSubmissions(managerToken, params);
+        assertThat(getGradings()).isEqualTo(Map.of(
+                choice1Jid, grading(ItemVerdict.ACCEPTED, 1),
+                choice2Jid, grading(ItemVerdict.ACCEPTED, 4)));
+    }
 
-        String item5Jid = createBundleProblemItem(managerToken, problem3, ItemType.ESSAY, "4", new EssayItemConfig.Builder()
-                .statement("<p>QUESTION 4</p>")
-                .score(12)
-                .build());
+    @Test
+    void get_submissions__access() {
+        assertAccess(token -> submissionClient.getItemSubmissions(token, contest.getJid(), null))
+                .forbidden(USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
+    }
 
-        submissionClient.createItemSubmission(contestantToken, new ItemSubmissionData.Builder()
+    @Test
+    void create_submission__access() {
+        assertAccess(token -> submissionClient.createItemSubmission(token, submissionData(essayJid, "hello")))
+                .forbidden(USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
+
+        assertForbidden(() -> submit(USER, essayJid, "hello"))
+                .hasMessageContaining("You are not a contestant");
+    }
+
+    @Test
+    void regrade_submissions__access() {
+        var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
+        params.contestJid = contest.getJid();
+        params.problemJid = problem.getJid();
+
+        submit(CONTESTANT, essayJid, "hello");
+        String submissionJid = submissionClient.getItemSubmissions(contestantToken, contest.getJid(), null)
+                .getData().getPage().get(0).getJid();
+
+        assertAccess(
+                token -> submissionClient.regradeItemSubmission(token, submissionJid),
+                token -> submissionClient.regradeItemSubmissions(token, params))
+                .forbidden(SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
+    }
+
+    private void submit(String username, String itemJid, String answer) {
+        submissionClient.createItemSubmission(tokenOf(username), submissionData(itemJid, answer));
+    }
+
+    private ItemSubmissionData submissionData(String itemJid, String answer) {
+        return new ItemSubmissionData.Builder()
                 .containerJid(contest.getJid())
-                .problemJid(problem3.getJid())
-                .itemJid(item3Jid)
-                .answer("b")
-                .build()
-        );
+                .problemJid(problem.getJid())
+                .itemJid(itemJid)
+                .answer(answer)
+                .build();
+    }
 
-        Map<String, ItemSubmission> answersMap;
-        ItemSubmission itemSubmissionResult;
-        ContestSubmissionSummaryResponse summaryResult;
-        ContestItemSubmissionsResponse submissionsResponse;
+    private Map<String, ItemSubmission> getLatestAnswers(String username, String filterUsername) {
+        var params = new ContestItemSubmissionClient.GetLatestItemSubmissionsParams();
+        params.username = filterUsername;
+        return submissionClient.getLatestItemSubmissions(tokenOf(username), contest.getJid(), "B", params);
+    }
 
+    private ContestSubmissionSummaryResponse getSummary(String username, String filterUsername) {
+        var params = new ContestItemSubmissionClient.GetItemSubmissionSummaryParams();
+        params.username = filterUsername;
+        return submissionClient.getItemSubmissionSummary(tokenOf(username), contest.getJid(), params);
+    }
+
+    /** Returns the grading of each of the contestant's answers, as the manager sees them. */
+    private Map<String, Grading> getGradings() {
+        return Map.copyOf(Maps.transformValues(
+                getSummary(MANAGER, CONTESTANT).getSubmissionsByItemJid(),
+                submission -> submission.getGrading().get()));
+    }
+
+    private List<String> getSubmitterJids(String username, String problemAlias) {
         var params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
-        params.problemAlias = "invalid-alias";
-        submissionsResponse = submissionClient.getItemSubmissions(supervisorToken, contest.getJid(), params);
+        params.username = username;
+        params.problemAlias = problemAlias;
+        return Lists.transform(
+                submissionClient.getItemSubmissions(supervisorToken, contest.getJid(), params).getData().getPage(),
+                ItemSubmission::getUserJid);
+    }
 
-        assertThat(submissionsResponse.getConfig().getCanSupervise()).isTrue();
-        assertThat(submissionsResponse.getConfig().getCanManage()).isFalse();
-        assertThat(submissionsResponse.getData().getPage()).hasSize(0);
-
-        params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
-        params.username = "invalid-username";
-        submissionsResponse = submissionClient.getItemSubmissions(supervisorToken, contest.getJid(), params);
-
-        assertThat(submissionsResponse.getConfig().getCanSupervise()).isTrue();
-        assertThat(submissionsResponse.getConfig().getCanManage()).isFalse();
-        assertThat(submissionsResponse.getData().getPage()).hasSize(0);
-
-        params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
-        params.problemAlias = PROBLEM_3_ALIAS;
-        submissionsResponse = submissionClient.getItemSubmissions(contestantToken, contest.getJid(), params);
-
-        assertThat(submissionsResponse.getProblemAliasesMap()).hasSize(1);
-        assertThat(submissionsResponse.getProblemAliasesMap()).containsKey(problem3.getJid());
-        assertThat(submissionsResponse.getProblemAliasesMap().get(problem3.getJid())).isEqualTo(PROBLEM_3_ALIAS);
-
-        assertThat(submissionsResponse.getProfilesMap()).hasSize(1);
-        assertThat(submissionsResponse.getProfilesMap()).containsKey(contestant.getJid());
-        assertThat(submissionsResponse.getProfilesMap().get(contestant.getJid()).getUsername()).isEqualTo("contestant");
-
-        assertThat(submissionsResponse.getConfig().getCanSupervise()).isFalse();
-        assertThat(submissionsResponse.getConfig().getCanManage()).isFalse();
-
-        assertThat(submissionsResponse.getItemNumbersMap()).hasSize(1);
-        assertThat(submissionsResponse.getItemNumbersMap()).containsKey(item3Jid);
-        assertThat(submissionsResponse.getItemNumbersMap().get(item3Jid)).isEqualTo(2);
-
-        assertThat(submissionsResponse.getItemTypesMap()).hasSize(1);
-        assertThat(submissionsResponse.getItemTypesMap()).containsKey(item3Jid);
-        assertThat(submissionsResponse.getItemTypesMap().get(item3Jid))
-                .isEqualTo(ItemType.MULTIPLE_CHOICE);
-
-        assertThat(submissionsResponse.getData().getPage()).hasSize(1);
-
-        itemSubmissionResult = submissionsResponse.getData().getPage().get(0);
-        assertThat(itemSubmissionResult.getContainerJid()).isEqualTo(contest.getJid());
-        assertThat(itemSubmissionResult.getProblemJid()).isEqualTo(problem3.getJid());
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("b");
-        assertThat(itemSubmissionResult.getGrading()).isEmpty();
-        assertThat(itemSubmissionResult.getTime()).isAfter(Instant.EPOCH);
-
-        var params2 = new ContestItemSubmissionClient.GetLatestItemSubmissionsParams();
-        params2.username = ADMIN; // Contestant should not be able to see other users' answers
-        answersMap = submissionClient.getLatestItemSubmissions(contestantToken, contest.getJid(), PROBLEM_3_ALIAS, params2);
-
-        assertThat(answersMap).hasSize(1);
-        assertThat(answersMap).containsKey(item3Jid);
-
-        itemSubmissionResult = answersMap.get(item3Jid);
-        assertThat(itemSubmissionResult.getContainerJid()).isEqualTo(contest.getJid());
-        assertThat(itemSubmissionResult.getProblemJid()).isEqualTo(problem3.getJid());
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("b");
-        assertThat(itemSubmissionResult.getGrading()).isEmpty();
-        assertThat(itemSubmissionResult.getTime()).isAfter(Instant.EPOCH);
-
-        params2 = new ContestItemSubmissionClient.GetLatestItemSubmissionsParams();
-        params2.username = CONTESTANT;
-        answersMap = submissionClient.getLatestItemSubmissions(contestantToken, contest.getJid(), PROBLEM_3_ALIAS, params2);
-
-        assertThat(answersMap).hasSize(1);
-        assertThat(answersMap).containsKey(item3Jid);
-
-        var params3 = new ContestItemSubmissionClient.GetItemSubmissionSummaryParams();
-        params3.username = ADMIN; // Contestant should not be able to see other users' answers
-
-        summaryResult = submissionClient.getItemSubmissionSummary(contestantToken, contest.getJid(), params3);
-
-        assertThat(summaryResult.getProfile().getUsername()).isEqualTo("contestant");
-
-        assertThat(summaryResult.getProblemAliasesMap()).containsKey(problem3.getJid());
-        assertThat(summaryResult.getProblemAliasesMap().get(problem3.getJid())).isEqualTo(PROBLEM_3_ALIAS);
-
-        assertThat(summaryResult.getProblemNamesMap()).containsKey(problem3.getJid());
-        assertThat(summaryResult.getProblemNamesMap().get(problem3.getJid())).isEqualTo("Problem 3");
-
-        assertThat(summaryResult.getConfig().getCanSupervise()).isFalse();
-        assertThat(summaryResult.getConfig().getCanManage()).isFalse();
-
-        assertThat(summaryResult.getSubmissionsByItemJid()).hasSize(1);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item3Jid);
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item3Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("b");
-        assertThat(itemSubmissionResult.getGrading()).isEmpty();
-
-        assertThat(summaryResult.getItemTypesMap()).hasSize(4);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item2Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item2Jid))
-                .isEqualTo(ItemType.MULTIPLE_CHOICE);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item3Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item3Jid))
-                .isEqualTo(ItemType.MULTIPLE_CHOICE);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item4Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item4Jid))
-                .isEqualTo(ItemType.SHORT_ANSWER);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item5Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item5Jid))
-                .isEqualTo(ItemType.ESSAY);
-
-        assertThat(summaryResult.getItemJidsByProblemJid()).hasSize(1);
-        assertThat(summaryResult.getItemJidsByProblemJid()).isEqualTo(
-                Map.of(
-                    problem3.getJid(), List.of(
-                                item2Jid,
-                                item3Jid,
-                                item4Jid,
-                                item5Jid
-                        )
-                )
-        );
-
-        params3 = new ContestItemSubmissionClient.GetItemSubmissionSummaryParams();
-        params3.username = CONTESTANT;
-        summaryResult = submissionClient.getItemSubmissionSummary(managerToken, contest.getJid(), params3);
-
-        assertThat(summaryResult.getProfile().getUsername()).isEqualTo("contestant");
-
-        assertThat(summaryResult.getProblemAliasesMap()).containsKey(problem3.getJid());
-        assertThat(summaryResult.getProblemAliasesMap().get(problem3.getJid())).isEqualTo(PROBLEM_3_ALIAS);
-
-        assertThat(summaryResult.getProblemNamesMap()).containsKey(problem3.getJid());
-        assertThat(summaryResult.getProblemNamesMap().get(problem3.getJid())).isEqualTo("Problem 3");
-
-        assertThat(summaryResult.getConfig().getCanSupervise()).isTrue();
-        assertThat(summaryResult.getConfig().getCanManage()).isTrue();
-
-        assertThat(summaryResult.getSubmissionsByItemJid()).hasSize(1);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item3Jid);
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item3Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("b");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.WRONG_ANSWER).score(-1).build());
-
-        submissionClient.createItemSubmission(contestantToken, new ItemSubmissionData.Builder()
-                .containerJid(contest.getJid())
-                .problemJid(problem3.getJid())
-                .itemJid(item3Jid)
-                .answer("a")
-                .build()
-        );
-
-        submissionClient.createItemSubmission(contestantToken, new ItemSubmissionData.Builder()
-                .containerJid(contest.getJid())
-                .problemJid(problem3.getJid())
-                .itemJid(item2Jid)
-                .answer("a")
-                .build()
-        );
-
-        answersMap = submissionClient.getLatestItemSubmissions(contestantToken, contest.getJid(), PROBLEM_3_ALIAS, null);
-        assertThat(answersMap).hasSize(2);
-        assertThat(answersMap).containsKey(item3Jid);
-        assertThat(answersMap).containsKey(item2Jid);
-
-        itemSubmissionResult = answersMap.get(item3Jid);
-        assertThat(itemSubmissionResult.getContainerJid()).isEqualTo(contest.getJid());
-        assertThat(itemSubmissionResult.getProblemJid()).isEqualTo(problem3.getJid());
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading()).isEmpty();
-        assertThat(itemSubmissionResult.getTime()).isAfter(Instant.EPOCH);
-
-        itemSubmissionResult = answersMap.get(item2Jid);
-        assertThat(itemSubmissionResult.getContainerJid()).isEqualTo(contest.getJid());
-        assertThat(itemSubmissionResult.getProblemJid()).isEqualTo(problem3.getJid());
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item2Jid);
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading()).isEmpty();
-        assertThat(itemSubmissionResult.getTime()).isAfter(Instant.EPOCH);
-
-        params3 = new ContestItemSubmissionClient.GetItemSubmissionSummaryParams();
-        params3.username = CONTESTANT;
-        summaryResult = submissionClient.getItemSubmissionSummary(managerToken, contest.getJid(), params3);
-
-        assertThat(summaryResult.getSubmissionsByItemJid()).hasSize(2);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item2Jid);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item3Jid);
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item2Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item2Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.WRONG_ANSWER).score(0).build());
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item3Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.ACCEPTED).score(4).build());
-
-        submissionClient.createItemSubmission(contestantToken, new ItemSubmissionData.Builder()
-                .containerJid(contest.getJid())
-                .problemJid(problem3.getJid())
-                .itemJid(item5Jid)
-                .answer("print('hello world!')")
-                .build()
-        );
-
-        submissionClient.createItemSubmission(contestantToken, new ItemSubmissionData.Builder()
-                .containerJid(contest.getJid())
-                .problemJid(problem3.getJid())
-                .itemJid(item4Jid)
-                .answer("123")
-                .build()
-        );
-
-        params3 = new ContestItemSubmissionClient.GetItemSubmissionSummaryParams();
-        params3.username = CONTESTANT;
-        summaryResult = submissionClient.getItemSubmissionSummary(managerToken, contest.getJid(), params3);
-
-        assertThat(summaryResult.getItemTypesMap()).hasSize(4);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item2Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item2Jid))
-                .isEqualTo(ItemType.MULTIPLE_CHOICE);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item3Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item3Jid))
-                .isEqualTo(ItemType.MULTIPLE_CHOICE);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item4Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item4Jid))
-                .isEqualTo(ItemType.SHORT_ANSWER);
-        assertThat(summaryResult.getItemTypesMap()).containsKey(item5Jid);
-        assertThat(summaryResult.getItemTypesMap().get(item5Jid))
-                .isEqualTo(ItemType.ESSAY);
-
-        assertThat(summaryResult.getSubmissionsByItemJid()).hasSize(4);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item2Jid);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item3Jid);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item4Jid);
-        assertThat(summaryResult.getSubmissionsByItemJid()).containsKey(item5Jid);
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item2Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item2Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.WRONG_ANSWER).score(0.0).build());
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item3Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item3Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("a");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.ACCEPTED).score(4.0).build());
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item4Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item4Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("123");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.ACCEPTED).score(4.0).build());
-
-        itemSubmissionResult = summaryResult.getSubmissionsByItemJid().get(item5Jid);
-        assertThat(itemSubmissionResult.getItemJid()).isEqualTo(item5Jid);
-        assertThat(itemSubmissionResult.getJid()).isNotEmpty();
-        assertThat(itemSubmissionResult.getAnswer()).isEqualTo("print('hello world!')");
-        assertThat(itemSubmissionResult.getGrading().get()).isEqualTo(
-                new Grading.Builder().verdict(ItemVerdict.PENDING_MANUAL_GRADING).build());
+    private static Grading grading(ItemVerdict verdict, int score) {
+        return new Grading.Builder().verdict(verdict).score(score).build();
     }
 }

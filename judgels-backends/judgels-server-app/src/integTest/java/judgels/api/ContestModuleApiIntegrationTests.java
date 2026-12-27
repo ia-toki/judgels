@@ -27,13 +27,13 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
         moduleClient.enableModule(managerToken, contest.getJid(), CLARIFICATION);
 
         assertThat(moduleClient.getModules(managerToken, contest.getJid()))
-                .containsOnly(CLARIFICATION, REGISTRATION);
+                .containsExactlyInAnyOrder(CLARIFICATION, REGISTRATION);
 
         moduleClient.disableModule(managerToken, contest.getJid(), REGISTRATION);
         moduleClient.enableModule(managerToken, contest.getJid(), VIRTUAL);
 
         assertThat(moduleClient.getModules(managerToken, contest.getJid()))
-                .containsOnly(CLARIFICATION, VIRTUAL);
+                .containsExactlyInAnyOrder(CLARIFICATION, VIRTUAL);
     }
 
     @Test
@@ -53,7 +53,7 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void set_config_keeps_configs_left_out() {
+    void set_config__partial() {
         moduleClient.enableModule(managerToken, contest.getJid(), VIRTUAL);
         moduleClient.setModulesConfig(managerToken, contest.getJid(), new ContestModulesConfig.Builder()
                 .scoreboard(new ScoreboardModuleConfig.Builder().isIncognitoScoreboard(true).build())
@@ -70,5 +70,37 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(config.getVirtual()).contains(new VirtualModuleConfig.Builder()
                 .virtualDuration(Duration.ofHours(3))
                 .build());
+    }
+
+    @Test
+    void enable_disable_module_set_config__access() {
+        assertAccess(
+                token -> moduleClient.enableModule(token, contest.getJid(), VIRTUAL),
+                token -> moduleClient.disableModule(token, contest.getJid(), VIRTUAL),
+                token -> moduleClient.setModulesConfig(
+                        token,
+                        contest.getJid(),
+                        new ContestModulesConfig.Builder().build()))
+                .forbidden(SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
+    }
+
+    @Test
+    void get_modules__access() {
+        AccessAssert getModules = assertAccess(token -> moduleClient.getModules(token, contest.getJid()));
+
+        getModules
+                .forbidden(USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
+
+        enableModule(contest, REGISTRATION);
+        getModules.permitted(USER);
+    }
+
+    @Test
+    void get_config__access() {
+        assertAccess(token -> moduleClient.getModulesConfig(token, contest.getJid()))
+                .forbidden(CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR);
     }
 }

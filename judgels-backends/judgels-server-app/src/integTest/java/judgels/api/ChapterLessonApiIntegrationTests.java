@@ -4,44 +4,41 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import judgels.api.training.chapter.Chapter;
-import judgels.api.training.chapter.ChapterCreateData;
 import judgels.api.training.chapter.lesson.ChapterLesson;
-import judgels.api.training.chapter.lesson.ChapterLessonData;
 import org.junit.jupiter.api.Test;
 
+/** Reading the lessons is covered in {@link TrainingFlowIntegrationTests}. */
 class ChapterLessonApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     @Test
-    void end_to_end_flow() {
-        // as admin
+    void set_get_lessons() {
+        Chapter chapter = createChapter("chapter");
+        assertThat(getLessons(chapter)).isEmpty();
 
-        Chapter chapterA = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
-                .slug("chapter-a")
-                .name("Chapter A")
-                .build());
-        Chapter chapterB = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
-                .slug("chapter-b")
-                .name("Chapter B")
-                .build());
-
-        chapterLessonClient.setLessons(adminToken, chapterA.getJid(), List.of(
-                new ChapterLessonData.Builder().alias("A").slug(LESSON_1_SLUG).build(),
-                new ChapterLessonData.Builder().alias("B").slug(LESSON_2_SLUG).build()));
-
-        var response = chapterLessonClient.getLessons(adminToken, chapterA.getJid());
-        assertThat(response.getData()).containsExactly(
+        chapterLessonClient.setLessons(adminToken, chapter.getJid(), List.of(
+                chapterLessonData("A", LESSON_1_SLUG),
+                chapterLessonData("B", LESSON_2_SLUG)));
+        assertThat(getLessons(chapter)).containsExactly(
                 new ChapterLesson.Builder().alias("A").lessonJid(lesson1.getJid()).build(),
                 new ChapterLesson.Builder().alias("B").lessonJid(lesson2.getJid()).build());
 
-        response = chapterLessonClient.getLessons(adminToken, chapterB.getJid());
-        assertThat(response.getData()).isEmpty();
+        chapterLessonClient.setLessons(adminToken, chapter.getJid(), List.of(
+                chapterLessonData("A", LESSON_3_SLUG)));
+        assertThat(getLessons(chapter)).containsExactly(
+                new ChapterLesson.Builder().alias("A").lessonJid(lesson3.getJid()).build());
 
-        // assert user
+        assertThat(getLessons(createChapter("another-chapter"))).isEmpty();
+    }
 
-        assertForbidden(() -> chapterLessonClient
-                .setLessons(userToken, chapterA.getJid(), List.of()));
+    @Test
+    void access() {
+        Chapter chapter = createChapter("chapter");
 
-        response = chapterLessonClient.getLessons(userToken, chapterA.getJid());
+        assertAccess(token -> chapterLessonClient.setLessons(token, chapter.getJid(), List.of()))
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
 
-        assertThat(response.getData()).hasSize(2);
+    private List<ChapterLesson> getLessons(Chapter chapter) {
+        return chapterLessonClient.getLessons(userToken, chapter.getJid()).getData();
     }
 }

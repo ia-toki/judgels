@@ -3,16 +3,12 @@ package judgels.api;
 import static judgels.api.contest.ContestErrors.SLUG_ALREADY_EXISTS;
 import static judgels.api.contest.module.ContestModuleType.HIDDEN;
 import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
+import static judgels.api.contest.module.ContestModuleType.VIRTUAL;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hibernate.cfg.AvailableSettings.DIALECT;
-import static org.hibernate.cfg.AvailableSettings.DRIVER;
-import static org.hibernate.cfg.AvailableSettings.GENERATE_STATISTICS;
-import static org.hibernate.cfg.AvailableSettings.URL;
 
 import com.google.common.collect.Lists;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import judgels.api.contest.Contest;
@@ -21,207 +17,241 @@ import judgels.api.contest.ContestDescription;
 import judgels.api.contest.ContestRole;
 import judgels.api.contest.ContestStyle;
 import judgels.api.contest.ContestUpdateData;
-import org.h2.Driver;
-import org.hibernate.Session;
-import org.hibernate.SessionFactory;
-import org.hibernate.Transaction;
-import org.hibernate.cfg.Configuration;
-import org.hibernate.dialect.H2Dialect;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
-    @BeforeAll
-    static void beforeAll() {
-        Configuration config = new Configuration();
-        config.setProperty(DIALECT, H2Dialect.class.getName());
-        config.setProperty(DRIVER, Driver.class.getName());
-        config.setProperty(URL, "jdbc:h2:mem:test");
-        config.setProperty(GENERATE_STATISTICS, "false");
-
-        SessionFactory sessionFactory = config.buildSessionFactory();
-        Session session = sessionFactory.openSession();
-        Transaction txn = session.beginTransaction();
-        session.createNativeQuery("CREATE ALIAS IF NOT EXISTS UNIX_TIMESTAMP FOR \"judgels.persistence.h2.H2SqlFunctions.unixTimestamp\"").executeUpdate();
-        session.createNativeQuery("CREATE ALIAS IF NOT EXISTS FROM_UNIXTIME FOR \"judgels.persistence.h2.H2SqlFunctions.fromUnixTime\"").executeUpdate();
-        txn.commit();
-        session.close();
-    }
-
     @Test
     void create_update_get_contest() {
-        assertNotFound(() -> contestClient.getContest(adminToken, "bogus"));
-        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "bogus"));
-        assertNotFound(() -> contestClient.getContestDescription(adminToken, "bogus"));
-
         Contest contest = contestClient.createContest(adminToken, new ContestCreateData.Builder()
-                .slug("contest")
+                .slug("contest-a")
                 .build());
 
-        assertThat(contest.getSlug()).isEqualTo("contest");
-        assertThat(contest.getName()).isEqualTo("contest");
+        assertThat(contest.getSlug()).isEqualTo("contest-a");
+        assertThat(contest.getName()).isEqualTo("contest-a");
         assertThat(contest.getStyle()).isEqualTo(ContestStyle.ICPC);
         assertThat(contest.getBeginTime()).isAfter(Instant.now());
         assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
-        assertThat(contestClient.getContestBySlug(adminToken, contest.getSlug())).isEqualTo(contest);
+        assertThat(contestClient.getContestBySlug(adminToken, "contest-a")).isEqualTo(contest);
 
         contest = contestClient.updateContest(adminToken, contest.getJid(), new ContestUpdateData.Builder()
-                .name("Judgels Open Contest")
                 .slug("contest-new")
+                .name("New Contest")
                 .style(ContestStyle.IOI)
                 .beginTime(Instant.ofEpochSecond(42))
                 .duration(Duration.ofHours(5))
                 .build());
 
         assertThat(contest.getSlug()).isEqualTo("contest-new");
-        assertThat(contest.getName()).isEqualTo("Judgels Open Contest");
+        assertThat(contest.getName()).isEqualTo("New Contest");
         assertThat(contest.getStyle()).isEqualTo(ContestStyle.IOI);
         assertThat(contest.getBeginTime()).isEqualTo(Instant.ofEpochSecond(42));
         assertThat(contest.getDuration()).isEqualTo(Duration.ofHours(5));
         assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
+        assertThat(contestClient.getContestBySlug(adminToken, "contest-new")).isEqualTo(contest);
+        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "contest-a"));
     }
 
     @Test
     void update_get_contest_description() {
-        assertNotFound(() -> contestClient.getContestDescription(adminToken, "bogus"));
-
         Contest contest = createContest();
+        assertThat(contestClient.getContestDescription(adminToken, contest.getJid()).getDescription()).isEmpty();
 
-        ContestDescription description = contestClient.getContestDescription(adminToken, contest.getJid());
-        assertThat(description.getDescription()).isEmpty();
-
-        description = contestClient.updateContestDescription(
-                adminToken,
-                contest.getJid(),
-                new ContestDescription.Builder()
-                        .description("This is open contest")
-                        .build());
-
-        assertThat(description.getDescription()).contains("This is open contest");
+        ContestDescription description = new ContestDescription.Builder().description("This is open contest").build();
+        assertThat(contestClient.updateContestDescription(adminToken, contest.getJid(), description))
+                .isEqualTo(description);
         assertThat(contestClient.getContestDescription(adminToken, contest.getJid())).isEqualTo(description);
     }
 
     @Test
-    void create_contest__bad_request() {
-        createContest("contest");
-        assertBadRequest(() -> contestClient.createContest(adminToken, new ContestCreateData.Builder()
-                .slug("contest")
-                .build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+    void get_contest__not_found() {
+        assertNotFound(() -> contestClient.getContest(adminToken, "bogus"));
+        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "bogus"));
+        assertNotFound(() -> contestClient.getContestDescription(adminToken, "bogus"));
     }
 
     @Test
-    void update_contest__bad_request() {
+    void create_update_contest__bad_request() {
         createContest("contest-a");
         Contest contestB = createContest("contest-b");
-        assertBadRequest(() ->
-                contestClient.updateContest(adminToken, contestB.getJid(), new ContestUpdateData.Builder()
-                        .slug("contest-a")
-                        .build()))
+
+        assertBadRequest(() -> createContest("contest-a"))
+                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+        assertBadRequest(() -> contestClient.updateContest(
+                adminToken,
+                contestB.getJid(),
+                new ContestUpdateData.Builder().slug("contest-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
     }
 
     @Test
-    void get_contests_and_active_contests() {
-        // contests will start in the future, considered as active
-
+    void get_contests() {
         Contest contestA = buildContest()
-                .beginTime(Instant.now().plus(Duration.ofSeconds(10)))
+                .beginTime(Instant.now().plus(Duration.ofSeconds(50)))
                 .managers(MANAGER)
                 .contestants(CONTESTANT_A, USER)
                 .build();
         Contest contestB = buildContest()
-                .beginTime(Instant.now().plus(Duration.ofSeconds(9)))
+                .beginTime(Instant.now().plus(Duration.ofSeconds(40)))
                 .managers(MANAGER)
                 .supervisors(SUPERVISOR, USER)
                 .contestants(CONTESTANT_A, CONTESTANT_B)
                 .build();
-        Contest contestC = buildContest()
-                .beginTime(Instant.now().plus(Duration.ofSeconds(8)))
+        Contest hiddenContest = buildContest()
+                .beginTime(Instant.now().plus(Duration.ofSeconds(30)))
                 .modules(HIDDEN)
                 .managers(MANAGER, USER)
                 .supervisors(SUPERVISOR)
                 .contestants(CONTESTANT_A, CONTESTANT_B, USER)
                 .build();
-        Contest contestD = buildContest()
-                .beginTime(Instant.now().plus(Duration.ofSeconds(7)))
+        Contest publicContest = buildContest()
+                .beginTime(Instant.now().plus(Duration.ofSeconds(20)))
                 .modules(REGISTRATION)
                 .managers(MANAGER)
                 .supervisors(SUPERVISOR)
                 .build();
-        Contest contestE = buildContest()
-                .beginTime(Instant.now().plus(Duration.ofSeconds(6)))
+        Contest privateContest = buildContest()
+                .beginTime(Instant.now().plus(Duration.ofSeconds(10)))
                 .build();
 
-        Map<String, List<Contest>> contestsMap = new LinkedHashMap<>();
-        contestsMap.put(adminToken, List.of(contestA, contestB, contestC, contestD, contestE));
-        contestsMap.put(managerToken, List.of(contestA, contestB, contestC, contestD));
-        contestsMap.put(supervisorToken, List.of(contestB, contestD));
-        contestsMap.put(contestantAToken, List.of(contestA, contestB, contestD));
-        contestsMap.put(contestantBToken, List.of(contestB, contestD));
-        contestsMap.put("", List.of(contestD));
+        assertContests(ADMIN, contestA, contestB, hiddenContest, publicContest, privateContest);
+        assertContests(MANAGER, contestA, contestB, hiddenContest, publicContest);
+        assertContests(SUPERVISOR, contestB, publicContest);
+        assertContests(CONTESTANT_A, contestA, contestB, publicContest);
+        assertContests(CONTESTANT_B, contestB, publicContest);
+        assertContests(GUEST, publicContest);
 
-        for (String token : contestsMap.keySet()) {
-            var response = contestClient.getContests(token);
-            assertThat(response.getData().getPage()).containsExactlyElementsOf(contestsMap.get(token));
-            assertThat(response.getConfig().getCanAdminister()).isEqualTo(token.equals(adminToken));
+        assertThat(contestClient.getContests(adminToken).getConfig().getCanAdminister()).isTrue();
+        assertThat(contestClient.getContests(managerToken).getConfig().getCanAdminister()).isFalse();
 
-            var activeResponse = contestClient.getActiveContests(token);
-            assertThat(activeResponse.getData()).containsExactlyElementsOf(Lists.reverse(contestsMap.get(token)));
-        }
-
-        var response = contestClient.getContests(userToken);
-        assertThat(response.getRolesMap()).isEqualTo(Map.of(
+        assertRoles(USER, Map.of(
                 contestA.getJid(), ContestRole.CONTESTANT,
                 contestB.getJid(), ContestRole.SUPERVISOR,
-                contestC.getJid(), ContestRole.MANAGER,
-                contestD.getJid(), ContestRole.NONE));
-
-        var activeResponse = contestClient.getActiveContests(userToken);
-        assertThat(activeResponse.getRolesMap()).isEqualTo(response.getRolesMap());
-
-        response = contestClient.getContests(adminToken);
-        assertThat(response.getRolesMap()).isEqualTo(Map.of(
+                hiddenContest.getJid(), ContestRole.MANAGER,
+                publicContest.getJid(), ContestRole.NONE));
+        assertRoles(ADMIN, Map.of(
                 contestA.getJid(), ContestRole.ADMIN,
                 contestB.getJid(), ContestRole.ADMIN,
-                contestC.getJid(), ContestRole.ADMIN,
-                contestD.getJid(), ContestRole.ADMIN,
-                contestE.getJid(), ContestRole.ADMIN));
+                hiddenContest.getJid(), ContestRole.ADMIN,
+                publicContest.getJid(), ContestRole.ADMIN,
+                privateContest.getJid(), ContestRole.ADMIN));
+    }
 
-        activeResponse = contestClient.getActiveContests(adminToken);
-        assertThat(activeResponse.getRolesMap()).isEqualTo(response.getRolesMap());
+    @Test
+    void get_active_contests() {
+        Contest contest = buildContest()
+                .beginTime(Instant.now().plus(Duration.ofHours(1)))
+                .modules(REGISTRATION)
+                .build();
+        assertThat(contestClient.getActiveContests(userToken).getData()).containsExactly(contest);
 
-        // contests are now running, considered as active
+        contest = beginContest(contest);
+        assertThat(contestClient.getActiveContests(userToken).getData()).containsExactly(contest);
 
-        contestA = beginContest(contestA);
-        contestB = beginContest(contestB);
-        contestC = beginContest(contestC);
-        contestD = beginContest(contestD);
-        contestE = beginContest(contestE);
+        endContest(contest);
+        assertThat(contestClient.getActiveContests(userToken).getData()).isEmpty();
+        assertThat(contestClient.getContests(userToken).getData().getPage()).hasSize(1);
+    }
 
-        contestsMap.put(adminToken, List.of(contestA, contestB, contestC, contestD, contestE));
-        contestsMap.put(managerToken, List.of(contestA, contestB, contestC, contestD));
-        contestsMap.put(supervisorToken, List.of(contestB, contestD));
-        contestsMap.put(contestantAToken, List.of(contestA, contestB, contestD));
-        contestsMap.put(contestantBToken, List.of(contestB, contestD));
-        contestsMap.put("", List.of(contestD));
+    @Test
+    void create_contest__access() {
+        assertAccess(token -> contestClient.createContest(token, new ContestCreateData.Builder()
+                .slug(randomString())
+                .build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
 
-        for (String token : contestsMap.keySet()) {
-            activeResponse = contestClient.getActiveContests(token);
-            assertThat(activeResponse.getData()).containsExactlyElementsOf(contestsMap.get(token));
-        }
+    @Test
+    void get_contest__access() {
+        Contest contest = createContestWithRoles();
+        AccessAssert getContest = assertAccess(
+                token -> contestClient.getContest(token, contest.getJid()),
+                token -> contestClient.getContestBySlug(token, contest.getSlug()),
+                token -> contestClient.getContestDescription(token, contest.getJid()));
 
-        // contests have ended, considered as inactive
+        getContest
+                .forbidden(USER, GUEST)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
-        endContest(contestA);
-        endContest(contestB);
-        endContest(contestC);
-        endContest(contestD);
-        endContest(contestE);
+        enableModule(contest, REGISTRATION);
+        getContest.permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST);
 
-        for (String token : contestsMap.keySet()) {
-            activeResponse = contestClient.getActiveContests(token);
-            assertThat(activeResponse.getData()).isEmpty();
-        }
+        enableModule(contest, HIDDEN);
+        getContest
+                .forbidden(SUPERVISOR, CONTESTANT, USER, GUEST)
+                .permitted(ADMIN, MANAGER);
+    }
+
+    @Test
+    void get_contest__access__without_role() {
+        Contest contest = createContest();
+
+        assertAccess(
+                token -> contestClient.getContest(token, contest.getJid()),
+                token -> contestClient.getContestBySlug(token, contest.getSlug()),
+                token -> contestClient.getContestDescription(token, contest.getJid()))
+                .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void update_contest__access() {
+        assertAccessToUpdate(createContestWithRoles())
+                .forbidden(SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
+
+        assertAccessToUpdate(createContest())
+                .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void start_virtual_contest__access() {
+        Contest contest = createContestWithRoles();
+        AccessAssert startVirtualContest = assertAccess(
+                token -> contestClient.startVirtualContest(token, contest.getJid()));
+
+        startVirtualContest.forbidden(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER);
+
+        enableModule(contest, VIRTUAL);
+        startVirtualContest.forbidden(CONTESTANT);
+
+        endContest(contest);
+        startVirtualContest.forbidden(CONTESTANT);
+
+        beginContest(contest);
+        startVirtualContest
+                .forbidden(ADMIN, MANAGER, SUPERVISOR, USER)
+                .permitted(CONTESTANT);
+
+        startVirtualContest.forbidden(CONTESTANT);
+    }
+
+    /** Checks the contests that the user sees, which are all active. Active contests are listed soonest first. */
+    private void assertContests(String username, Contest... contests) {
+        assertThat(contestClient.getContests(tokenOf(username)).getData().getPage())
+                .as(username)
+                .containsExactly(contests);
+        assertThat(contestClient.getActiveContests(tokenOf(username)).getData())
+                .as(username)
+                .containsExactlyElementsOf(Lists.reverse(List.of(contests)));
+    }
+
+    private void assertRoles(String username, Map<String, ContestRole> rolesMap) {
+        assertThat(contestClient.getContests(tokenOf(username)).getRolesMap()).isEqualTo(rolesMap);
+        assertThat(contestClient.getActiveContests(tokenOf(username)).getRolesMap()).isEqualTo(rolesMap);
+    }
+
+    private AccessAssert assertAccessToUpdate(Contest contest) {
+        return assertAccess(
+                token -> contestClient.updateContest(
+                        token,
+                        contest.getJid(),
+                        new ContestUpdateData.Builder().build()),
+                token -> contestClient.updateContestDescription(
+                        token,
+                        contest.getJid(),
+                        new ContestDescription.Builder().description("description").build()),
+                token -> contestClient.resetVirtualContest(token, contest.getJid()));
     }
 }

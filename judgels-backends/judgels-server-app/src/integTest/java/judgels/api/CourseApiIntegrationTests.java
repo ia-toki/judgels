@@ -10,45 +10,58 @@ import org.junit.jupiter.api.Test;
 
 class CourseApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     @Test
-    void end_to_end_flow() {
-        // as admin
-
-        Course courseA = courseClient.createCourse(adminToken, new CourseCreateData.Builder()
+    void create_update_get_course() {
+        Course course = courseClient.createCourse(adminToken, new CourseCreateData.Builder()
                 .slug("course-a")
                 .name("Course A")
                 .description("This is course A")
                 .build());
+        assertThat(course.getSlug()).isEqualTo("course-a");
+        assertThat(course.getName()).isEqualTo("Course A");
+        assertThat(course.getDescription()).isEqualTo("This is course A");
 
-        assertThat(courseA.getSlug()).isEqualTo("course-a");
-        assertThat(courseA.getName()).isEqualTo("Course A");
-        assertThat(courseA.getDescription()).isEqualTo("This is course A");
+        Course courseB = createCourse("course-b");
+        assertThat(courseClient.getCourses(tokenOf(GUEST)).getData()).containsExactly(course, courseB);
 
-        Course courseB = courseClient.createCourse(adminToken, new CourseCreateData.Builder()
-                .slug("course-b")
-                .name("Course B")
+        course = courseClient.updateCourse(adminToken, course.getJid(), new CourseUpdateData.Builder()
+                .slug("course-new")
+                .name("New Course")
+                .description("This is a new course")
                 .build());
+        assertThat(course.getSlug()).isEqualTo("course-new");
+        assertThat(course.getName()).isEqualTo("New Course");
+        assertThat(course.getDescription()).isEqualTo("This is a new course");
 
-        assertThat(courseB.getSlug()).isEqualTo("course-b");
+        assertThat(courseClient.getCourses(tokenOf(GUEST)).getData()).containsExactly(courseB, course);
+        assertThat(courseClient.getCourseBySlug(tokenOf(GUEST), "course-new")).isEqualTo(course);
+        assertNotFound(() -> courseClient.getCourseBySlug(tokenOf(GUEST), "course-a"));
+    }
 
-        assertBadRequest(() -> courseClient
-                .createCourse(adminToken, new CourseCreateData.Builder().slug("course-a").name("Course A").build()))
+    @Test
+    void create_update_course__bad_request() {
+        createCourse("course-a");
+        Course courseB = createCourse("course-b");
+
+        assertBadRequest(() -> createCourse("course-a"))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
-
-        assertBadRequest(() -> courseClient
-                .updateCourse(adminToken, courseB.getJid(), new CourseUpdateData.Builder().slug("course-a").build()))
+        assertBadRequest(() -> courseClient.updateCourse(
+                adminToken,
+                courseB.getJid(),
+                new CourseUpdateData.Builder().slug("course-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
+    }
 
-        var response = courseClient.getCourses(adminToken);
-        assertThat(response.getData()).containsExactly(courseA, courseB);
+    @Test
+    void access() {
+        Course course = createCourse("course");
 
-        // as user
-
-        assertForbidden(() -> courseClient
-                .createCourse(userToken, new CourseCreateData.Builder().slug("course-c").name("Course C").build()));
-
-        response = courseClient.getCourses(userToken);
-        assertThat(response.getData()).containsExactly(courseA, courseB);
-
-        assertThat(courseClient.getCourseBySlug("", "course-a")).isEqualTo(courseA);
+        assertAccess(
+                token -> courseClient.createCourse(token, new CourseCreateData.Builder()
+                        .slug(randomString())
+                        .name("Course")
+                        .build()),
+                token -> courseClient.updateCourse(token, course.getJid(), new CourseUpdateData.Builder().build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

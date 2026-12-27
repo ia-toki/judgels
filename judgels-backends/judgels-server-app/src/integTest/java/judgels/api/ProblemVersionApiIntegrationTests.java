@@ -5,26 +5,22 @@ import static judgels.api.catalog.problem.ProblemErrors.VERSION_LOCAL_CHANGES_OU
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.CatalogVersion;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemStatement;
 import judgels.api.catalog.problem.version.ProblemVersionCommitData;
-import judgels.api.catalog.problem.version.ProblemVersionsResponse;
 import judgels.client.ProblemStatementClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemStatementClient statementClient = createClient(ProblemStatementClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
     void commit_discard_local_changes() {
-        Problem problem = createProblem(adminToken, "version-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
-        ProblemVersionsResponse response = versionClient.getVersions(adminToken, problemJid);
+        var response = versionClient.getVersions(adminToken, problemJid);
         assertThat(response.getData()).extracting(CatalogVersion::getTitle).containsExactly("Initial commit");
         assertThat(response.getData().get(0).getUserJid()).isEqualTo(admin.getJid());
         assertThat(response.getData().get(0).getDescription()).isEmpty();
@@ -55,22 +51,18 @@ class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .build());
 
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
-        assertThat(statementClient.getStatement(superadminToken, problemJid, "en-US")).isEqualTo(statement("Committed"));
+        assertThat(statementClient.getStatement(superadminToken, problemJid, "en-US"))
+                .isEqualTo(statement("Committed"));
 
         List<CatalogVersion> versions = versionClient.getVersions(adminToken, problemJid).getData();
         assertThat(versions).extracting(CatalogVersion::getTitle).containsExactly("Update statement", "Initial commit");
         assertThat(versions.get(0).getDescription()).isEqualTo("Reworded the statement.");
         assertThat(versions.get(0).getUserJid()).isEqualTo(admin.getJid());
-
-        assertForbidden(() -> versionClient.getVersions(userToken, problemJid));
-        assertForbidden(() -> versionClient.commitVersionLocalChanges(userToken, problemJid, commitData("Commit")));
-        assertForbidden(() -> versionClient.discardVersionLocalChanges(userToken, problemJid));
     }
 
     @Test
     void rebase_local_changes() {
-        Problem problem = createProblem(adminToken, "version-rebase-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         // The admin adds a language while the superadmin commits a new statement: the two do not conflict.
         statementClient.addStatementLanguage(adminToken, problemJid, "id-ID");
@@ -78,7 +70,8 @@ class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         statementClient.updateStatement(superadminToken, problemJid, "en-US", statement("By superadmin"));
         versionClient.commitVersionLocalChanges(superadminToken, problemJid, commitData("Update statement"));
 
-        assertBadRequest(() -> versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("Add language")))
+        assertBadRequest(() -> versionClient
+                .commitVersionLocalChanges(adminToken, problemJid, commitData("Add language")))
                 .hasMessageContaining(VERSION_LOCAL_CHANGES_OUTDATED);
 
         versionClient.rebaseVersionLocalChanges(adminToken, problemJid);
@@ -105,14 +98,11 @@ class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         // The failed rebase leaves the local changes as they were.
         assertThat(statementClient.getStatement(adminToken, problemJid, "en-US")).isEqualTo(statement("By admin"));
-
-        assertForbidden(() -> versionClient.rebaseVersionLocalChanges(userToken, problemJid));
     }
 
     @Test
     void restore_version() {
-        Problem problem = createProblem(adminToken, "version-restore-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         statementClient.updateStatement(adminToken, problemJid, "en-US", statement("First"));
         versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("First"));
@@ -126,7 +116,6 @@ class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertNotFound(() -> versionClient.restoreVersion(adminToken, problemJid, "bogus"));
         assertBadRequest(() -> versionClient.restoreVersion(adminToken, problemJid, latestHash));
-        assertForbidden(() -> versionClient.restoreVersion(userToken, problemJid, firstHash));
 
         // A restore replaces the version that local changes were made on.
         statementClient.addStatementLanguage(adminToken, problemJid, "id-ID");
@@ -139,6 +128,21 @@ class ProblemVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(versionClient.getVersions(adminToken, problemJid).getData())
                 .extracting(CatalogVersion::getTitle)
                 .containsExactly("Revert to commit " + firstHash.substring(0, 7), "Second", "First", "Initial commit");
+    }
+
+    @Test
+    void access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        String versionHash = versionClient.getVersions(adminToken, problemJid).getData().get(0).getHash();
+
+        assertAccess(
+                token -> versionClient.getVersions(token, problemJid),
+                token -> versionClient.hasVersionLocalChanges(token, problemJid),
+                token -> versionClient.commitVersionLocalChanges(token, problemJid, commitData("Commit")),
+                token -> versionClient.rebaseVersionLocalChanges(token, problemJid),
+                token -> versionClient.discardVersionLocalChanges(token, problemJid),
+                token -> versionClient.restoreVersion(token, problemJid, versionHash))
+                .forbidden(USER);
     }
 
     private static ProblemStatement statement(String title) {

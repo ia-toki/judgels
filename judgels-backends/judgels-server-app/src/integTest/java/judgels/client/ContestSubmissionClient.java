@@ -33,7 +33,9 @@ public interface ContestSubmissionClient {
 
     @RequestLine("GET /api/v2/contests/submissions/programming/id/{submissionId}")
     @Headers("Authorization: Bearer {token}")
-    SubmissionWithSourceResponse getSubmissionWithSourceById(@Param("token") String token, @Param("submissionId") long submissionId);
+    SubmissionWithSourceResponse getSubmissionWithSourceById(
+            @Param("token") String token,
+            @Param("submissionId") long submissionId);
 
     @RequestLine("POST /api/v2/contests/submissions/programming")
     @Headers({"Authorization: Bearer {token}", "Content-Type: multipart/form-data"})
@@ -43,6 +45,10 @@ public interface ContestSubmissionClient {
             @Param("problemJid") String problemJid,
             @Param("gradingLanguage") String gradingLanguage,
             @Param("sourceFiles.source") FormData file);
+
+    @RequestLine("POST /api/v2/contests/submissions/programming/{submissionJid}/regrade")
+    @Headers("Authorization: Bearer {token}")
+    void regradeSubmission(@Param("token") String token, @Param("submissionJid") String submissionJid);
 
     @RequestLine("POST /api/v2/contests/submissions/programming/regrade?contestJid={contestJid}")
     @Headers("Authorization: Bearer {token}")
@@ -58,10 +64,11 @@ public interface ContestSubmissionClient {
             @Param("submissionJid") String submissionJid);
 
     class DownloadSubmissionsParams {
+        public String contestJid;
         public String userJid;
         public String problemJid;
-        public long lastSubmissionId;
-        public int limit;
+        public Long lastSubmissionId;
+        public Integer limit;
     }
 
     @RequestLine("GET /api/v2/contests/submissions/programming/download")

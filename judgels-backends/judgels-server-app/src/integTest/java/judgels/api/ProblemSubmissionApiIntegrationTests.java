@@ -1,15 +1,12 @@
 package judgels.api;
 
-import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import feign.form.FormData;
 import java.util.List;
-import judgels.BaseJudgelsApiIntegrationTests;
+import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemStatement;
 import judgels.api.catalog.problem.partner.ProblemPartnerData;
-import judgels.api.submission.programming.ProblemSubmissionWithSourceResponse;
-import judgels.api.submission.programming.ProblemSubmissionsResponse;
+import judgels.api.submission.programming.Grading;
 import judgels.api.submission.programming.Submission;
 import judgels.api.user.User;
 import judgels.client.ProblemClient;
@@ -17,86 +14,80 @@ import judgels.client.ProblemPartnerClient;
 import judgels.client.ProblemStatementClient;
 import judgels.client.ProblemSubmissionClient;
 import judgels.client.ProblemVersionClient;
+import judgels.grading.api.Verdict;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class ProblemSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
+    private static final String PARTNER = "partner";
+
     private final ProblemClient problemClient = createClient(ProblemClient.class);
     private final ProblemPartnerClient partnerClient = createClient(ProblemPartnerClient.class);
     private final ProblemStatementClient statementClient = createClient(ProblemStatementClient.class);
     private final ProblemSubmissionClient submissionClient = createClient(ProblemSubmissionClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
-    @Test
-    void submit_get_regrade_submissions() {
-        User partner = createUser("submission-partner");
+    @BeforeAll
+    static void beforeAll() {
+        User partner = createUser(PARTNER);
         grantProblemWriter(partner);
-        String partnerToken = getToken(partner);
+        getToken(partner);
+    }
 
-        String problemJid = createProblem(adminToken, "submission-problem").getJid();
-        String otherProblemJid = createProblem(adminToken, "submission-other-problem").getJid();
-
-        partnerClient.setPartners(adminToken, problemJid, List.of(new ProblemPartnerData.Builder()
-                .username(partner.getUsername())
-                .build()));
+    @Test
+    void submit_get_graded_regrade_submission() {
+        String problemJid = createProblemWithPartner("problem").getJid();
 
         assertThat(submissionClient.getSubmissionConfig(adminToken, problemJid).getSourceKeys())
                 .containsOnlyKeys("source");
-        assertThat(problemClient.getProblemPermissions(adminToken, problemJid).getReasonNotAllowedToSubmit())
+        assertThat(problemClient.getProblemPermissions(tokenOf(PARTNER), problemJid).getReasonNotAllowedToSubmit())
                 .isEmpty();
 
-        // submit
-
-        Submission submission = submit(adminToken, problemJid);
+        Submission submission = submit(ADMIN, problemJid, "wa-40.cpp");
         assertThat(submission.getUserJid()).isEqualTo(admin.getJid());
         assertThat(submission.getProblemJid()).isEqualTo(problemJid);
         assertThat(submission.getContainerJid()).isEqualTo(problemJid);
         assertThat(submission.getGradingLanguage()).isEqualTo("Cpp11");
 
-        Submission otherSubmission = submit(adminToken, otherProblemJid);
+        Grading grading = awaitGrading(problemJid, submission);
+        assertThat(grading.getVerdict()).isEqualTo(Verdict.WRONG_ANSWER);
+        assertThat(grading.getScore()).isEqualTo(40);
 
-        // get submissions
-
-        ProblemSubmissionsResponse response = submissionClient.getSubmissions(partnerToken, problemJid);
+        var response = submissionClient.getSubmissions(tokenOf(PARTNER), problemJid);
         assertThat(response.getData().getPage()).extracting(Submission::getJid).containsExactly(submission.getJid());
         assertThat(response.getProfilesMap()).containsOnlyKeys(admin.getJid());
 
-        // get submission
-
-        ProblemSubmissionWithSourceResponse sourceResponse =
-                submissionClient.getSubmissionWithSourceById(partnerToken, problemJid, submission.getId());
+        var sourceResponse =
+                submissionClient.getSubmissionWithSourceById(tokenOf(PARTNER), problemJid, submission.getId());
         assertThat(sourceResponse.getData().getSubmission().getJid()).isEqualTo(submission.getJid());
-        assertThat(sourceResponse.getData().getSource().get().getSubmissionFiles()).containsOnlyKeys("source");
-        assertThat(sourceResponse.getProfile().getUsername()).isEqualTo(admin.getUsername());
+        assertThat(sourceResponse.getData().getSource().get().getSubmissionFiles().get("source").getName())
+                .isEqualTo("wa-40.cpp");
+        assertThat(sourceResponse.getProfile().getUsername()).isEqualTo(ADMIN);
 
-        // A submission is reachable only through its own problem.
-        assertNotFound(() -> submissionClient
-                .getSubmissionWithSourceById(adminToken, problemJid, otherSubmission.getId()));
-        assertNotFound(() -> submissionClient.regradeSubmission(adminToken, problemJid, otherSubmission.getJid()));
+        submissionClient.regradeSubmission(adminToken, problemJid, submission.getJid());
+        Grading regrading = awaitGrading(problemJid, submission);
+        assertThat(regrading.getJid()).isNotEqualTo(grading.getJid());
 
-        // regrade
-
-        assertPermitted(() -> submissionClient.regradeSubmission(adminToken, problemJid, submission.getJid()));
-        assertPermitted(() -> submissionClient.regradeSubmissions(adminToken, problemJid));
-
-        // as partner
-
-        assertThat(problemClient.getProblemPermissions(partnerToken, problemJid).getReasonNotAllowedToSubmit())
-                .isEmpty();
-        assertPermitted(() -> submit(partnerToken, problemJid));
-        assertPermitted(() -> submissionClient.regradeSubmission(partnerToken, problemJid, submission.getJid()));
-        assertPermitted(() -> submissionClient.regradeSubmissions(partnerToken, problemJid));
-
-        // as user
-
-        assertForbidden(() -> submissionClient.getSubmissions(userToken, problemJid));
-        assertForbidden(() -> submissionClient.getSubmissionConfig(userToken, problemJid));
-        assertForbidden(() -> submissionClient.getSubmissionWithSourceById(userToken, problemJid, submission.getId()));
+        submissionClient.regradeSubmissions(adminToken, problemJid);
+        assertThat(awaitGrading(problemJid, submission).getJid()).isNotEqualTo(regrading.getJid());
     }
 
     @Test
-    void submit_with_local_changes() {
-        String problemJid = createProblem(adminToken, "submission-local-problem").getJid();
-        Submission submission = submit(adminToken, problemJid);
+    void get_regrade_submission__of_other_problem() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        String otherProblemJid = createProblem(ADMIN, "other-problem").getJid();
+        Submission otherSubmission = submit(ADMIN, otherProblemJid, "ac.cpp");
+
+        assertThat(submissionClient.getSubmissions(adminToken, problemJid).getData().getPage()).isEmpty();
+        assertNotFound(() -> submissionClient
+                .getSubmissionWithSourceById(adminToken, problemJid, otherSubmission.getId()));
+        assertNotFound(() -> submissionClient.regradeSubmission(adminToken, problemJid, otherSubmission.getJid()));
+    }
+
+    @Test
+    void submit__with_local_changes() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        Submission submission = submit(ADMIN, problemJid, "ac.cpp");
 
         statementClient.updateStatement(adminToken, problemJid, "en-US", new ProblemStatement.Builder()
                 .title("Title")
@@ -106,29 +97,58 @@ class ProblemSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrationTest
         // A submission is graded against the committed version, so the actor's local changes would be left out.
         assertThat(problemClient.getProblemPermissions(adminToken, problemJid).getReasonNotAllowedToSubmit())
                 .isPresent();
-        assertForbidden(() -> submit(adminToken, problemJid));
+        assertForbidden(() -> submit(ADMIN, problemJid, "ac.cpp"));
 
-        assertPermitted(() -> submit(superadminToken, problemJid));
+        assertPermitted(() -> submit("superadmin", problemJid, "ac.cpp"));
         assertPermitted(() -> submissionClient.regradeSubmission(adminToken, problemJid, submission.getJid()));
         assertPermitted(() -> submissionClient.regradeSubmissions(adminToken, problemJid));
 
         versionClient.discardVersionLocalChanges(adminToken, problemJid);
 
-        assertPermitted(() -> submit(adminToken, problemJid));
+        assertPermitted(() -> submit(ADMIN, problemJid, "ac.cpp"));
     }
 
     @Test
-    void bundle_problem() {
-        String problemJid = createBundleProblem(adminToken, "submission-bundle-problem").getJid();
+    void submit__bundle_problem() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
         assertNotFound(() -> submissionClient.getSubmissions(adminToken, problemJid));
         assertNotFound(() -> submissionClient.getSubmissionConfig(adminToken, problemJid));
-        assertNotFound(() -> submit(adminToken, problemJid));
+        assertNotFound(() -> submit(ADMIN, problemJid, "ac.cpp"));
         assertNotFound(() -> submissionClient.regradeSubmissions(adminToken, problemJid));
     }
 
-    private Submission submit(String token, String problemJid) {
-        var file = new FormData(MULTIPART_FORM_DATA, "solution.cpp", "int main() {}".getBytes());
-        return submissionClient.createSubmission(token, problemJid, "Cpp11", file);
+    @Test
+    void access() {
+        String problemJid = createProblemWithPartner("problem").getJid();
+        Submission submission = submit(ADMIN, problemJid, "ac.cpp");
+
+        assertAccess(
+                token -> submissionClient.createSubmission(token, problemJid, "Cpp11", sourceFile("ac.cpp")),
+                token -> submissionClient.getSubmissionConfig(token, problemJid),
+                token -> submissionClient.getSubmissions(token, problemJid),
+                token -> submissionClient.getSubmissionWithSourceById(token, problemJid, submission.getId()),
+                token -> submissionClient.regradeSubmission(token, problemJid, submission.getJid()),
+                token -> submissionClient.regradeSubmissions(token, problemJid))
+                .forbidden(USER)
+                .permitted(ADMIN, PARTNER);
+    }
+
+    private Problem createProblemWithPartner(String slug) {
+        Problem problem = createProblem(ADMIN, slug);
+        partnerClient.setPartners(adminToken, problem.getJid(), List.of(
+                new ProblemPartnerData.Builder().username(PARTNER).build()));
+        return problem;
+    }
+
+    private Submission submit(String username, String problemJid, String filename) {
+        return submissionClient.createSubmission(tokenOf(username), problemJid, "Cpp11", sourceFile(filename));
+    }
+
+    private Grading awaitGrading(String problemJid, Submission submission) {
+        return awaitResult(
+                () -> submissionClient.getSubmissionWithSourceById(adminToken, problemJid, submission.getId())
+                        .getData().getSubmission().getLatestGrading().get(),
+                grading -> grading.getVerdict() != Verdict.PENDING);
     }
 }

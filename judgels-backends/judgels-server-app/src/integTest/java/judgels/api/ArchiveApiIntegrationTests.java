@@ -10,57 +10,60 @@ import org.junit.jupiter.api.Test;
 
 class ArchiveApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     @Test
-    void end_to_end_flow() {
-        // as admin
-
-        Archive archiveA = archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
+    void create_update_get_archive() {
+        Archive archive = archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
                 .slug("archive-a")
                 .name("Archive A")
                 .category("Category")
                 .description("This is archive A")
                 .build());
+        assertThat(archive.getSlug()).isEqualTo("archive-a");
+        assertThat(archive.getName()).isEqualTo("Archive A");
+        assertThat(archive.getCategory()).isEqualTo("Category");
+        assertThat(archive.getDescription()).isEqualTo("This is archive A");
 
-        assertThat(archiveA.getSlug()).isEqualTo("archive-a");
-        assertThat(archiveA.getName()).isEqualTo("Archive A");
-        assertThat(archiveA.getCategory()).isEqualTo("Category");
-        assertThat(archiveA.getDescription()).isEqualTo("This is archive A");
+        Archive archiveB = createArchive("archive-b");
+        assertThat(archiveClient.getArchives(userToken).getData()).containsExactly(archive, archiveB);
 
-        Archive archiveB = archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
-                .slug("archive-b")
-                .name("Archive B")
-                .category("Category")
-                .description("This is archive B")
+        archive = archiveClient.updateArchive(adminToken, archive.getJid(), new ArchiveUpdateData.Builder()
+                .slug("archive-new")
+                .name("New Archive")
+                .category("New Category")
+                .description("This is a new archive")
                 .build());
+        assertThat(archive.getSlug()).isEqualTo("archive-new");
+        assertThat(archive.getName()).isEqualTo("New Archive");
+        assertThat(archive.getCategory()).isEqualTo("New Category");
+        assertThat(archive.getDescription()).isEqualTo("This is a new archive");
+        assertThat(archiveClient.getArchives(userToken).getData()).containsExactly(archiveB, archive);
+    }
 
-        assertThat(archiveB.getSlug()).isEqualTo("archive-b");
+    @Test
+    void create_update_archive__bad_request() {
+        createArchive("archive-a");
+        Archive archiveB = createArchive("archive-b");
 
-        assertBadRequest(() -> archiveClient
-                .createArchive(adminToken, new ArchiveCreateData.Builder()
-                        .slug("archive-a")
-                        .name("A")
-                        .category("C")
-                        .build()))
+        assertBadRequest(() -> createArchive("archive-a"))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
-
-        assertBadRequest(() -> archiveClient
-                .updateArchive(adminToken, archiveB.getJid(), new ArchiveUpdateData.Builder()
-                        .slug("archive-a")
-                        .build()))
+        assertBadRequest(() -> archiveClient.updateArchive(
+                adminToken,
+                archiveB.getJid(),
+                new ArchiveUpdateData.Builder().slug("archive-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
+    }
 
-        var response = archiveClient.getArchives(adminToken);
-        assertThat(response.getData()).containsExactly(archiveA, archiveB);
+    @Test
+    void access() {
+        Archive archive = createArchive("archive");
 
-        // as user
-
-        assertForbidden(() -> archiveClient
-                .createArchive(userToken, new ArchiveCreateData.Builder()
-                        .slug("archive-c")
-                        .name("Archive C")
+        assertAccess(
+                token -> archiveClient.createArchive(token, new ArchiveCreateData.Builder()
+                        .slug(randomString())
+                        .name("Archive")
                         .category("Category")
-                        .build()));
-
-        response = archiveClient.getArchives(userToken);
-        assertThat(response.getData()).containsExactly(archiveA, archiveB);
+                        .build()),
+                token -> archiveClient.updateArchive(token, archive.getJid(), new ArchiveUpdateData.Builder().build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

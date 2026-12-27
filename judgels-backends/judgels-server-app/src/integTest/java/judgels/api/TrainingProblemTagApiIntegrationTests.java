@@ -6,7 +6,6 @@ import java.util.List;
 import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.tag.ProblemTagCategory;
 import judgels.api.catalog.problem.tag.ProblemTagOption;
-import judgels.api.training.problem.TrainingProblemTagsResponse;
 import judgels.client.TrainingProblemTagClient;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +14,7 @@ class TrainingProblemTagApiIntegrationTests extends BaseJudgelsApiIntegrationTes
 
     @Test
     void get_problem_tags() {
-        TrainingProblemTagsResponse response = problemTagClient.getProblemTags();
+        var response = problemTagClient.getProblemTags();
 
         List<ProblemTagCategory> data = response.getData();
         assertThat(data).extracting(ProblemTagCategory::getTitle)

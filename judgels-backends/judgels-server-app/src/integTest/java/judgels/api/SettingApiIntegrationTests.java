@@ -18,7 +18,7 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final SettingClient settingClient = createClient(SettingClient.class);
 
     @Test
-    void get_and_update_settings() {
+    void update_get_settings() {
         Settings settings = settingClient.getSettings(adminToken);
         assertThat(settings.getApp().getName()).isEqualTo(AppSettings.DEFAULT_NAME);
         assertThat(settings.getApp().getSlogan()).isEqualTo(AppSettings.DEFAULT_SLOGAN);
@@ -50,18 +50,20 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void get_and_update_account_settings() {
+    void update_get_account_settings() {
         Settings settings = settingClient.getSettings(adminToken);
-        assertThat(settings.getTrainingAccountRegistration()).isEqualTo(new TrainingAccountRegistrationSettings.Builder()
-                .enabled(false)
-                .recaptchaEnabled(false)
-                .activationEmailTemplate(TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE)
-                .build());
-        assertThat(settings.getTrainingAccountPasswordReset()).isEqualTo(new TrainingAccountPasswordResetSettings.Builder()
-                .enabled(false)
-                .requestEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_REQUEST_EMAIL_TEMPLATE)
-                .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
-                .build());
+        assertThat(settings.getTrainingAccountRegistration())
+                .isEqualTo(new TrainingAccountRegistrationSettings.Builder()
+                        .enabled(false)
+                        .recaptchaEnabled(false)
+                        .activationEmailTemplate(TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE)
+                        .build());
+        assertThat(settings.getTrainingAccountPasswordReset())
+                .isEqualTo(new TrainingAccountPasswordResetSettings.Builder()
+                        .enabled(false)
+                        .requestEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_REQUEST_EMAIL_TEMPLATE)
+                        .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
+                        .build());
 
         TrainingAccountRegistrationSettings userRegistration = new TrainingAccountRegistrationSettings.Builder()
                 .enabled(true)
@@ -84,7 +86,7 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void get_and_update_google_analytics_settings() {
+    void update_get_google_analytics_settings() {
         Settings settings = settingClient.getSettings(adminToken);
         assertThat(settings.getTrainingGoogleAnalytics().getTrackingId()).isEmpty();
 
@@ -99,7 +101,7 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void reject_invalid_account_settings() {
+    void update_settings__bad_request() {
         Settings before = settingClient.getSettings(adminToken);
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
@@ -127,5 +129,14 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .build()));
 
         assertThat(settingClient.getSettings(adminToken)).isEqualTo(before);
+    }
+
+    @Test
+    void access() {
+        assertAccess(
+                token -> settingClient.getSettings(token),
+                token -> settingClient.updateSettings(token, new SettingUpdateData.Builder().build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

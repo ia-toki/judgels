@@ -16,12 +16,12 @@ import judgels.client.UserWebClient;
 import org.junit.jupiter.api.Test;
 
 class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
-    private final UserWebClient userWebClient = createClient(UserWebClient.class);
+    private final UserWebClient webClient = createClient(UserWebClient.class);
     private final SettingClient settingClient = createClient(SettingClient.class);
 
     @Test
     void get_web_config() {
-        UserWebConfig anonymousConfig = userWebClient.getWebConfig();
+        UserWebConfig anonymousConfig = webClient.getWebConfig();
         assertThat(anonymousConfig.getAppName()).isEqualTo(AppSettings.DEFAULT_NAME);
         assertThat(anonymousConfig.getAppSlogan()).isEqualTo(AppSettings.DEFAULT_SLOGAN);
         assertThat(anonymousConfig.getAppFooter()).isEmpty();
@@ -36,7 +36,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(anonymousConfig.getRecaptchaSiteKey()).isEmpty();
         assertThat(anonymousConfig.getTrainingGoogleAnalyticsTrackingId()).isEmpty();
 
-        UserWebConfig adminConfig = userWebClient.getWebConfig(adminToken);
+        UserWebConfig adminConfig = webClient.getWebConfig(adminToken);
         assertThat(adminConfig.getRoles()).containsExactlyInAnyOrder(
                 UserRole.SYSTEM_ADMIN,
                 UserRole.PROBLEM_ADMIN,
@@ -45,7 +45,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(adminConfig.getProfile()).isPresent();
         assertThat(adminConfig.getProfile().get().getUsername()).isEqualTo("admin");
 
-        UserWebConfig superadminConfig = userWebClient.getWebConfig(superadminToken);
+        UserWebConfig superadminConfig = webClient.getWebConfig(superadminToken);
         assertThat(superadminConfig.getRoles()).containsExactlyInAnyOrder(UserRole.values());
 
         settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
@@ -73,7 +73,7 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .build())
                 .build());
 
-        UserWebConfig updatedConfig = userWebClient.getWebConfig();
+        UserWebConfig updatedConfig = webClient.getWebConfig();
         assertThat(updatedConfig.getAppName()).isEqualTo("Updated");
         assertThat(updatedConfig.getAppSlogan()).isEqualTo("Updated slogan");
         assertThat(updatedConfig.getAppAnnouncement()).contains("Hi");

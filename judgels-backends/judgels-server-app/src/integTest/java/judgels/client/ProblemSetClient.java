@@ -6,6 +6,7 @@ import feign.QueryMap;
 import feign.RequestLine;
 import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.ProblemSetCreateData;
+import judgels.api.training.problemset.ProblemSetStatsResponse;
 import judgels.api.training.problemset.ProblemSetUpdateData;
 import judgels.api.training.problemset.ProblemSetUserProgressesData;
 import judgels.api.training.problemset.ProblemSetUserProgressesResponse;
@@ -27,7 +28,9 @@ public interface ProblemSetClient {
 
     @RequestLine("GET /api/v2/problemsets/{problemSetJid}/stats")
     @Headers("Authorization: Bearer {token}")
-    ProblemSet getProblemSetStats(@Param("token") String token, @Param("problemSetJid") String problemSetJid);
+    ProblemSetStatsResponse getProblemSetStats(
+            @Param("token") String token,
+            @Param("problemSetJid") String problemSetJid);
 
     @RequestLine("GET /api/v2/problemsets/search?contestJid={contestJid}")
     ProblemSet searchProblemSet(@Param("contestJid") String contestJid);

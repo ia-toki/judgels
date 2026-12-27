@@ -3,135 +3,148 @@ package judgels.api;
 import static judgels.api.catalog.problem.ProblemErrors.SLUG_ALREADY_EXISTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Set;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemCreateData;
 import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.ProblemUpdateData;
+import judgels.api.user.User;
 import judgels.client.ProblemClient;
 import judgels.client.ProblemClient.GetProblemsParams;
 import judgels.client.ProblemTagClient;
+import judgels.client.UserRoleClient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class ProblemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
+    private static final String AUTHOR = "author";
+    private static final String WRITER = "writer";
+
     private final ProblemClient problemClient = createClient(ProblemClient.class);
-    private final ProblemTagClient problemTagClient = createClient(ProblemTagClient.class);
+    private final ProblemTagClient tagClient = createClient(ProblemTagClient.class);
+    private final UserRoleClient roleClient = createClient(UserRoleClient.class);
+
+    private static User author;
+
+    @BeforeAll
+    static void beforeAll() {
+        author = createUser(AUTHOR);
+        User writer = createUser(WRITER);
+        for (User user : List.of(author, writer)) {
+            getToken(user);
+            grantProblemWriter(user);
+        }
+    }
 
     @Test
-    void end_to_end_flow() {
-        // as admin
-
-        Problem problemA = problemClient.createProblem(adminToken, new ProblemCreateData.Builder()
+    void create_update_get_problem() {
+        Problem problem = problemClient.createProblem(adminToken, new ProblemCreateData.Builder()
                 .slug("problem-a")
                 .gradingEngine("Batch")
                 .additionalNote("This is problem A")
                 .initialLanguage("en-US")
                 .build());
+        assertThat(problem.getSlug()).isEqualTo("problem-a");
+        assertThat(problem.getAdditionalNote()).isEqualTo("This is problem A");
+        assertThat(problem.getType()).isEqualTo(ProblemType.PROGRAMMING);
+        assertThat(problem.getAuthorJid()).isEqualTo(admin.getJid());
+        assertThat(problemClient.getProblem(adminToken, problem.getJid())).isEqualTo(problem);
 
-        assertThat(problemA.getSlug()).isEqualTo("problem-a");
-        assertThat(problemA.getAdditionalNote()).isEqualTo("This is problem A");
-        assertThat(problemA.getType()).isEqualTo(ProblemType.PROGRAMMING);
-        assertThat(problemA.getAuthorJid()).isEqualTo(admin.getJid());
+        assertThat(createBundleProblem(ADMIN, "problem-b").getType()).isEqualTo(ProblemType.BUNDLE);
 
-        Problem problemB = createProblemAuthoredBy(user, "problem-b", "Bundle");
-
-        assertBadRequest(() -> problemClient
-                .createProblem(adminToken, new ProblemCreateData.Builder()
-                        .slug("problem-a")
-                        .gradingEngine("Bundle")
-                        .additionalNote("")
-                        .initialLanguage("en-US")
-                        .build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
-
-        assertBadRequest(() -> problemClient
-                .createProblem(adminToken, new ProblemCreateData.Builder()
-                        .slug("problem-c")
-                        .gradingEngine("Bogus")
-                        .additionalNote("")
-                        .initialLanguage("en-US")
-                        .build()));
-
-        assertThat(problemClient.getProblem(adminToken, problemA.getJid())).isEqualTo(problemA);
-        assertThat(problemClient.getProblemPermissions(adminToken, problemA.getJid()).getCanManage()).isTrue();
-
-        ProblemUpdateData updateData = new ProblemUpdateData.Builder()
-                .slug("problem-a-new")
-                .additionalNote("This is new problem A")
-                .build();
-
-        problemA = problemClient.updateProblem(adminToken, problemA.getJid(), updateData);
-        assertThat(problemA.getSlug()).isEqualTo("problem-a-new");
-        assertThat(problemA.getAdditionalNote()).isEqualTo("This is new problem A");
-
-        assertThat(problemClient.getProblem(adminToken, problemA.getJid())).isEqualTo(problemA);
-        assertThat(problemClient.getProblemBySlug(adminToken, "problem-a-new")).isEqualTo(problemA);
+        problem = problemClient.updateProblem(adminToken, problem.getJid(), new ProblemUpdateData.Builder()
+                .slug("problem-new")
+                .additionalNote("This is a new problem")
+                .build());
+        assertThat(problem.getSlug()).isEqualTo("problem-new");
+        assertThat(problem.getAdditionalNote()).isEqualTo("This is a new problem");
+        assertThat(problemClient.getProblem(adminToken, problem.getJid())).isEqualTo(problem);
+        assertThat(problemClient.getProblemBySlug(adminToken, "problem-new")).isEqualTo(problem);
         assertNotFound(() -> problemClient.getProblemBySlug(adminToken, "problem-a"));
+    }
 
-        String problemAJid = problemA.getJid();
+    @Test
+    void create_update_problem__bad_request() {
+        createProblem(ADMIN, "problem-a");
+        Problem problem = createProblem(ADMIN, "problem-b");
 
-        assertBadRequest(() -> problemClient
-                .updateProblem(adminToken, problemAJid, new ProblemUpdateData.Builder()
-                        .from(updateData)
-                        .slug("problem-b")
-                        .build()))
+        assertBadRequest(() -> createProblem(ADMIN, "problem-a"))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
+        assertBadRequest(() -> problemClient.updateProblem(adminToken, problem.getJid(), updateData("problem-a")))
+                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+        assertBadRequest(() -> createProblem(ADMIN, "problem-c", "bogus"));
+    }
+
+    @Test
+    void get_problems() {
+        Problem adminProblem = createProblem(ADMIN, "problem-a");
+        Problem authorProblem = createProblem(AUTHOR, "problem-b");
+        tagClient.setTopicTags(adminToken, adminProblem.getJid(), Set.of("topic-graph"));
 
         var response = problemClient.getProblems(adminToken, new GetProblemsParams());
         assertThat(response.getData().getPage())
                 .extracting(Problem::getJid)
-                .containsExactlyInAnyOrder(problemA.getJid(), problemB.getJid());
-        assertThat(response.getProfilesMap()).containsOnlyKeys(admin.getJid(), user.getJid());
+                .containsExactly(authorProblem.getJid(), adminProblem.getJid());
+        assertThat(response.getProfilesMap()).containsOnlyKeys(admin.getJid(), author.getJid());
 
-        GetProblemsParams params = new GetProblemsParams();
+        var params = new GetProblemsParams();
         params.term = "problem-a";
-        response = problemClient.getProblems(adminToken, params);
-        assertThat(response.getData().getPage())
+        assertThat(problemClient.getProblems(adminToken, params).getData().getPage())
                 .extracting(Problem::getJid)
-                .containsExactly(problemA.getJid());
-
-        problemTagClient.setTopicTags(adminToken, problemAJid, Set.of("topic-graph"));
+                .containsExactly(adminProblem.getJid());
 
         params = new GetProblemsParams();
         params.tags = Set.of("topic-graph");
-        response = problemClient.getProblems(adminToken, params);
-        assertThat(response.getData().getPage())
+        assertThat(problemClient.getProblems(adminToken, params).getData().getPage())
                 .extracting(Problem::getJid)
-                .containsExactly(problemA.getJid());
+                .containsExactly(adminProblem.getJid());
 
-        // as user
+        response = problemClient.getProblems(tokenOf(AUTHOR), new GetProblemsParams());
+        assertThat(response.getData().getPage()).extracting(Problem::getJid).containsExactly(authorProblem.getJid());
+        assertThat(response.getProfilesMap()).containsOnlyKeys(author.getJid());
+    }
 
-        ProblemCreateData problemCData = new ProblemCreateData.Builder()
-                .slug("problem-c")
+    @Test
+    void access() {
+        Problem problem = createProblem(AUTHOR, "problem");
+        assertThat(problem.getAuthorJid()).isNotEqualTo(admin.getJid());
+
+        assertAccess(
+                token -> problemClient.getProblem(token, problem.getJid()),
+                token -> problemClient.getProblemBySlug(token, "problem"),
+                token -> problemClient.getProblemPermissions(token, problem.getJid()),
+                token -> problemClient.updateProblem(token, problem.getJid(), updateData("problem")))
+                .forbidden(USER, WRITER)
+                .permitted(ADMIN, AUTHOR);
+
+        assertAccess(
+                token -> problemClient.createProblem(token, createData(randomString())),
+                token -> problemClient.getProblems(token, new GetProblemsParams()))
+                .forbidden(USER)
+                .permitted(ADMIN, WRITER);
+
+        assertThat(problemClient.getProblemPermissions(adminToken, problem.getJid()).getCanManage()).isTrue();
+        assertThat(problemClient.getProblemPermissions(tokenOf(AUTHOR), problem.getJid()).getCanManage()).isTrue();
+
+        User formerWriter = createUser("former-writer");
+        String formerWriterToken = getToken(formerWriter);
+        grantProblemWriter(formerWriter);
+        Problem formerWriterProblem = createProblem("former-writer", "other-problem");
+        roleClient.setRoles(adminToken, formerWriter.getJid(), Set.of());
+        assertForbidden(() -> problemClient.getProblem(formerWriterToken, formerWriterProblem.getJid()));
+    }
+
+    private static ProblemCreateData createData(String slug) {
+        return new ProblemCreateData.Builder()
+                .slug(slug)
                 .gradingEngine("Batch")
                 .additionalNote("")
                 .initialLanguage("en-US")
                 .build();
+    }
 
-        assertForbidden(() -> problemClient.createProblem(userToken, problemCData));
-        assertForbidden(() -> problemClient.getProblems(userToken, new GetProblemsParams()));
-        assertForbidden(() -> problemClient.getProblem(userToken, problemB.getJid()));
-
-        grantProblemWriter(user);
-
-        assertForbidden(() -> problemClient.getProblem(userToken, problemAJid));
-        assertForbidden(() -> problemClient.getProblemPermissions(userToken, problemAJid));
-        assertForbidden(() -> problemClient.getProblemBySlug(userToken, "problem-a-new"));
-        assertForbidden(() -> problemClient.updateProblem(userToken, problemAJid, updateData));
-
-        assertThat(problemClient.getProblem(userToken, problemB.getJid()).getSlug()).isEqualTo("problem-b");
-        assertThat(problemClient.getProblemPermissions(userToken, problemB.getJid()).getCanManage()).isTrue();
-
-        assertThat(problemClient.getProblemBySlug(userToken, "problem-b").getJid()).isEqualTo(problemB.getJid());
-
-        response = problemClient.getProblems(userToken, new GetProblemsParams());
-        assertThat(response.getData().getPage())
-                .extracting(Problem::getJid)
-                .containsExactly(problemB.getJid());
-        assertThat(response.getProfilesMap()).containsOnlyKeys(user.getJid());
-
-        Problem problemC = problemClient.createProblem(userToken, problemCData);
-        assertThat(problemC.getAuthorJid()).isEqualTo(user.getJid());
+    private static ProblemUpdateData updateData(String slug) {
+        return new ProblemUpdateData.Builder().slug(slug).additionalNote("").build();
     }
 }

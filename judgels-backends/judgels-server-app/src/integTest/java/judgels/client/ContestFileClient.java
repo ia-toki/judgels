@@ -3,6 +3,7 @@ package judgels.client;
 import feign.Headers;
 import feign.Param;
 import feign.RequestLine;
+import feign.Response;
 import feign.form.FormData;
 import judgels.api.contest.file.ContestFilesResponse;
 
@@ -19,5 +20,5 @@ public interface ContestFileClient {
             @Param("file") FormData file);
 
     @RequestLine("GET /api/v2/contests/{contestJid}/files/{filename}")
-    ContestFilesResponse downloadFile(@Param("contestJid") String contestJid, @Param("filename") String filename);
+    Response downloadFile(@Param("contestJid") String contestJid, @Param("filename") String filename);
 }

@@ -1,31 +1,22 @@
 package judgels.api;
 
-import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import feign.form.FormData;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.CatalogFile;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemStatement;
-import judgels.api.catalog.problem.statement.ProblemStatementLanguagesResponse;
 import judgels.client.ProblemStatementClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemStatementApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemStatementApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemStatementClient statementClient = createClient(ProblemStatementClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
     void update_statement() {
-        Problem problem = createProblem(adminToken, "statement-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         ProblemStatement defaultStatement = statementClient.getStatement(adminToken, problemJid, null);
         assertThat(defaultStatement.getTitle()).isNotEmpty();
@@ -44,17 +35,13 @@ class ProblemStatementApiIntegrationTests extends BaseJudgelsApiIntegrationTests
 
         assertBadRequest(() -> statementClient.getStatement(adminToken, problemJid, "id-ID"));
         assertBadRequest(() -> statementClient.updateStatement(adminToken, problemJid, "id-ID", statement));
-
-        assertForbidden(() -> statementClient.getStatement(userToken, problemJid, "en-US"));
-        assertForbidden(() -> statementClient.updateStatement(userToken, problemJid, "en-US", statement));
     }
 
     @Test
     void manage_statement_languages() {
-        Problem problem = createProblem(adminToken, "statement-languages-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
-        ProblemStatementLanguagesResponse response = statementClient.getStatementLanguages(adminToken, problemJid);
+        var response = statementClient.getStatementLanguages(adminToken, problemJid);
         assertThat(response.getEnabledLanguages()).containsExactly("en-US");
         assertThat(response.getDisabledLanguages()).isEmpty();
         assertThat(response.getDefaultLanguage()).isEqualTo("en-US");
@@ -83,26 +70,17 @@ class ProblemStatementApiIntegrationTests extends BaseJudgelsApiIntegrationTests
         assertThat(response.getEnabledLanguages()).containsExactlyInAnyOrder("en-US", "id-ID");
         assertThat(response.getDisabledLanguages()).isEmpty();
         assertThat(response.getDefaultLanguage()).isEqualTo("id-ID");
-
-        assertForbidden(() -> statementClient.getStatementLanguages(userToken, problemJid));
-        assertForbidden(() -> statementClient.addStatementLanguage(userToken, problemJid, "fr-FR"));
-        assertForbidden(() -> statementClient.enableStatementLanguage(userToken, problemJid, "id-ID"));
-        assertForbidden(() -> statementClient.disableStatementLanguage(userToken, problemJid, "en-US"));
-        assertForbidden(() -> statementClient.makeStatementLanguageDefault(userToken, problemJid, "en-US"));
     }
 
     @Test
     void manage_statement_media_files() throws IOException {
-        Problem problem = createProblem(adminToken, "statement-media-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertThat(statementClient.getStatementMediaFiles(adminToken, problemJid).getData()).isEmpty();
 
         statementClient.uploadStatementMediaFile(adminToken, problemJid, file("figure.png", "FIGURE"));
-        statementClient.uploadStatementMediaZip(adminToken, problemJid, new FormData(
-                MULTIPART_FORM_DATA,
-                "media.zip",
-                zip(Map.of("sample.in", "1 2", "sample.out", "3"))));
+        statementClient.uploadStatementMediaZip(adminToken, problemJid, zipFile("media.zip",
+                Map.of("sample.in", "1 2", "sample.out", "3")));
 
         assertThat(statementClient.getStatementMediaFiles(adminToken, problemJid).getData())
                 .extracting(CatalogFile::getName)
@@ -122,29 +100,30 @@ class ProblemStatementApiIntegrationTests extends BaseJudgelsApiIntegrationTests
 
         statementClient.deleteStatementMediaFiles(adminToken, problemJid);
         assertThat(statementClient.getStatementMediaFiles(adminToken, problemJid).getData()).isEmpty();
+    }
 
-        assertForbidden(() -> statementClient.getStatementMediaFiles(userToken, problemJid));
-        assertForbidden(() -> statementClient.uploadStatementMediaFile(userToken, problemJid, file("a.png", "A")));
-        assertForbidden(() -> statementClient.deleteStatementMediaFile(userToken, problemJid, "figure.png"));
-        assertForbidden(() -> statementClient.deleteStatementMediaFiles(userToken, problemJid));
+    @Test
+    void access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        ProblemStatement statement = statementClient.getStatement(adminToken, problemJid, "en-US");
+
+        assertAccess(
+                token -> statementClient.getStatement(token, problemJid, "en-US"),
+                token -> statementClient.updateStatement(token, problemJid, "en-US", statement),
+                token -> statementClient.getStatementLanguages(token, problemJid),
+                token -> statementClient.addStatementLanguage(token, problemJid, "fr-FR"),
+                token -> statementClient.enableStatementLanguage(token, problemJid, "en-US"),
+                token -> statementClient.disableStatementLanguage(token, problemJid, "en-US"),
+                token -> statementClient.makeStatementLanguageDefault(token, problemJid, "en-US"),
+                token -> statementClient.getStatementMediaFiles(token, problemJid),
+                token -> statementClient.uploadStatementMediaFile(token, problemJid, file("a.png", "A")),
+                token -> statementClient.uploadStatementMediaZip(token, problemJid, file("a.zip", "A")),
+                token -> statementClient.deleteStatementMediaFile(token, problemJid, "figure.png"),
+                token -> statementClient.deleteStatementMediaFiles(token, problemJid))
+                .forbidden(USER);
+
         try (var response = statementClient.downloadStatementMediaFile(userToken, problemJid, "figure.png")) {
             assertThat(response.status()).isEqualTo(403);
         }
-    }
-
-    private static FormData file(String filename, String content) {
-        return new FormData(MULTIPART_FORM_DATA, filename, content.getBytes());
-    }
-
-    private static byte[] zip(Map<String, String> files) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            for (Map.Entry<String, String> file : files.entrySet()) {
-                zip.putNextEntry(new ZipEntry(file.getKey()));
-                zip.write(file.getValue().getBytes());
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
     }
 }

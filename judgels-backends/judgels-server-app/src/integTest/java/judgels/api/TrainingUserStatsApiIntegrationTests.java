@@ -6,21 +6,18 @@ import judgels.api.training.stats.UserStats;
 import judgels.client.TrainingUserStatsClient;
 import org.junit.jupiter.api.Test;
 
+/** The stats of users who have solved problems are covered in {@link TrainingFlowIntegrationTests}. */
 class TrainingUserStatsApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     private final TrainingUserStatsClient userStatsClient = createClient(TrainingUserStatsClient.class);
 
     @Test
-    void get_user_stats() {
-        UserStats stats = userStatsClient.getUserStats(USER_A);
-        assertThat(stats.getTotalScores()).isZero();
-        assertThat(stats.getTotalProblemsTried()).isZero();
-        assertThat(stats.getTotalProblemVerdictsMap()).isEmpty();
-
+    void get_user_stats__without_submissions() {
+        assertThat(userStatsClient.getUserStats(USER_A)).isEqualTo(new UserStats.Builder()
+                .totalScores(0)
+                .totalProblemsTried(0)
+                .build());
         assertNotFound(() -> userStatsClient.getUserStats("bogus"));
-    }
 
-    @Test
-    void get_top_user_stats() {
         var response = userStatsClient.getTopUserStats(1, 10);
         assertThat(response.getData().getPage()).isEmpty();
         assertThat(response.getProfilesMap()).isEmpty();

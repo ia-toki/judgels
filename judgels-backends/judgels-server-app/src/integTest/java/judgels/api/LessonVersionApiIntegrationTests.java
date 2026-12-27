@@ -5,26 +5,22 @@ import static judgels.api.catalog.lesson.LessonErrors.VERSION_LOCAL_CHANGES_OUTD
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.CatalogVersion;
-import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.lesson.LessonStatement;
 import judgels.api.catalog.lesson.version.LessonVersionCommitData;
-import judgels.api.catalog.lesson.version.LessonVersionsResponse;
 import judgels.client.LessonStatementClient;
 import judgels.client.LessonVersionClient;
 import org.junit.jupiter.api.Test;
 
-class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class LessonVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final LessonStatementClient statementClient = createClient(LessonStatementClient.class);
     private final LessonVersionClient versionClient = createClient(LessonVersionClient.class);
 
     @Test
     void commit_discard_local_changes() {
-        Lesson lesson = createLesson(adminToken, "version-lesson");
-        String lessonJid = lesson.getJid();
+        String lessonJid = createLesson(ADMIN, "lesson").getJid();
 
-        LessonVersionsResponse response = versionClient.getVersions(adminToken, lessonJid);
+        var response = versionClient.getVersions(adminToken, lessonJid);
         assertThat(response.getData()).extracting(CatalogVersion::getTitle).containsExactly("Initial commit");
         assertThat(response.getData().get(0).getUserJid()).isEqualTo(admin.getJid());
         assertThat(response.getData().get(0).getDescription()).isEmpty();
@@ -61,16 +57,11 @@ class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(versions).extracting(CatalogVersion::getTitle).containsExactly("Update statement", "Initial commit");
         assertThat(versions.get(0).getDescription()).isEqualTo("Reworded the statement.");
         assertThat(versions.get(0).getUserJid()).isEqualTo(admin.getJid());
-
-        assertForbidden(() -> versionClient.getVersions(userToken, lessonJid));
-        assertForbidden(() -> versionClient.commitVersionLocalChanges(userToken, lessonJid, commitData("Commit")));
-        assertForbidden(() -> versionClient.discardVersionLocalChanges(userToken, lessonJid));
     }
 
     @Test
     void rebase_local_changes() {
-        Lesson lesson = createLesson(adminToken, "version-rebase-lesson");
-        String lessonJid = lesson.getJid();
+        String lessonJid = createLesson(ADMIN, "lesson").getJid();
 
         // The admin adds a language while the superadmin commits a new statement: the two do not conflict.
         statementClient.addStatementLanguage(adminToken, lessonJid, "id-ID");
@@ -78,7 +69,8 @@ class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         statementClient.updateStatement(superadminToken, lessonJid, "en-US", statement("By superadmin"));
         versionClient.commitVersionLocalChanges(superadminToken, lessonJid, commitData("Update statement"));
 
-        assertBadRequest(() -> versionClient.commitVersionLocalChanges(adminToken, lessonJid, commitData("Add language")))
+        assertBadRequest(() -> versionClient
+                .commitVersionLocalChanges(adminToken, lessonJid, commitData("Add language")))
                 .hasMessageContaining(VERSION_LOCAL_CHANGES_OUTDATED);
 
         versionClient.rebaseVersionLocalChanges(adminToken, lessonJid);
@@ -105,14 +97,11 @@ class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         // The failed rebase leaves the local changes as they were.
         assertThat(statementClient.getStatement(adminToken, lessonJid, "en-US")).isEqualTo(statement("By admin"));
-
-        assertForbidden(() -> versionClient.rebaseVersionLocalChanges(userToken, lessonJid));
     }
 
     @Test
     void restore_version() {
-        Lesson lesson = createLesson(adminToken, "version-restore-lesson");
-        String lessonJid = lesson.getJid();
+        String lessonJid = createLesson(ADMIN, "lesson").getJid();
 
         statementClient.updateStatement(adminToken, lessonJid, "en-US", statement("First"));
         versionClient.commitVersionLocalChanges(adminToken, lessonJid, commitData("First"));
@@ -126,7 +115,6 @@ class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertNotFound(() -> versionClient.restoreVersion(adminToken, lessonJid, "bogus"));
         assertBadRequest(() -> versionClient.restoreVersion(adminToken, lessonJid, latestHash));
-        assertForbidden(() -> versionClient.restoreVersion(userToken, lessonJid, firstHash));
 
         // A restore replaces the version that local changes were made on.
         statementClient.addStatementLanguage(adminToken, lessonJid, "id-ID");
@@ -139,6 +127,21 @@ class LessonVersionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(versionClient.getVersions(adminToken, lessonJid).getData())
                 .extracting(CatalogVersion::getTitle)
                 .containsExactly("Revert to commit " + firstHash.substring(0, 7), "Second", "First", "Initial commit");
+    }
+
+    @Test
+    void access() {
+        String lessonJid = createLesson(ADMIN, "lesson").getJid();
+        String versionHash = versionClient.getVersions(adminToken, lessonJid).getData().get(0).getHash();
+
+        assertAccess(
+                token -> versionClient.getVersions(token, lessonJid),
+                token -> versionClient.hasVersionLocalChanges(token, lessonJid),
+                token -> versionClient.commitVersionLocalChanges(token, lessonJid, commitData("Commit")),
+                token -> versionClient.rebaseVersionLocalChanges(token, lessonJid),
+                token -> versionClient.discardVersionLocalChanges(token, lessonJid),
+                token -> versionClient.restoreVersion(token, lessonJid, versionHash))
+                .forbidden(USER);
     }
 
     private static LessonStatement statement(String title) {

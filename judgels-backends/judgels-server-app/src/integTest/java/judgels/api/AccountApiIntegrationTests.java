@@ -20,6 +20,7 @@ import judgels.client.AccountClient;
 import judgels.client.SessionClient;
 import judgels.client.SettingClient;
 import judgels.client.UserClient;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.subethamail.wiser.Wiser;
@@ -30,167 +31,154 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final SettingClient settingClient = createClient(SettingClient.class);
     private final UserClient userClient = createClient(UserClient.class);
 
+    private Wiser wiser;
+
     @BeforeEach
-    void enableRegistrationAndPasswordReset() {
+    void before() {
+        wiser = new Wiser();
+        wiser.setPort(9250);
+        wiser.start();
+
         setRegistrationEnabled(true);
         setPasswordResetEnabled(true);
     }
 
-    @Test
-    void registration_is_not_found_when_disabled() {
-        setRegistrationEnabled(false);
-
-        assertNotFound(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("gamma")
-                .name("Gamma")
-                .password("pass")
-                .email("gamma@domain.com")
-                .build()));
-        assertNotFound(() -> accountClient.activateUser("code"));
-        assertNotFound(() -> accountClient.resendActivationEmail("gamma@domain.com"));
+    @AfterEach
+    void after() {
+        wiser.stop();
     }
 
     @Test
-    void registration_rejects_taken_username_or_email() {
-        createUser("delta");
+    void register_user__disabled() {
+        setRegistrationEnabled(false);
+
+        assertNotFound(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
+                .username("andi")
+                .name("Andi")
+                .password("pass")
+                .email("andi@domain.com")
+                .build()));
+        assertNotFound(() -> accountClient.activateUser("code"));
+        assertNotFound(() -> accountClient.resendActivationEmail("andi@domain.com"));
+    }
+
+    @Test
+    void register_user__bad_request() {
+        createUser("budi");
 
         assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("delta")
-                .name("Delta")
+                .username("budi")
+                .name("Budi")
                 .password("pass")
-                .email("epsilon@domain.com")
+                .email("caca@domain.com")
                 .build()))
                 .hasMessageContaining(AccountRegistrationErrors.USERNAME_ALREADY_EXISTS);
 
         assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("epsilon")
-                .name("Delta")
+                .username("caca")
+                .name("Budi")
                 .password("pass")
-                .email("delta@domain.com")
+                .email("budi@domain.com")
                 .build()))
                 .hasMessageContaining(AccountRegistrationErrors.EMAIL_ALREADY_EXISTS);
     }
 
     @Test
     void register_activate_user() {
-        Wiser wiser = new Wiser();
-        wiser.setPort(9250);
-        wiser.start();
-
         accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("beta")
-                .name("Beta")
+                .username("dudi")
+                .name("Dudi")
                 .password("pass")
-                .email("beta@domain.com")
+                .email("dudi@domain.com")
                 .build());
-        Credentials credentials = Credentials.of("beta", "pass");
+        Credentials credentials = Credentials.of("dudi", "pass");
 
-        // log in before activation
         assertForbidden(() -> sessionClient.logIn(credentials))
                 .hasMessageContaining(SessionWithRegistrationErrors.USER_NOT_ACTIVATED);
 
-        // read activation email
-        String email = readEmail(wiser, 0);
+        String email = readEmail(0);
         String emailCode = extractEmailCode(email);
 
         accountClient.activateUser(emailCode);
 
-        // log in after activation
         assertPermitted(() -> sessionClient.logIn(credentials));
-
-        wiser.stop();
     }
 
     @Test
     void resend_activation_email() {
-        Wiser wiser = new Wiser();
-        wiser.setPort(9250);
-        wiser.start();
-
-        // resend activation email with nonexistent code
-        assertNotFound(() -> accountClient.resendActivationEmail("nonexistent"));
+        assertNotFound(() -> accountClient.resendActivationEmail("bogus"));
 
         accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("alfa")
-                .name("Alfa")
+                .username("eka")
+                .name("Eka")
                 .password("pass")
-                .email("alfa@domain.com")
+                .email("eka@domain.com")
                 .build());
 
-        String email = readEmail(wiser, 0);
+        String email = readEmail(0);
         String emailCode1 = extractEmailCode(email);
 
-        // resend activation email
-        assertPermitted(() -> accountClient.resendActivationEmail("alfa@domain.com"));
+        assertPermitted(() -> accountClient.resendActivationEmail("eka@domain.com"));
 
-        email = readEmail(wiser, 1);
+        email = readEmail(1);
         String emailCode2 = extractEmailCode(email);
         assertThat(emailCode2).isEqualTo(emailCode1);
 
-        // log in after activation
         assertPermitted(() -> accountClient.activateUser(emailCode2));
 
-        // resend activation email with expired code
-        assertNotFound(() -> accountClient.resendActivationEmail("alfa@domain.com"));
-
-        wiser.stop();
+        // There is nothing left to activate.
+        assertNotFound(() -> accountClient.resendActivationEmail("eka@domain.com"));
     }
 
     @Test
-    void password_reset_is_not_found_when_disabled() {
+    void reset_password__disabled() {
         setPasswordResetEnabled(false);
 
-        assertNotFound(() -> accountClient.requestResetPassword("gamma@domain.com"));
+        assertNotFound(() -> accountClient.requestResetPassword("andi@domain.com"));
         assertNotFound(() -> accountClient.resetPassword(AccountPasswordResetData.of("code", "newPass")));
     }
 
     @Test
     void reset_password() {
-        Wiser wiser = new Wiser();
-        wiser.setPort(9250);
-        wiser.start();
-
-        // allow requesting to reset random email in order not to leak info
-        assertPermitted(() -> accountClient.requestResetPassword("zeta@domain.com"));
+        // An unknown email is accepted too, so as not to reveal which emails are registered.
+        assertPermitted(() -> accountClient.requestResetPassword("fani@domain.com"));
 
         userClient.createUser(adminToken, new UserData.Builder()
-                .username("zeta")
+                .username("fani")
                 .password("pass")
-                .email("zeta@domain.com")
+                .email("fani@domain.com")
                 .build());
 
-        accountClient.requestResetPassword("zeta@domain.com");
+        accountClient.requestResetPassword("fani@domain.com");
 
-        // can still log in if password is not actually reset
-        assertPermitted(() -> sessionClient.logIn(Credentials.of("zeta", "pass")));
+        // Until the password is actually reset, the old one still works.
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("fani", "pass")));
 
-        String email = readEmail(wiser, 0);
+        String email = readEmail(0);
         String emailCode = extractEmailCode(email);
 
-        // request to reset password again
-        accountClient.requestResetPassword("zeta@domain.com");
+        accountClient.requestResetPassword("fani@domain.com");
 
-        String email2 = readEmail(wiser, 1);
+        String email2 = readEmail(1);
         String emailCode2 = extractEmailCode(email2);
 
-        // assert that code is the same (not expired yet)
+        // The first code has not expired, so it is sent again.
         assertThat(emailCode2).isEqualTo(emailCode);
 
-        // reset the password
         accountClient.resetPassword(AccountPasswordResetData.of(emailCode, "newPass"));
 
-        readEmail(wiser, 2);
+        readEmail(2);
 
-        // request to reset password again
-        accountClient.requestResetPassword("zeta@domain.com");
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("fani", "newPass")));
+        assertForbidden(() -> sessionClient.logIn(Credentials.of("fani", "pass")));
 
-        String email3 = readEmail(wiser, 3);
+        accountClient.requestResetPassword("fani@domain.com");
+
+        String email3 = readEmail(3);
         String emailCode3 = extractEmailCode(email3);
 
-        // assert that previous code has expired and a new one is generated
+        // The first code has been used, so a new one is sent.
         assertThat(emailCode3).isNotEqualTo(emailCode2);
-
-        wiser.stop();
     }
 
     private void setRegistrationEnabled(boolean enabled) {
@@ -213,7 +201,7 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .build());
     }
 
-    private static String readEmail(Wiser wiser, int index) {
+    private String readEmail(int index) {
         await()
                 .atMost(30, TimeUnit.SECONDS)
                 .pollInterval(50, TimeUnit.MILLISECONDS)

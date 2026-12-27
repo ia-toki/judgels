@@ -5,28 +5,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.setter.ProblemSetterRole;
-import judgels.api.catalog.problem.setter.ProblemSettersResponse;
 import judgels.api.user.User;
 import judgels.client.ProblemSetterClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemSetterApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemSetterApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemSetterClient setterClient = createClient(ProblemSetterClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
-    void set_setters() {
+    void set_get_setters() {
         User writer = createUser("writer");
         User tester = createUser("tester");
 
-        String problemJid = createProblem(adminToken, "problem").getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
-        // as admin
-
-        ProblemSettersResponse response = setterClient.getSetters(adminToken, problemJid);
+        var response = setterClient.getSetters(adminToken, problemJid);
         assertThat(response.getData()).isEmpty();
         assertThat(response.getProfilesMap()).isEmpty();
 
@@ -42,21 +38,28 @@ class ProblemSetterApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 ProblemSetterRole.TESTER, List.of(tester.getJid(), writer.getJid())));
         assertThat(response.getProfilesMap()).containsOnlyKeys(writer.getJid(), tester.getJid());
 
-        setterClient.setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.TESTER, List.of(tester.getUsername())));
+        setterClient.setSetters(
+                adminToken, problemJid, Map.of(ProblemSetterRole.TESTER, List.of(tester.getUsername())));
 
         response = setterClient.getSetters(adminToken, problemJid);
         assertThat(response.getData()).isEqualTo(Map.of(ProblemSetterRole.TESTER, List.of(tester.getJid())));
 
         assertBadRequest(() -> setterClient
-                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.EDITORIALIST, List.of("nonexistent"))))
+                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.EDITORIALIST, List.of("bogus"))))
                 .hasMessageContaining(SETTER_USERNAMES_NOT_FOUND);
 
         // Setters are not part of the problem's files.
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
+    }
 
-        // as user
+    @Test
+    void access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
-        assertForbidden(() -> setterClient.getSetters(userToken, problemJid));
-        assertForbidden(() -> setterClient.setSetters(userToken, problemJid, setterUsernamesMap));
+        assertAccess(
+                token -> setterClient.getSetters(token, problemJid),
+                token -> setterClient.setSetters(token, problemJid, Map.of()))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

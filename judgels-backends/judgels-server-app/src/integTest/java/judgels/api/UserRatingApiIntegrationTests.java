@@ -11,16 +11,16 @@ import judgels.api.user.rating.UserRatingUpdateData;
 import judgels.client.UserRatingClient;
 import org.junit.jupiter.api.Test;
 
-public class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
-    private final UserRatingClient userRatingClient = createClient(UserRatingClient.class);
+class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+    private final UserRatingClient ratingClient = createClient(UserRatingClient.class);
 
     @Test
-    void update_ratings() {
+    void update_get_ratings() {
         User andi = createUser("andi");
         User budi = createUser("budi");
 
         Instant firstTime = Instant.ofEpochSecond(10);
-        userRatingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
+        ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
                 .time(firstTime)
                 .eventJid("open-contest-1-jid")
                 .putRatingsMap(andi.getJid(), UserRating.of(2000, 1000))
@@ -28,29 +28,39 @@ public class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTest
                 .build());
 
         Instant secondTime = Instant.ofEpochSecond(100);
-        userRatingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
+        ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
                 .time(secondTime)
                 .eventJid("open-contest-2-jid")
                 .putRatingsMap(andi.getJid(), UserRating.of(3000, 1500))
                 .build());
 
-        assertThat(userRatingClient.getRatingHistory(andi.getJid())).containsOnly(
-                new UserRatingEvent.Builder()
-                        .time(firstTime)
-                        .eventJid("open-contest-1-jid")
-                        .rating(UserRating.of(2000, 1000))
-                        .build(),
+        assertThat(ratingClient.getRatingHistory(andi.getJid())).containsExactly(
                 new UserRatingEvent.Builder()
                         .time(secondTime)
                         .eventJid("open-contest-2-jid")
                         .rating(UserRating.of(3000, 1500))
+                        .build(),
+                new UserRatingEvent.Builder()
+                        .time(firstTime)
+                        .eventJid("open-contest-1-jid")
+                        .rating(UserRating.of(2000, 1000))
                         .build());
 
-        assertThat(userRatingClient.getRatingHistory(budi.getJid())).containsOnly(
+        assertThat(ratingClient.getRatingHistory(budi.getJid())).containsExactly(
                 new UserRatingEvent.Builder()
                         .time(firstTime)
                         .eventJid("open-contest-1-jid")
                         .rating(UserRating.of(10, 20))
                         .build());
+    }
+
+    @Test
+    void access() {
+        assertAccess(token -> ratingClient.updateRatings(token, new UserRatingUpdateData.Builder()
+                .time(Instant.now())
+                .eventJid("event-jid")
+                .build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

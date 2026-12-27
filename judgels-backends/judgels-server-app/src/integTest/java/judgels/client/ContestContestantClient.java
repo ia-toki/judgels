@@ -17,7 +17,9 @@ public interface ContestContestantClient {
 
     @RequestLine("GET /api/v2/contests/{contestJid}/contestants/approved")
     @Headers("Authorization: Bearer {token}")
-    ApprovedContestContestantsResponse getApprovedContestants(@Param("token") String token, @Param("contestJid") String contestJid);
+    ApprovedContestContestantsResponse getApprovedContestants(
+            @Param("token") String token,
+            @Param("contestJid") String contestJid);
 
     @RequestLine("GET /api/v2/contests/{contestJid}/contestants/approved/count")
     @Headers("Authorization: Bearer {token}")
