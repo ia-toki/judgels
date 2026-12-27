@@ -5,7 +5,9 @@ description: Commit the current change and open a GitHub pull request for it, wi
 
 # Create a pull request
 
-A pull request holds one commit. Its message and the PR follow the format below; write both before running any git command.
+A pull request holds one commit. Its message and the PR follow the format below.
+
+This is a public repository: leave out internal URLs, credentials and private data from deployments, and don't mention people's names.
 
 ## 1. Write the subject
 
@@ -17,7 +19,10 @@ A pull request holds one commit. Its message and the PR follow the format below;
 
 ## 2. Write the commit body
 
-Two plain paragraphs of one or two sentences each, with no labels, lists or headings. The first states the problem in the past tense: first what was wrong or missing, then, for a bug, what caused it. The second states the fix: how this change solves it, in the present tense.
+- Plain paragraphs, with no labels, lists or headings.
+- All but the last say why the change was needed, in the past tense: first what was wrong or missing, then, for a bug, what caused it.
+- The last says how this change solves it, in the present tense.
+- Keep it complete but short enough to read in `git log`. This repository squash-merges PRs with their commit's message, so this is what `master`'s history keeps, and the merged subject links to the PR, whose description gives the full context.
 
 Example:
 
@@ -31,13 +36,25 @@ Rows now show the archive description first. Row text is muted with the secondar
 
 ## 3. Write the PR description
 
-The PR title is the commit subject. The description draws on the commit body, but readers scan What and Why, often without knowing the code. Put the summary first and the context after it, and move what only a careful reviewer needs to Details. Context that doesn't fit What and Why goes to Details; don't drop it.
+The PR title is the commit subject.
 
-First add a `## What` heading: one sentence starting with a verb in the imperative, like the subject's summary, saying what changes for users or developers, not which class changes. When behaviour differs by case, add a short bulleted list (about five items at most) or a small before/after table. Code changes go under Details. For a refactor, what changes for developers is the code's structure: say what moves where, in a short list if it has several parts.
+**Write it from the whole change**, not by copying the commit body: first read the full diff (`git diff $(git merge-base HEAD origin/master)`, plus any new files that aren't committed yet), the linked issue and any earlier PRs in the same effort. Readers scan What and Why, often without knowing the code, so move what only a careful reviewer needs to Details.
 
-Then add a `## Why` heading: at most two short paragraphs, in the past tense. The first, one to three sentences without identifiers from the code (class, method, endpoint or option names), says what was wrong or the goal the change serves, and who was affected and how often (say so if it was rare). The second says how the code worked before and what caused the problem, or for a change of approach what the old approach cost, only as much as a reader needs to follow it. Stop there: the fix belongs in What, and measurements, examples, scope decisions and limitations belong in Details. Connect the sentences (because, so, but, however). Restate the motivation of a linked issue or earlier PR in your own words: Why must make sense without opening a link.
+**Start from a copy of the template**, [`.github/PULL_REQUEST_TEMPLATE.md`](../../../.github/PULL_REQUEST_TEMPLATE.md), which says what each section holds in its HTML comments:
 
-Then add a `## Details` heading listing what What and Why leave out: which classes, endpoints or migrations change and how, trade-offs, rejected alternatives, scope decisions, measurements, case-by-case walkthroughs, and work left for a follow-up. Put the list in a collapsed `<details>` block whose `<summary>` is `Click to view details`, with a blank line after `<summary>` and before `</details>` so that GitHub renders the Markdown inside. Prefer a list when there are several parts, so a reviewer can scan it. Leave out Details only when What already names everything the diff does.
+1. Copy it to a file outside the repository, e.g. `cp .github/PULL_REQUEST_TEMPLATE.md "$BODY"`, with `BODY` in your scratchpad directory or from `mktemp`.
+2. Fill in each section by following its comment and the example below, then delete the comments. No `<!--` may be left.
+3. Pass the file as `--body-file "$BODY"` to `gh pr create`, and to `gh pr edit` when you update the description.
+
+On top of the template:
+
+- **Screenshots:** take and upload them as in [verify/screenshots.md](../verify/screenshots.md).
+- **How to Test:** start a step with `🤖☑️` only when you ran it on the code you're pushing and saw its expected result; reading the code or a passing test doesn't count. Leave a step you couldn't run unmarked. A step that fails is a bug: fix it or ask the user, and don't reword the step to match.
+- **`## Agent Report`**, after How to Test, instead of the template's explanation after the steps. Leave it out when there is no How to Test. Add the lines that apply:
+  - "🤖☑️ Tested by the agent in the local app."
+  - "⚠️ The agent didn't run step 3: <why>." The reason must be something that blocked you, e.g. the app is down and the user didn't start it, the step needs a real VM, or it would change data that isn't `agent-` data. "It needs a logged-in browser" isn't one: run the step.
+
+A finished description:
 
 ```
 ## What
@@ -62,10 +79,32 @@ This was because the option was applied to ratings and scoreboards but not to re
 - Ratings and scoreboards already treat these users as unofficial, so nothing else changes.
 
 </details>
+
+## How to Test
+
+1. 🤖☑️ As an admin, create a Division 2 contest that allows higher divisions to take part unofficially.
+2. 🤖☑️ As a user whose rating is in Division 1, open the contest and register. Verify that you are registered as an unofficial contestant. Without this change, the contest shows "Your rating is not allowed for this contest division" instead.
+3. 🤖☑️ Turn the option off, and open the contest as another Division 1 user. Verify that you can't register.
+4. Finish the contest and apply its rating changes. Verify that the unofficial contestant's rating stays the same.
+
+## Agent Report
+
+🤖☑️ Tested by the agent in the local app.
+
+⚠️ The agent didn't run step 4: it would change the ratings of users that aren't `agent-` data.
 ```
 
 ## 4. Commit, push and open the PR
 
-Unless told specifically otherwise, every pull request targets `master`, from its own branch made from the latest `master` and pushed to `origin`.
+1. Unless told specifically otherwise, every pull request targets `master`, from its own branch made from the latest `master` and pushed to `origin`.
+2. Run the [`verify`](../verify/SKILL.md) skill on the final code, unless you already did. In its app check, run each How to Test step and mark it as above.
+3. For a change users can see, take the screenshots as in [verify/screenshots.md](../verify/screenshots.md), which says when to ask the user about them.
+4. Commit, push, and open the PR with `--body-file "$BODY"`.
 
 Omit tool attribution such as a "Generated with Claude Code" footer or a `Co-Authored-By` trailer.
+
+## 5. Update a PR
+
+Keep the PR at one commit: amend it and push with `--force-with-lease`. If the PR has commits you didn't make, ask first.
+
+After each push, rerun the How to Test steps it affects. When it changes what the PR does, rewrite the commit message, the description and the Agent Report to match.
