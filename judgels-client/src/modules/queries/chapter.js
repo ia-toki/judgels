@@ -1,6 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { chapterAPI } from '../api/chapter';
+import { ChapterErrors, chapterAPI } from '../api/chapter';
+import { BadRequestError } from '../api/error';
+import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
@@ -10,21 +12,39 @@ export const chaptersQueryOptions = () =>
     queryFn: () => chapterAPI.getChapters(getToken()),
   });
 
-export const chapterByJidQueryOptions = chapterJid =>
+export const chapterBySlugQueryOptions = chapterSlug =>
   queryOptions({
     ...chaptersQueryOptions(),
-    select: response => response.data.find(c => c.jid === chapterJid),
+    select: response => response.data.find(c => c.slug === chapterSlug),
   });
 
 export const createChapterMutationOptions = () => ({
-  mutationFn: data => chapterAPI.createChapter(getToken(), data),
+  mutationFn: async data => {
+    try {
+      return await chapterAPI.createChapter(getToken(), data);
+    } catch (error) {
+      if (error instanceof BadRequestError && error.message === ChapterErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: 'Slug already exists' });
+      }
+      throw error;
+    }
+  },
   onSuccess: () => {
     queryClient.invalidateQueries(chaptersQueryOptions());
   },
 });
 
 export const updateChapterMutationOptions = chapterJid => ({
-  mutationFn: data => chapterAPI.updateChapter(getToken(), chapterJid, data),
+  mutationFn: async data => {
+    try {
+      return await chapterAPI.updateChapter(getToken(), chapterJid, data);
+    } catch (error) {
+      if (error instanceof BadRequestError && error.message === ChapterErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: 'Slug already exists' });
+      }
+      throw error;
+    }
+  },
   onSuccess: () => {
     queryClient.invalidateQueries(chaptersQueryOptions());
   },

@@ -29,7 +29,7 @@ export default function ChaptersPage() {
       <tr key={chapter.jid}>
         <td className="col-fit">{chapter.id}</td>
         <td>
-          <Link to={`/admin/chapters/${chapter.jid}`}>{chapter.jid}</Link>
+          <Link to={`/admin/chapters/${chapter.slug}`}>{chapter.slug}</Link>
         </td>
         <td>{chapter.name}</td>
       </tr>
@@ -40,7 +40,7 @@ export default function ChaptersPage() {
         <thead>
           <tr>
             <th className="col-fit">ID</th>
-            <th className="col-wide">JID</th>
+            <th>Slug</th>
             <th>Name</th>
           </tr>
         </thead>

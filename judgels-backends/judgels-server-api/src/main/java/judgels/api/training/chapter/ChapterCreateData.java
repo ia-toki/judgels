@@ -6,6 +6,7 @@ import org.immutables.value.Value;
 @Value.Immutable
 @JsonDeserialize(as = ImmutableChapterCreateData.class)
 public interface ChapterCreateData {
+    String getSlug();
     String getName();
 
     class Builder extends ImmutableChapterCreateData.Builder {}

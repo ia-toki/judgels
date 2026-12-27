@@ -121,9 +121,18 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
     void chapter_flow() {
         Course course = courseStore.createCourse(new CourseCreateData.Builder().slug("course").name("Course").build());
 
-        Chapter chapter1 = chapterStore.createChapter(new ChapterCreateData.Builder().name("chapter1").build());
-        Chapter chapter2 = chapterStore.createChapter(new ChapterCreateData.Builder().name("chapter2").build());
-        Chapter chapter3 = chapterStore.createChapter(new ChapterCreateData.Builder().name("chapter3").build());
+        Chapter chapter1 = chapterStore.createChapter(new ChapterCreateData.Builder()
+                .slug("chapter1")
+                .name("chapter1")
+                .build());
+        Chapter chapter2 = chapterStore.createChapter(new ChapterCreateData.Builder()
+                .slug("chapter2")
+                .name("chapter2")
+                .build());
+        Chapter chapter3 = chapterStore.createChapter(new ChapterCreateData.Builder()
+                .slug("chapter3")
+                .name("chapter3")
+                .build());
 
         courseChapterStore.setChapters(course.getJid(), ImmutableList.of(
                 new CourseChapter.Builder().alias("01").chapterJid(chapter1.getJid()).build(),

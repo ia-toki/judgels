@@ -221,11 +221,11 @@ INSERT INTO `jerahmeel_bundle_submission` (`jid`, `containerJid`, `problemJid`, 
 -- Dumping data for table `jerahmeel_chapter`
 --
 
-INSERT INTO `jerahmeel_chapter` (`jid`, `name`, `description`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`) VALUES
-('JIDSESSjboijeXaXam4wM7zwIkA', 'Input/Output', '<p>This is input/output</p>\r\n', '2019-10-19 18:52:44.931', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2019-10-19 18:52:44.931', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
-('JIDSESSpB4nAdte4tUwgSiihTFq', 'Branching', '', '2020-01-18 17:02:07.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:02:07.000', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
-('JIDSESSx2sksHzyQNHvMn0yBzLr', 'Review', '', '2020-01-18 17:02:53.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:02:53.000', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
-('JIDSESSnDc5JXrqXDUdPgqhrZXQ', 'Pre-Quiz', '', '2020-01-18 17:04:05.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:04:05.000', 'JIDUSER7uMucIkm1exJTu7sJvxR');
+INSERT INTO `jerahmeel_chapter` (`jid`, `slug`, `name`, `description`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`) VALUES
+('JIDSESSjboijeXaXam4wM7zwIkA', 'input-output', 'Input/Output', '<p>This is input/output</p>\r\n', '2019-10-19 18:52:44.931', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2019-10-19 18:52:44.931', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
+('JIDSESSpB4nAdte4tUwgSiihTFq', 'branching', 'Branching', '', '2020-01-18 17:02:07.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:02:07.000', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
+('JIDSESSx2sksHzyQNHvMn0yBzLr', 'review', 'Review', '', '2020-01-18 17:02:53.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:02:53.000', 'JIDUSER7uMucIkm1exJTu7sJvxR'),
+('JIDSESSnDc5JXrqXDUdPgqhrZXQ', 'pre-quiz', 'Pre-Quiz', '', '2020-01-18 17:04:05.000', 'JIDUSER7uMucIkm1exJTu7sJvxR', '2020-01-18 17:04:05.000', 'JIDUSER7uMucIkm1exJTu7sJvxR');
 
 --
 -- Dumping data for table `jerahmeel_chapter_lesson`

@@ -3,7 +3,7 @@ import { createRoute, lazyRouteComponent, redirect } from '@tanstack/react-route
 import { retryImport } from '../../lazy';
 import { archiveBySlugQueryOptions } from '../../modules/queries/archive';
 import { archivesQueryOptions } from '../../modules/queries/archive';
-import { chapterByJidQueryOptions } from '../../modules/queries/chapter';
+import { chaptersQueryOptions } from '../../modules/queries/chapter';
 import { chapterLessonsQueryOptions } from '../../modules/queries/chapterLesson';
 import { chapterProblemsQueryOptions } from '../../modules/queries/chapterProblem';
 import { contestsPendingRatingQueryOptions } from '../../modules/queries/contestRating';
@@ -213,14 +213,19 @@ export const createAdminRoutes = appRoute => {
 
   const adminChapterRoute = createRoute({
     getParentRoute: () => adminRoute,
-    path: 'chapters/$chapterJid',
+    path: 'chapters/$chapterSlug',
     beforeLoad: requireTrainingEnabled,
     component: lazyRouteComponent(retryImport(() => import('./chapters/single/ChapterPage/ChapterPage'))),
-    loader: async ({ params: { chapterJid } }) => {
-      await queryClient.ensureQueryData(chapterByJidQueryOptions(chapterJid));
+    loader: async ({ params: { chapterSlug } }) => {
+      // Unlike ensureQueryData, this waits for the refetch after a chapter is created or its slug is changed.
+      const { data: chapters } = await queryClient.fetchQuery(chaptersQueryOptions());
+      const chapter = chapters.find(c => c.slug === chapterSlug);
+      if (!chapter) {
+        return;
+      }
       await Promise.all([
-        queryClient.ensureQueryData(chapterLessonsQueryOptions(chapterJid)),
-        queryClient.ensureQueryData(chapterProblemsQueryOptions(chapterJid)),
+        queryClient.ensureQueryData(chapterLessonsQueryOptions(chapter.jid)),
+        queryClient.ensureQueryData(chapterProblemsQueryOptions(chapter.jid)),
       ]);
     },
   });

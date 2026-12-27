@@ -48,6 +48,7 @@ public class ChapterStore {
                 .collect(Collectors.toMap(
                         c -> c.jid,
                         c -> new ChapterInfo.Builder()
+                                .slug(c.slug)
                                 .name(c.name)
                                 .build()));
     }
@@ -86,7 +87,12 @@ public class ChapterStore {
     }
 
     public Chapter createChapter(ChapterCreateData data) {
+        if (chapterDao.selectBySlug(data.getSlug()).isPresent()) {
+            throw ChapterErrors.slugAlreadyExists(data.getSlug());
+        }
+
         ChapterModel model = new ChapterModel();
+        model.slug = data.getSlug();
         model.name = data.getName();
         model.description = "";
         return fromModel(chapterDao.insert(model));
@@ -94,6 +100,14 @@ public class ChapterStore {
 
     public Chapter updateChapter(String chapterJid, ChapterUpdateData data) {
         ChapterModel model = chapterDao.findByJid(chapterJid);
+        if (data.getSlug().isPresent()) {
+            String newSlug = data.getSlug().get();
+            if (!model.slug.equals(newSlug) && chapterDao.selectBySlug(newSlug).isPresent()) {
+                throw ChapterErrors.slugAlreadyExists(newSlug);
+            }
+        }
+
+        data.getSlug().ifPresent(slug -> model.slug = slug);
         data.getName().ifPresent(name -> model.name = name);
         return fromModel(chapterDao.update(model));
     }
@@ -102,6 +116,7 @@ public class ChapterStore {
         return new Chapter.Builder()
                 .id(model.id)
                 .jid(model.jid)
+                .slug(model.slug)
                 .name(model.name)
                 .description(model.description)
                 .build();

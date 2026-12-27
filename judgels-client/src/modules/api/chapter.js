@@ -1,6 +1,10 @@
 import { APP_CONFIG } from '../../conf';
 import { get, post } from './http';
 
+export const ChapterErrors = {
+  SlugAlreadyExists: 'ChapterSlugAlreadyExists',
+};
+
 export const baseChaptersURL = `${APP_CONFIG.apiUrl}/v2/chapters`;
 
 export function baseChapterURL(chapterJid) {

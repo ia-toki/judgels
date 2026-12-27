@@ -26,7 +26,7 @@ describe('CoursePage', () => {
       .get('/v2/courses/JIDCOURSE1/chapters')
       .reply(200, {
         data: [{ alias: 'A', chapterJid: 'JIDCHAPTER1' }],
-        chaptersMap: { JIDCHAPTER1: { name: 'Chapter 1' } },
+        chaptersMap: { JIDCHAPTER1: { slug: 'chapter-1', name: 'Chapter 1' } },
       });
 
     await act(async () =>

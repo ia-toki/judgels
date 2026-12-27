@@ -8,6 +8,7 @@ import org.immutables.value.Value;
 public interface Chapter {
     long getId();
     String getJid();
+    String getSlug();
     String getName();
     String getDescription();
 
