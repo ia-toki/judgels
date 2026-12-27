@@ -9,7 +9,14 @@ import judgels.core.api.JudgelsApiException;
 public class ChapterErrors {
     private ChapterErrors() {}
 
+    public static final String SLUG_ALREADY_EXISTS = "ChapterSlugAlreadyExists";
     public static final String WRONG_PROBLEM_TYPE = "WrongProblemType";
+
+    public static JudgelsApiException slugAlreadyExists(String slug) {
+        Map<String, Object> args = new HashMap<>();
+        args.put("slug", slug);
+        return new JudgelsApiException(Status.BAD_REQUEST, SLUG_ALREADY_EXISTS, args);
+    }
 
     public static JudgelsApiException wrongProblemType(ProblemType problemType) {
         Map<String, Object> args = new HashMap<>();

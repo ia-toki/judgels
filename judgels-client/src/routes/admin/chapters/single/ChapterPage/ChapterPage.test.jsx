@@ -21,6 +21,7 @@ describe('ChapterPage', () => {
           {
             id: 1,
             jid: 'JIDCHAPTER1',
+            slug: 'chapter-1',
             name: 'Chapter 1',
           },
         ],
@@ -43,7 +44,7 @@ describe('ChapterPage', () => {
     await act(async () =>
       render(
         <QueryClientProviderWrapper>
-          <TestRouter initialEntries={['/admin/chapters/JIDCHAPTER1']} path="/admin/chapters/$chapterJid">
+          <TestRouter initialEntries={['/admin/chapters/chapter-1']} path="/admin/chapters/$chapterSlug">
             <ChapterPage />
           </TestRouter>
         </QueryClientProviderWrapper>
@@ -66,7 +67,11 @@ describe('ChapterPage', () => {
             .getAllByRole('cell')
             .map(cell => cell.textContent)
         )
-    ).toEqual([['Name', 'Chapter 1']]);
+    ).toEqual([
+      ['JID', 'JIDCHAPTER1'],
+      ['Slug', 'chapter-1'],
+      ['Name', 'Chapter 1'],
+    ]);
 
     expect(
       within(tables[1])
@@ -99,16 +104,40 @@ describe('ChapterPage', () => {
     const editButtons = await screen.findAllByRole('button', { name: /edit/i });
     await user.click(editButtons[0]);
 
+    const slug = screen.getByRole('textbox', { name: /slug/i });
+    expect(slug).toHaveValue('chapter-1');
+    await user.clear(slug);
+    await user.type(slug, 'new-chapter');
+
     const name = screen.getByRole('textbox', { name: /name/i });
     expect(name).toHaveValue('Chapter 1');
     await user.clear(name);
     await user.type(name, 'New Chapter');
 
-    nockApi().post('/v2/chapters/JIDCHAPTER1', { name: 'New Chapter' }).reply(200);
+    nockApi().post('/v2/chapters/JIDCHAPTER1', { slug: 'new-chapter', name: 'New Chapter' }).reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('general form shows an error when the slug already exists', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[0]);
+
+    const slug = screen.getByRole('textbox', { name: /slug/i });
+    await user.clear(slug);
+    await user.type(slug, 'old-chapter');
+
+    nockApi().post('/v2/chapters/JIDCHAPTER1').reply(400, { message: 'ChapterSlugAlreadyExists' });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText(/slug already exists/i)).toBeInTheDocument();
   });
 
   test('lessons form', async () => {

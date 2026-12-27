@@ -4,20 +4,32 @@ import { Field, Form } from 'react-final-form';
 import { ActionButtons } from '../../../../../components/ActionButtons/ActionButtons';
 import { FormTextInput } from '../../../../../components/forms/FormTextInput/FormTextInput';
 import { FormUnsavedChangesAlert } from '../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
-import { Required } from '../../../../../components/forms/validations';
+import { Required, Slug, composeValidators } from '../../../../../components/forms/validations';
+import { withSubmissionError } from '../../../../../modules/form/submissionError';
 
 export default function ChapterCreateForm({ onSubmit, onCancel }) {
+  const slugField = {
+    name: 'slug',
+    label: 'Slug',
+    validate: composeValidators(Required, Slug),
+    autoFocus: true,
+  };
+
   const nameField = {
     name: 'name',
     label: 'Name',
     validate: Required,
-    autoFocus: true,
   };
 
-  const fields = <Field component={FormTextInput} {...nameField} />;
+  const fields = (
+    <>
+      <Field component={FormTextInput} {...slugField} />
+      <Field component={FormTextInput} {...nameField} />
+    </>
+  );
 
   return (
-    <Form onSubmit={onSubmit}>
+    <Form onSubmit={withSubmissionError(onSubmit)}>
       {({ handleSubmit, submitting }) => {
         return (
           <form onSubmit={handleSubmit}>

@@ -13,8 +13,8 @@ describe('ChaptersPage', () => {
 
   const renderComponent = async ({
     chapters = [
-      { jid: 'JIDCHAPTER1', id: 1, name: 'Chapter 1' },
-      { jid: 'JIDCHAPTER2', id: 2, name: 'Chapter 2' },
+      { jid: 'JIDCHAPTER1', id: 1, slug: 'chapter-1', name: 'Chapter 1' },
+      { jid: 'JIDCHAPTER2', id: 2, slug: 'chapter-2', name: 'Chapter 2' },
     ],
   } = {}) => {
     nockApi().get('/v2/chapters').reply(200, { data: chapters });
@@ -48,7 +48,7 @@ describe('ChaptersPage', () => {
           .queryAllByRole('cell')
           .map(cell => cell.textContent)
       )
-    ).toEqual([[], ['1', 'JIDCHAPTER1', 'Chapter 1'], ['2', 'JIDCHAPTER2', 'Chapter 2']]);
+    ).toEqual([[], ['1', 'chapter-1', 'Chapter 1'], ['2', 'chapter-2', 'Chapter 2']]);
   });
 
   test('renders the create button', async () => {

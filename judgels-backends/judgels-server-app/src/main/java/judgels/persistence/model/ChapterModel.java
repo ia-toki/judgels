@@ -15,6 +15,9 @@ import judgels.persistence.JudgelsModel;
         @Index(columnList = "updatedAt")})
 @JidPrefix("SESS")
 public final class ChapterModel extends JudgelsModel {
+    @Column(unique = true, nullable = false)
+    public String slug;
+
     @Column(nullable = false)
     public String name;
 

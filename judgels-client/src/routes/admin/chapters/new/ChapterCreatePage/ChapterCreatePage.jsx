@@ -16,7 +16,7 @@ export default function ChapterCreatePage() {
   const createChapter = async data => {
     await createChapterMutation.mutateAsync(data, {
       onSuccess: chapter => {
-        navigate({ to: `/admin/chapters/${chapter.jid}` });
+        navigate({ to: `/admin/chapters/${chapter.slug}` });
         toastActions.showSuccessToast('Chapter created.');
       },
     });

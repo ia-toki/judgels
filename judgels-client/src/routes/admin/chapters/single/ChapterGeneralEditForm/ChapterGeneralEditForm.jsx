@@ -5,7 +5,15 @@ import { Field, Form } from 'react-final-form';
 import { ActionButtons } from '../../../../../components/ActionButtons/ActionButtons';
 import { FormTableTextInput } from '../../../../../components/forms/FormTableTextInput/FormTableTextInput';
 import { FormUnsavedChangesAlert } from '../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
-import { Required } from '../../../../../components/forms/validations';
+import { Required, Slug, composeValidators } from '../../../../../components/forms/validations';
+import { withSubmissionError } from '../../../../../modules/form/submissionError';
+
+const slugField = {
+  fixedKey: true,
+  name: 'slug',
+  label: 'Slug',
+  validate: composeValidators(Required, Slug),
+};
 
 const nameField = {
   fixedKey: true,
@@ -16,13 +24,14 @@ const nameField = {
 
 export default function ChapterGeneralEditForm({ onSubmit, initialValues, onCancel }) {
   return (
-    <Form onSubmit={onSubmit} initialValues={initialValues}>
+    <Form onSubmit={withSubmissionError(onSubmit)} initialValues={initialValues}>
       {({ handleSubmit, submitting }) => (
         <Flex asChild flexDirection="column" gap={2}>
           <form onSubmit={handleSubmit}>
             <FormUnsavedChangesAlert />
             <HTMLTable striped>
               <tbody>
+                <Field component={FormTableTextInput} {...slugField} />
                 <Field component={FormTableTextInput} {...nameField} />
               </tbody>
             </HTMLTable>

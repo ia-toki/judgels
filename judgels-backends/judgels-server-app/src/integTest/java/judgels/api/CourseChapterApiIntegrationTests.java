@@ -32,12 +32,15 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 .build());
 
         Chapter chapterA = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
+                .slug("chapter-a")
                 .name("Chapter A")
                 .build());
         Chapter chapterB = chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
+                .slug("chapter-b")
                 .name("Chapter B")
                 .build());
         chapterClient.createChapter(adminToken, new ChapterCreateData.Builder()
+                .slug("chapter-c")
                 .name("Chapter C")
                 .build());
 
