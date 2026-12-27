@@ -11,9 +11,7 @@ import static judgels.api.contest.module.ContestModuleType.VIRTUAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import judgels.api.contest.Contest;
 import judgels.api.contest.contestant.ContestContestant;
@@ -38,68 +36,47 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
-    void register_unregister_contest() {
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(NONE);
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid())).isEqualTo(NONE);
-        assertThat(contestantClient.getMyContestantState(userBToken, contest.getJid())).isEqualTo(NONE);
+    void register_unregister_myself() {
+        assertThat(getMyState(USER)).isEqualTo(NONE);
 
         enableModule(contest, REGISTRATION);
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid())).isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userBToken, contest.getJid())).isEqualTo(REGISTRABLE);
+        assertThat(getMyState(USER)).isEqualTo(REGISTRABLE);
 
-        enableModule(contest, DIVISION, new ContestModulesConfig.Builder()
-                .division(new DivisionModuleConfig.Builder().division(1).build())
-                .build());
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE_WRONG_DIVISION);
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userBToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE_WRONG_DIVISION);
+        contestantClient.registerMyselfAsContestant(userToken, contest.getJid());
+        assertThat(getMyState(USER)).isEqualTo(REGISTRANT);
+        assertThat(getContestantJids()).containsExactly(user.getJid());
 
-        contestantClient.registerMyselfAsContestant(userAToken, contest.getJid());
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid())).isEqualTo(REGISTRANT);
+        contestantClient.unregisterMyselfAsContestant(userToken, contest.getJid());
+        assertThat(getMyState(USER)).isEqualTo(REGISTRABLE);
+        assertThat(getContestantJids()).isEmpty();
 
-        contestantClient.unregisterMyselfAsContestant(userAToken, contest.getJid());
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid())).isEqualTo(REGISTRABLE);
-
-        enableModule(contest, DIVISION, new ContestModulesConfig.Builder()
-                .division(new DivisionModuleConfig.Builder().division(2).build())
-                .build());
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE_WRONG_DIVISION);
-        assertThat(contestantClient.getMyContestantState(userBToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-
-        enableModule(contest, DIVISION, new ContestModulesConfig.Builder()
-                .division(new DivisionModuleConfig.Builder()
-                        .division(2)
-                        .allowHigherDivisionsUnofficially(true)
-                        .build())
-                .build());
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-        assertThat(contestantClient.getMyContestantState(userBToken, contest.getJid()))
-                .isEqualTo(REGISTRABLE);
-
-        contestantClient.registerMyselfAsContestant(userAToken, contest.getJid());
-        assertThat(contestantClient.getMyContestantState(userAToken, contest.getJid())).isEqualTo(REGISTRANT);
+        contestantClient.registerMyselfAsContestant(userToken, contest.getJid());
+        beginContest(contest);
+        assertThat(getMyState(USER)).isEqualTo(ContestContestantState.CONTESTANT);
     }
 
+    // User A is in division 1, user B is in division 2, and an unrated user counts as division 2.
     @Test
-    void begin_contest() {
-        addContestants(USER);
+    void register_myself__with_division() {
+        enableModule(contest, REGISTRATION);
 
-        beginContest(contest);
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(ContestContestantState.CONTESTANT);
+        setDivision(new DivisionModuleConfig.Builder().division(1).build());
+        assertThat(getMyState(USER)).isEqualTo(REGISTRABLE_WRONG_DIVISION);
+        assertThat(getMyState(USER_A)).isEqualTo(REGISTRABLE);
+        assertThat(getMyState(USER_B)).isEqualTo(REGISTRABLE_WRONG_DIVISION);
 
-        ContestContestant contestant = getContestant(user.getJid());
-        assertThat(contestant.getContestStartTime()).isEmpty();
+        setDivision(new DivisionModuleConfig.Builder().division(2).build());
+        assertThat(getMyState(USER)).isEqualTo(REGISTRABLE);
+        assertThat(getMyState(USER_A)).isEqualTo(REGISTRABLE_WRONG_DIVISION);
+        assertThat(getMyState(USER_B)).isEqualTo(REGISTRABLE);
+
+        setDivision(new DivisionModuleConfig.Builder().division(2).allowHigherDivisionsUnofficially(true).build());
+        assertThat(getMyState(USER)).isEqualTo(REGISTRABLE);
+        assertThat(getMyState(USER_A)).isEqualTo(REGISTRABLE);
+        assertThat(getMyState(USER_B)).isEqualTo(REGISTRABLE);
+
+        contestantClient.registerMyselfAsContestant(userAToken, contest.getJid());
+        assertThat(getMyState(USER_A)).isEqualTo(REGISTRANT);
     }
 
     @Test
@@ -107,31 +84,23 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
         enableModule(contest, VIRTUAL, new ContestModulesConfig.Builder()
                 .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(2)).build())
                 .build());
-
-        addContestants(USER);
+        contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(USER));
 
         beginContest(contest);
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(ContestContestantState.CONTESTANT);
-
-        ContestContestant contestant = getContestant(user.getJid());
-        assertThat(contestant.getContestStartTime()).isEmpty();
+        assertThat(getContestant().getContestStartTime()).isEmpty();
 
         contestClient.startVirtualContest(userToken, contest.getJid());
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(ContestContestantState.CONTESTANT);
-
-        contestant = getContestant(user.getJid());
-        assertThat(contestant.getContestStartTime()).isPresent();
+        assertThat(getContestant().getContestStartTime()).isPresent();
 
         contestClient.resetVirtualContest(managerToken, contest.getJid());
-        assertThat(contestantClient.getMyContestantState(userToken, contest.getJid())).isEqualTo(ContestContestantState.CONTESTANT);
-
-        contestant = getContestant(user.getJid());
-        assertThat(contestant.getContestStartTime()).isEmpty();
+        assertThat(getContestant().getContestStartTime()).isEmpty();
+        assertThat(getMyState(USER)).isEqualTo(ContestContestantState.CONTESTANT);
     }
 
     @Test
-    void add_remove_contestants() {
-        var addResponse = contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(USER, USER_A, "bogus"));
+    void add_remove_get_contestants() {
+        var addResponse = contestantClient
+                .addContestants(supervisorAToken, contest.getJid(), Set.of(USER, USER_A, "bogus"));
         assertThat(addResponse.getAddedContestantProfilesMap()).containsOnlyKeys(USER, USER_A);
         assertThat(addResponse.getAlreadyContestantProfilesMap()).isEmpty();
 
@@ -139,53 +108,138 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
         assertThat(addResponse.getAddedContestantProfilesMap()).containsOnlyKeys(USER_B);
         assertThat(addResponse.getAlreadyContestantProfilesMap()).containsOnlyKeys(USER_A);
 
-        var deleteResponse = contestantClient.removeContestants(supervisorAToken, contest.getJid(), Set.of(USER, USER_B, "bogus"));
-        assertThat(deleteResponse.getRemovedContestantProfilesMap()).containsOnlyKeys(USER, USER_B);
+        var removeResponse = contestantClient
+                .removeContestants(supervisorAToken, contest.getJid(), Set.of(USER_A, CONTESTANT, "bogus"));
+        assertThat(removeResponse.getRemovedContestantProfilesMap()).containsOnlyKeys(USER_A);
+
+        for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
+            var response = contestantClient.getContestants(tokenOf(username), contest.getJid());
+            assertThat(response.getData().getPage()).as(username).containsExactly(
+                    new ContestContestant.Builder().userJid(userB.getJid()).status(APPROVED).build(),
+                    new ContestContestant.Builder().userJid(user.getJid()).status(APPROVED).build());
+            assertThat(response.getProfilesMap()).as(username).containsOnlyKeys(user.getJid(), userB.getJid());
+            assertThat(response.getConfig().getCanManage()).as(username).isEqualTo(!username.equals(SUPERVISOR_B));
+        }
+
+        var approvedResponse = contestantClient.getApprovedContestants(userToken, contest.getJid());
+        assertThat(approvedResponse.getData()).containsExactlyInAnyOrder(user.getJid(), userB.getJid());
+        assertThat(approvedResponse.getProfilesMap()).containsOnlyKeys(user.getJid(), userB.getJid());
+        assertThat(contestantClient.getApprovedContestantsCount(userToken, contest.getJid())).isEqualTo(2);
     }
 
     @Test
-    void get_contestants() {
-        addContestants(USER, USER_A, CONTESTANT_A);
-        addContestants(USER_A, USER_B);
-        removeContestants(USER_A, CONTESTANT_A);
+    void add_remove_contestants__access() {
+        addContestant(CONTESTANT);
 
-        Map<String, Boolean> canManageMap = new LinkedHashMap<>();
-        canManageMap.put(adminToken, true);
-        canManageMap.put(managerToken, true);
-        canManageMap.put(supervisorAToken, true);
-        canManageMap.put(supervisorBToken, false);
-
-        for (String authToken : canManageMap.keySet()) {
-            var response = contestantClient.getContestants(authToken, contest.getJid());
-            assertThat(response.getData().getPage()).containsOnly(
-                    new ContestContestant.Builder().userJid(user.getJid()).status(APPROVED).build(),
-                    new ContestContestant.Builder().userJid(userB.getJid()).status(APPROVED).build());
-            assertThat(response.getProfilesMap()).containsOnlyKeys(user.getJid(), userB.getJid());
-            assertThat(response.getConfig().getCanManage()).isEqualTo(canManageMap.get(authToken));
-        }
-
-        var response = contestantClient.getApprovedContestants(supervisorAToken, contest.getJid());
-        assertThat(response.getData()).containsOnly(user.getJid(), userB.getJid());
-        assertThat(response.getProfilesMap()).containsOnlyKeys(user.getJid(), userB.getJid());
-
-        assertThat(contestantClient.getApprovedContestantsCount(supervisorAToken, contest.getJid())).isEqualTo(2);
+        assertAccess(
+                token -> contestantClient.addContestants(token, contest.getJid(), Set.of(USER_A)),
+                token -> contestantClient.removeContestants(token, contest.getJid(), Set.of(USER_A)))
+                .forbidden(SUPERVISOR_B, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
 
-    private void addContestants(String... usernames) {
-        contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(usernames));
+    @Test
+    void get_contestants__access() {
+        addContestant(CONTESTANT);
+
+        assertAccess(token -> contestantClient.getContestants(token, contest.getJid()))
+                .forbidden(CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
     }
 
-    private void removeContestants(String... usernames) {
-        contestantClient.removeContestants(supervisorAToken, contest.getJid(), Set.of(usernames));
+    @Test
+    void get_approved_contestants__access() {
+        addContestant(CONTESTANT);
+
+        AccessAssert getApprovedContestants = assertAccess(
+                token -> contestantClient.getApprovedContestants(token, contest.getJid()),
+                token -> contestantClient.getApprovedContestantsCount(token, contest.getJid()));
+
+        getApprovedContestants
+                .forbidden(USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
+
+        enableModule(contest, REGISTRATION);
+        getApprovedContestants.permitted(USER);
     }
 
-    private List<ContestContestant> getContestants() {
-        return contestantClient.getContestants(supervisorAToken, contest.getJid()).getData().getPage();
+    @Test
+    void register_myself_as_contestant__access() {
+        addContestant(CONTESTANT);
+
+        AccessAssert register = assertAccess(
+                token -> contestantClient.registerMyselfAsContestant(token, contest.getJid()));
+
+        register.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, REGISTRATION);
+        register
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT)
+                .permitted(USER);
+        removeContestant(USER);
+
+        enableModule(contest, DIVISION, new ContestModulesConfig.Builder()
+                .division(new DivisionModuleConfig.Builder().division(1).build())
+                .build());
+        register
+                .forbidden(USER, USER_B)
+                .permitted(USER_A);
+        disableModule(contest, DIVISION);
+
+        beginContest(contest);
+        register.permitted(USER);
+        removeContestant(USER);
+
+        endContest(contest);
+        register.forbidden(USER);
     }
 
-    private ContestContestant getContestant(String userJid) {
-        ContestContestant contestant = getContestants().get(0);
-        assertThat(contestant.getUserJid()).isEqualTo(userJid);
-        return contestant;
+    @Test
+    void unregister_myself_as_contestant__access() {
+        addContestant(CONTESTANT);
+
+        AccessAssert unregister = assertAccess(
+                token -> contestantClient.unregisterMyselfAsContestant(token, contest.getJid()));
+
+        unregister.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, REGISTRATION);
+        unregister
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, USER)
+                .permitted(CONTESTANT);
+        addContestant(CONTESTANT);
+
+        beginContest(contest);
+        unregister.forbidden(CONTESTANT);
+
+        endContest(contest);
+        unregister.forbidden(CONTESTANT);
+    }
+
+    private void setDivision(DivisionModuleConfig config) {
+        enableModule(contest, DIVISION, new ContestModulesConfig.Builder().division(config).build());
+    }
+
+    private ContestContestantState getMyState(String username) {
+        return contestantClient.getMyContestantState(tokenOf(username), contest.getJid());
+    }
+
+    private ContestContestant getContestant() {
+        List<ContestContestant> contestants =
+                contestantClient.getContestants(supervisorAToken, contest.getJid()).getData().getPage();
+        assertThat(contestants).hasSize(1);
+        return contestants.get(0);
+    }
+
+    private Set<String> getContestantJids() {
+        return contestantClient.getApprovedContestants(supervisorAToken, contest.getJid()).getProfilesMap().keySet();
+    }
+
+    private void addContestant(String username) {
+        contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(username));
+    }
+
+    private void removeContestant(String username) {
+        contestantClient.removeContestants(supervisorAToken, contest.getJid(), Set.of(username));
     }
 }

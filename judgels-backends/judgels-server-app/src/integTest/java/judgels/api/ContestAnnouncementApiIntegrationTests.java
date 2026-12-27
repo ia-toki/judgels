@@ -5,11 +5,10 @@ import static judgels.api.contest.announcement.ContestAnnouncementStatus.PUBLISH
 import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import judgels.api.contest.Contest;
 import judgels.api.contest.announcement.ContestAnnouncement;
+import judgels.api.contest.announcement.ContestAnnouncementConfig;
 import judgels.api.contest.announcement.ContestAnnouncementData;
 import judgels.api.contest.announcement.ContestAnnouncementStatus;
 import judgels.api.contest.supervisor.SupervisorManagementPermission;
@@ -28,92 +27,115 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
                 .begun()
                 .supervisorWithManagementPermissions(SUPERVISOR_A, SupervisorManagementPermission.ANNOUNCEMENT)
                 .supervisors(SUPERVISOR_B)
-                .contestants(CONTESTANT_A, CONTESTANT_B)
                 .modules(REGISTRATION)
                 .build();
     }
 
     @Test
-    void create_update_announcement() {
-        ContestAnnouncement announcement = announcementClient.createAnnouncement(
-                supervisorAToken,
-                contest.getJid(),
-                new ContestAnnouncementData.Builder()
-                        .title("this is title 1")
-                        .content("this is content 1")
-                        .status(PUBLISHED)
-                        .build());
+    void draft_publish_unpublish_announcement() {
+        ContestAnnouncement draft = createAnnouncement("Welcome", DRAFT);
+        assertThat(draft.getUserJid()).isEqualTo(supervisorA.getJid());
+        assertThat(draft.getTitle()).isEqualTo("Welcome");
+        assertThat(draft.getContent()).isEqualTo("Content of Welcome");
+        assertThat(draft.getStatus()).isEqualTo(DRAFT);
+        assertThat(getAnnouncements(CONTESTANT)).isEmpty();
 
-        assertThat(announcement.getUserJid()).isEqualTo(supervisorA.getJid());
-        assertThat(announcement.getTitle()).isEqualTo("this is title 1");
-        assertThat(announcement.getContent()).isEqualTo("this is content 1");
-        assertThat(announcement.getStatus()).isEqualTo(PUBLISHED);
+        ContestAnnouncementData publishedData = new ContestAnnouncementData.Builder()
+                .title("Welcome!")
+                .content("Good luck")
+                .status(PUBLISHED)
+                .build();
+        ContestAnnouncement published = announcementClient
+                .updateAnnouncement(managerToken, contest.getJid(), draft.getJid(), publishedData);
+        assertThat(published.getUserJid()).isEqualTo(supervisorA.getJid());
+        assertThat(published.getTitle()).isEqualTo("Welcome!");
+        assertThat(published.getContent()).isEqualTo("Good luck");
+        assertThat(published.getStatus()).isEqualTo(PUBLISHED);
+        assertThat(getAnnouncements(CONTESTANT)).containsExactly(published);
 
-        announcement = announcementClient.updateAnnouncement(
-                managerToken,
-                contest.getJid(),
-                announcement.getJid(),
-                new ContestAnnouncementData.Builder()
-                        .title("this is new title")
-                        .content("this is new content")
-                        .status(DRAFT)
-                        .build());
-
-        assertThat(announcement.getUserJid()).isEqualTo(supervisorA.getJid());
-        assertThat(announcement.getTitle()).isEqualTo("this is new title");
-        assertThat(announcement.getContent()).isEqualTo("this is new content");
-        assertThat(announcement.getStatus()).isEqualTo(DRAFT);
+        announcementClient.updateAnnouncement(managerToken, contest.getJid(), draft.getJid(),
+                new ContestAnnouncementData.Builder().from(publishedData).status(DRAFT).build());
+        assertThat(getAnnouncements(CONTESTANT)).isEmpty();
     }
 
     @Test
     void get_announcements() {
-        ContestAnnouncement announcement1 = createAnnouncement(PUBLISHED);
-        ContestAnnouncement announcement2 = createAnnouncement(DRAFT);
-        ContestAnnouncement announcement3 = createAnnouncement(PUBLISHED);
+        ContestAnnouncement first = createAnnouncement("First", PUBLISHED);
+        ContestAnnouncement draft = createAnnouncement("Draft", DRAFT);
+        ContestAnnouncement last = createAnnouncement("Last", PUBLISHED);
 
-        Map<String, List<ContestAnnouncement>> announcementsMap = new LinkedHashMap<>();
-        announcementsMap.put(adminToken, List.of(announcement3, announcement2, announcement1));
-        announcementsMap.put(managerToken, List.of(announcement3, announcement2, announcement1));
-        announcementsMap.put(supervisorAToken, List.of(announcement3, announcement2, announcement1));
-        announcementsMap.put(supervisorBToken, List.of(announcement3, announcement2, announcement1));
-        announcementsMap.put(contestantToken, List.of(announcement3, announcement1));
-        announcementsMap.put(userToken, List.of(announcement3, announcement1));
-        announcementsMap.put("", List.of(announcement3, announcement1));
+        for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
+            assertThat(getAnnouncements(username)).as(username).containsExactly(last, draft, first);
+        }
+        for (String username : List.of(CONTESTANT, USER, GUEST)) {
+            assertThat(getAnnouncements(username)).as(username).containsExactly(last, first);
+        }
 
-        Map<String, Boolean> canSuperviseMap = new LinkedHashMap<>();
-        canSuperviseMap.put(adminToken, true);
-        canSuperviseMap.put(managerToken, true);
-        canSuperviseMap.put(supervisorAToken, true);
-        canSuperviseMap.put(supervisorBToken, true);
-        canSuperviseMap.put(contestantToken, false);
-        canSuperviseMap.put(userToken, false);
-        canSuperviseMap.put("", false);
+        assertThat(announcementClient.getAnnouncements(userToken, contest.getJid()).getProfilesMap())
+                .containsOnlyKeys(supervisorA.getJid());
+    }
 
-        Map<String, Boolean> canManageMap = new LinkedHashMap<>();
-        canManageMap.put(adminToken, true);
-        canManageMap.put(managerToken, true);
-        canManageMap.put(supervisorAToken, true);
-        canManageMap.put(supervisorBToken, false);
-        canManageMap.put(contestantToken, false);
-        canManageMap.put(userToken, false);
-        canManageMap.put("", false);
-
-        for (String authToken : announcementsMap.keySet()) {
-            var response = announcementClient.getAnnouncements(authToken, contest.getJid());
-            assertThat(response.getData().getPage()).containsExactlyElementsOf(announcementsMap.get(authToken));
-            assertThat(response.getProfilesMap()).containsOnlyKeys(supervisorA.getJid());
-            assertThat(response.getConfig().getCanSupervise()).isEqualTo(canSuperviseMap.get(authToken));
-            assertThat(response.getConfig().getCanManage()).isEqualTo(canManageMap.get(authToken));
+    @Test
+    void get_announcements__config() {
+        for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A)) {
+            assertConfig(username, new ContestAnnouncementConfig.Builder().canSupervise(true).canManage(true).build());
+        }
+        assertConfig(SUPERVISOR_B, new ContestAnnouncementConfig.Builder().canSupervise(true).canManage(false).build());
+        for (String username : List.of(CONTESTANT, USER, GUEST)) {
+            assertConfig(
+                    username,
+                    new ContestAnnouncementConfig.Builder().canSupervise(false).canManage(false).build());
         }
     }
 
-    private ContestAnnouncement createAnnouncement(ContestAnnouncementStatus status) {
+    @Test
+    void create_update_announcement__access() {
+        ContestAnnouncementData data = new ContestAnnouncementData.Builder()
+                .title("title")
+                .content("content")
+                .status(PUBLISHED)
+                .build();
+        String announcementJid = announcementClient.createAnnouncement(managerToken, contest.getJid(), data).getJid();
+
+        assertAccess(
+                token -> announcementClient.createAnnouncement(token, contest.getJid(), data),
+                token -> announcementClient.updateAnnouncement(token, contest.getJid(), announcementJid, data))
+                .forbidden(SUPERVISOR_B, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A);
+    }
+
+    @Test
+    void get_announcements__access() {
+        disableModule(contest, REGISTRATION);
+
+        AccessAssert getAnnouncements = assertAccess(
+                token -> announcementClient.getAnnouncements(token, contest.getJid()));
+
+        getAnnouncements
+                .forbidden(USER, GUEST)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
+
+        enableModule(contest, REGISTRATION);
+        getAnnouncements.permitted(USER, GUEST);
+    }
+
+    private void assertConfig(String username, ContestAnnouncementConfig config) {
+        assertThat(announcementClient.getAnnouncements(tokenOf(username), contest.getJid()).getConfig())
+                .as(username)
+                .isEqualTo(config);
+    }
+
+    private List<ContestAnnouncement> getAnnouncements(String username) {
+        return announcementClient.getAnnouncements(tokenOf(username), contest.getJid()).getData().getPage();
+    }
+
+    private ContestAnnouncement createAnnouncement(String title, ContestAnnouncementStatus status) {
         return announcementClient.createAnnouncement(
                 supervisorAToken,
                 contest.getJid(),
                 new ContestAnnouncementData.Builder()
-                        .title(randomString())
-                        .content(randomString())
+                        .title(title)
+                        .content("Content of " + title)
                         .status(status)
                         .build());
     }

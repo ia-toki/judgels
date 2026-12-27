@@ -1,14 +1,13 @@
 package judgels.api;
 
-import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 import static judgels.api.training.problemset.ProblemSetErrors.ARCHIVE_SLUG_NOT_FOUND;
 import static judgels.api.training.problemset.ProblemSetErrors.SLUG_ALREADY_EXISTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import judgels.api.contest.Contest;
 import judgels.api.training.archive.Archive;
-import judgels.api.training.archive.ArchiveCreateData;
 import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.ProblemSetCreateData;
 import judgels.api.training.problemset.ProblemSetUpdateData;
@@ -18,158 +17,143 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
+    private Archive archiveA;
+    private Archive archiveB;
+
     @BeforeEach
     void before() {
-        contest1 = createContest(CONTEST_1_SLUG);
-        contest2 = createContest(CONTEST_2_SLUG);
+        archiveA = createArchive("archive-a");
+        archiveB = createArchive("archive-b");
     }
 
     @Test
-    void end_to_end_flow() {
-        // as admin
-
-        Archive archiveA = archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
-                .slug("archive-a")
-                .name("Archive A")
-                .category("Category")
-                .description("Written by [user:userA]")
+    void create_update_get_problem_set() {
+        ProblemSet problemSet = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
+                .slug("problem-set-a")
+                .name("Problem Set A")
+                .archiveSlug("archive-a")
+                .description("Written by [user:userB]")
+                .contestTime(Instant.ofEpochSecond(1))
                 .build());
+        assertThat(problemSet.getSlug()).isEqualTo("problem-set-a");
+        assertThat(problemSet.getName()).isEqualTo("Problem Set A");
+        assertThat(problemSet.getArchiveJid()).isEqualTo(archiveA.getJid());
+        assertThat(problemSet.getDescription()).isEqualTo("Written by [user:userB]");
+        assertThat(problemSet.getContestTime()).isEqualTo(Instant.ofEpochSecond(1));
+        assertThat(problemSetClient.getProblemSetBySlug(userToken, "problem-set-a")).isEqualTo(problemSet);
 
-        Archive archiveB = archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
-                .slug("archive-b")
-                .name("Archive B")
-                .category("Category")
-                .build());
+        assertThat(problemSetClient.getProblemSets(userToken, null).getProfilesMap()).containsKey(userB.getJid());
 
-        ProblemSet problemSet1 = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-1")
-                .name("Problem Set 1")
-                .archiveSlug(archiveA.getSlug())
-                .description("This is problem set 1 written by [user:userB]")
-                .contestTime(Instant.ofEpochMilli(1))
-                .build());
+        problemSet = problemSetClient.updateProblemSet(
+                adminToken,
+                problemSet.getJid(),
+                new ProblemSetUpdateData.Builder()
+                        .slug("problem-set-new")
+                        .name("New Problem Set")
+                        .archiveSlug("archive-b")
+                        .description("This is a new problem set")
+                        .contestTime(Instant.ofEpochSecond(2))
+                        .build());
+        assertThat(problemSet.getSlug()).isEqualTo("problem-set-new");
+        assertThat(problemSet.getName()).isEqualTo("New Problem Set");
+        assertThat(problemSet.getArchiveJid()).isEqualTo(archiveB.getJid());
+        assertThat(problemSet.getDescription()).isEqualTo("This is a new problem set");
+        assertThat(problemSet.getContestTime()).isEqualTo(Instant.ofEpochSecond(2));
+        assertThat(problemSetClient.getProblemSetBySlug(userToken, "problem-set-new")).isEqualTo(problemSet);
+        assertNotFound(() -> problemSetClient.getProblemSetBySlug(userToken, "problem-set-a"));
+    }
 
-        ProblemSet problemSet2A = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-2a")
-                .name("Problem Set 2A")
-                .archiveSlug(archiveA.getSlug())
-                .contestTime(Instant.ofEpochMilli(2))
-                .build());
+    @Test
+    void create_update_problem_set__bad_request() {
+        createProblemSet(archiveA, "problem-set-a");
+        ProblemSet problemSetB = createProblemSet(archiveA, "problem-set-b");
 
-        ProblemSet problemSet2B = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-2b")
-                .name("Problem Set 2B")
-                .archiveSlug(archiveB.getSlug())
-                .contestTime(Instant.ofEpochMilli(2))
-                .build());
-
-        ProblemSet problemSet9 = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-9")
-                .name("Problem Set 9")
-                .archiveSlug(archiveB.getSlug())
-                .contestTime(Instant.ofEpochMilli(9))
-                .build());
-
-        ProblemSet problemSet10 = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-10")
-                .name("Problem Set 10")
-                .archiveSlug(archiveB.getSlug())
-                .contestTime(Instant.ofEpochMilli(10))
-                .build());
-
-        ProblemSet problemSet0 = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-0")
-                .name("Problem Set 0")
-                .archiveSlug(archiveB.getSlug())
-                .contestTime(Instant.ofEpochMilli(0))
-                .build());
-
-        problemSetProblemClient.setProblems(adminToken, problemSet1.getJid(), List.of(
-                new ProblemSetProblemData.Builder()
-                        .alias("A")
-                        .slug(PROBLEM_1_SLUG)
-                        .type(PROGRAMMING)
-                        .contestSlugs(List.of(CONTEST_1_SLUG))
-                        .build()));
-
-        problemSetProblemClient.setProblems(adminToken, problemSet2A.getJid(), List.of(
-                new ProblemSetProblemData.Builder()
-                        .alias("B")
-                        .slug(PROBLEM_2_SLUG)
-                        .type(PROGRAMMING)
-                        .contestSlugs(List.of(CONTEST_2_SLUG))
-                        .build()));
-
-        assertThat(problemSet1.getSlug()).isEqualTo("problem-set-1");
-        assertThat(problemSet1.getName()).isEqualTo("Problem Set 1");
-        assertThat(problemSet1.getArchiveJid()).isEqualTo(archiveA.getJid());
-        assertThat(problemSet1.getDescription()).isEqualTo("This is problem set 1 written by [user:userB]");
-
-        assertThat(problemSet2A.getSlug()).isEqualTo("problem-set-2a");
-
-        assertBadRequest(() -> problemSetClient
-                .createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                        .slug("problem-set-1")
-                        .name("Problem Set 1")
-                        .archiveSlug(archiveA.getSlug())
-                        .build()))
+        assertBadRequest(() -> createProblemSet(archiveA, "problem-set-a"))
+                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+        assertBadRequest(() -> problemSetClient.updateProblemSet(
+                adminToken,
+                problemSetB.getJid(),
+                new ProblemSetUpdateData.Builder().slug("problem-set-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
 
-        assertBadRequest(() -> problemSetClient
-                .createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                        .slug("problem-set-3")
-                        .name("Problem Set 3")
-                        .archiveSlug("bogus")
-                        .build()))
+        assertBadRequest(() -> problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
+                .slug("problem-set-c")
+                .name("Problem Set C")
+                .archiveSlug("bogus")
+                .build()))
                 .hasMessageContaining(ARCHIVE_SLUG_NOT_FOUND);
-
-        assertBadRequest(() -> problemSetClient
-                .updateProblemSet(adminToken, problemSet2A.getJid(), new ProblemSetUpdateData.Builder()
-                        .slug("problem-set-1")
-                        .build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
-
-        assertBadRequest(() -> problemSetClient
-                .updateProblemSet(adminToken, problemSet2A.getJid(), new ProblemSetUpdateData.Builder()
-                        .archiveSlug("bogus")
-                        .build()))
+        assertBadRequest(() -> problemSetClient.updateProblemSet(
+                adminToken,
+                problemSetB.getJid(),
+                new ProblemSetUpdateData.Builder().archiveSlug("bogus").build()))
                 .hasMessageContaining(ARCHIVE_SLUG_NOT_FOUND);
+    }
 
-        var response = problemSetClient.getProblemSets(adminToken, null);
-        assertThat(response.getData().getPage()).containsExactly(
+    @Test
+    void get_problem_sets() {
+        ProblemSet problemSet1 = createProblemSet(archiveA, "Problem Set 1", 1);
+        ProblemSet problemSet2A = createProblemSet(archiveA, "Problem Set 2A", 2);
+        ProblemSet problemSet2B = createProblemSet(archiveB, "Problem Set 2B", 2);
+        ProblemSet problemSet9 = createProblemSet(archiveB, "Problem Set 9", 9);
+        ProblemSet problemSet10 = createProblemSet(archiveB, "Problem Set 10", 10);
+        ProblemSet problemSet0 = createProblemSet(archiveB, "Problem Set 0", 0);
+
+        assertThat(getProblemSets(null, null)).containsExactly(
                 problemSet0, problemSet10, problemSet9, problemSet2B, problemSet2A, problemSet1);
-        assertThat(response.getProfilesMap()).containsKeys(userA.getJid(), userB.getJid());
+        assertThat(getProblemSets("archive-a", null)).containsExactly(problemSet2A, problemSet1);
+        assertThat(getProblemSets("archive-b", null)).containsExactly(
+                problemSet10, problemSet9, problemSet2B, problemSet0);
+        assertThat(getProblemSets(null, "Set 2")).containsExactly(problemSet2B, problemSet2A);
+    }
 
-        // as user
+    @Test
+    void search_problem_set() {
+        Contest contest = createContest(CONTEST_1_SLUG);
+        Contest otherContest = createContest(CONTEST_2_SLUG);
 
-        assertForbidden(() -> problemSetClient
-                .createProblemSet(userToken, new ProblemSetCreateData.Builder()
-                        .slug("problem-set-3")
-                        .name("Problem Set 3")
-                        .archiveSlug(archiveA.getSlug())
+        ProblemSet problemSet = createProblemSet(archiveA, "problem-set");
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                new ProblemSetProblemData.Builder()
+                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
+                        .addContestSlugs(CONTEST_1_SLUG)
                         .build()));
 
-        response = problemSetClient.getProblemSets(userToken, null);
-        assertThat(response.getData().getPage()).containsExactly(
-                problemSet0, problemSet10, problemSet9, problemSet2B, problemSet2A, problemSet1);
-
-        var params = new ProblemSetClient.GetProblemSetsParams();
-        params.archiveSlug = "archive-a";
-        response = problemSetClient.getProblemSets(adminToken, params);
-        assertThat(response.getData().getPage()).containsExactly(problemSet2A, problemSet1);
-
-        params = new ProblemSetClient.GetProblemSetsParams();
-        params.archiveSlug = "archive-b";
-        response = problemSetClient.getProblemSets(adminToken, params);
-        assertThat(response.getData().getPage()).containsExactly(problemSet10, problemSet9, problemSet2B, problemSet0);
-
-        params = new ProblemSetClient.GetProblemSetsParams();
-        params.name = "Set 2";
-        response = problemSetClient.getProblemSets(adminToken, params);
-        assertThat(response.getData().getPage()).containsExactly(problemSet2B, problemSet2A);
-
-        assertThat(problemSetClient.searchProblemSet(contest1.getJid())).isEqualTo(problemSet1);
-        assertThat(problemSetClient.searchProblemSet(contest2.getJid())).isEqualTo(problemSet2A);
+        assertThat(problemSetClient.searchProblemSet(contest.getJid())).isEqualTo(problemSet);
+        assertNotFound(() -> problemSetClient.searchProblemSet(otherContest.getJid()));
         assertNotFound(() -> problemSetClient.searchProblemSet("bogus"));
+    }
+
+    @Test
+    void access() {
+        ProblemSet problemSet = createProblemSet(archiveA, "problem-set");
+
+        assertAccess(
+                token -> problemSetClient.createProblemSet(token, new ProblemSetCreateData.Builder()
+                        .slug(randomString())
+                        .name("Problem Set")
+                        .archiveSlug("archive-a")
+                        .build()),
+                token -> problemSetClient.updateProblemSet(
+                        token,
+                        problemSet.getJid(),
+                        new ProblemSetUpdateData.Builder().build()))
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
+
+    private ProblemSet createProblemSet(Archive archive, String name, long contestTime) {
+        return problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
+                .slug(name.toLowerCase().replace(' ', '-'))
+                .name(name)
+                .archiveSlug(archive.getSlug())
+                .contestTime(Instant.ofEpochSecond(contestTime))
+                .build());
+    }
+
+    private List<ProblemSet> getProblemSets(String archiveSlug, String name) {
+        var params = new ProblemSetClient.GetProblemSetsParams();
+        params.archiveSlug = archiveSlug;
+        params.name = name;
+        return problemSetClient.getProblemSets(userToken, params).getData().getPage();
     }
 }

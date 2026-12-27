@@ -1,57 +1,77 @@
 package judgels.api;
 
-import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
-import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import feign.form.FormData;
 import java.util.List;
 import java.util.Map;
+import judgels.api.catalog.problem.Problem;
+import judgels.api.submission.programming.Grading;
 import judgels.api.submission.programming.Submission;
-import judgels.api.submission.programming.SubmissionWithSourceResponse;
-import judgels.api.training.archive.ArchiveCreateData;
+import judgels.api.submission.programming.SubmissionWithSource;
 import judgels.api.training.problemset.ProblemSet;
-import judgels.api.training.problemset.ProblemSetCreateData;
-import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.client.TrainingSubmissionClient;
+import judgels.grading.api.Verdict;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     private final TrainingSubmissionClient submissionClient = createClient(TrainingSubmissionClient.class);
 
-    @Test
-    void end_to_end_flow() {
-        updateProblemStatement(adminToken, problem1, "Problem 1", "text");
+    private ProblemSet problemSet;
 
-        archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
-                .slug("archive")
-                .name("Archive")
-                .category("Category")
-                .build());
+    @BeforeEach
+    void before() {
+        updateProblemStatement(ADMIN, problem1, "Problem 1", "text");
 
-        ProblemSet problemSet = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problemset")
-                .name("ProblemSet")
-                .archiveSlug("archive")
-                .build());
-
+        problemSet = createProblemSet(createArchive("archive"), "problem-set");
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                new ProblemSetProblemData.Builder().alias("A").slug(PROBLEM_1_SLUG).type(PROGRAMMING).build(),
-                new ProblemSetProblemData.Builder().alias("B").slug(PROBLEM_2_SLUG).type(PROGRAMMING).build()));
+                problemSetProblemData("A", PROBLEM_1_SLUG),
+                problemSetProblemData("B", PROBLEM_2_SLUG)));
+    }
 
-        Submission submissionA = submit(userAToken, problemSet.getJid(), problem1.getJid());
-        Submission submissionB = submit(userBToken, problemSet.getJid(), problem2.getJid());
+    @Test
+    void submit_get_graded_regrade_submission() {
+        Submission submission = submit(USER_A, problem1, "wa-40.cpp");
+        assertThat(submission.getUserJid()).isEqualTo(userA.getJid());
+        assertThat(submission.getProblemJid()).isEqualTo(problem1.getJid());
+        assertThat(submission.getContainerJid()).isEqualTo(problemSet.getJid());
+        assertThat(submission.getGradingLanguage()).isEqualTo("Cpp11");
 
-        assertThat(submissionA.getUserJid()).isEqualTo(userA.getJid());
-        assertThat(submissionA.getContainerJid()).isEqualTo(problemSet.getJid());
-        assertThat(submissionA.getGradingLanguage()).isEqualTo("Cpp11");
+        Grading grading = awaitGrading(submission);
+        assertThat(grading.getVerdict()).isEqualTo(Verdict.WRONG_ANSWER);
+        assertThat(grading.getScore()).isEqualTo(40);
 
-        // get submissions
+        var response =
+                submissionClient.getSubmissionWithSourceById(userBToken, submission.getId());
+        assertThat(response.getData().getSubmission().getJid()).isEqualTo(submission.getJid());
+        assertThat(response.getData().getSource().get().getSubmissionFiles().get("source").getName())
+                .isEqualTo("wa-40.cpp");
+        assertThat(response.getProfile().getUsername()).isEqualTo(USER_A);
+        assertThat(response.getProblemAlias()).isEqualTo("A");
+        assertThat(response.getProblemName()).isEqualTo("Problem 1");
+        assertThat(response.getContainerName()).isEqualTo("problem-set");
+        assertThat(response.getContainerPath()).containsExactly("problem-set");
 
-        var params = new TrainingSubmissionClient.GetSubmissionsParams();
-        params.containerJid = problemSet.getJid();
+        SubmissionWithSource withoutSource =
+                submissionClient.getSubmissionWithSourceById(null, submission.getId()).getData();
+        assertThat(withoutSource.getSource()).isEmpty();
+        assertThat(withoutSource.getReasonNotAllowedToViewSource()).contains("Log in to view submission.");
 
-        var response = submissionClient.getSubmissions(userAToken, params);
+        submissionClient.regradeSubmission(adminToken, submission.getJid());
+        Grading regrading = awaitGrading(submission);
+        assertThat(regrading.getJid()).isNotEqualTo(grading.getJid());
+        assertThat(regrading.getVerdict()).isEqualTo(Verdict.WRONG_ANSWER);
+
+        submissionClient.regradeSubmissions(adminToken, params(null, null));
+        assertThat(awaitGrading(submission).getJid()).isNotEqualTo(regrading.getJid());
+    }
+
+    @Test
+    void get_submissions() {
+        Submission submissionA = submit(USER_A, problem1, "ac.cpp");
+        Submission submissionB = submit(USER_B, problem2, "ac.cpp");
+
+        var response = submissionClient.getSubmissions(userAToken, params(null, null));
         assertThat(response.getData().getPage())
                 .extracting(Submission::getJid)
                 .containsExactly(submissionB.getJid(), submissionA.getJid());
@@ -60,60 +80,63 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
                 problemSet.getJid() + "-" + problem1.getJid(), "A",
                 problemSet.getJid() + "-" + problem2.getJid(), "B"));
         assertThat(response.getConfig().getCanManage()).isFalse();
+        assertThat(submissionClient.getSubmissions(adminToken, params(null, null)).getConfig().getCanManage())
+                .isTrue();
 
-        assertThat(submissionClient.getSubmissions(adminToken, params).getConfig().getCanManage()).isTrue();
-
-        params.username = USER_A;
-        assertThat(submissionClient.getSubmissions(userAToken, params).getData().getPage())
+        assertThat(submissionClient.getSubmissions(userAToken, params(USER_A, null)).getData().getPage())
                 .extracting(Submission::getJid)
                 .containsExactly(submissionA.getJid());
-
-        params = new TrainingSubmissionClient.GetSubmissionsParams();
-        params.containerJid = problemSet.getJid();
-        params.problemAlias = "B";
-        assertThat(submissionClient.getSubmissions(userAToken, params).getData().getPage())
+        assertThat(submissionClient.getSubmissions(userAToken, params(null, "B")).getData().getPage())
                 .extracting(Submission::getJid)
                 .containsExactly(submissionB.getJid());
-
-        response = submissionClient.getSubmissions(userAToken, new TrainingSubmissionClient.GetSubmissionsParams());
-        assertThat(response.getData().getPage())
-                .extracting(Submission::getJid)
-                .containsExactly(submissionB.getJid(), submissionA.getJid());
-        assertThat(response.getProblemNamesMap()).containsEntry(problem1.getJid(), "Problem 1");
-        assertThat(response.getContainerNamesMap()).isEqualTo(Map.of(problemSet.getJid(), "ProblemSet"));
-        assertThat(response.getContainerPathsMap()).isEqualTo(Map.of(problemSet.getJid(), List.of("problemset")));
-
-        // get submission
-
-        assertThat(submissionClient.getSubmission(userAToken, submissionA.getJid()).getJid())
-                .isEqualTo(submissionA.getJid());
-        assertPermitted(() -> submissionClient.getSubmission(userBToken, submissionA.getJid()));
-        assertPermitted(() -> submissionClient.getSubmission(null, submissionA.getJid()));
-
-        SubmissionWithSourceResponse sourceResponse =
-                submissionClient.getSubmissionWithSourceById(userBToken, submissionA.getId());
-        assertThat(sourceResponse.getData().getSubmission().getJid()).isEqualTo(submissionA.getJid());
-        assertThat(sourceResponse.getData().getSource()).isPresent();
-        assertThat(sourceResponse.getProfile().getUsername()).isEqualTo(USER_A);
-        assertThat(sourceResponse.getProblemAlias()).isEqualTo("A");
-        assertThat(sourceResponse.getProblemName()).isEqualTo("Problem 1");
-        assertThat(sourceResponse.getContainerName()).isEqualTo("ProblemSet");
-        assertThat(sourceResponse.getContainerPath()).containsExactly("problemset");
-
-        // regrade
-
-        var regradeParams = new TrainingSubmissionClient.GetSubmissionsParams();
-        regradeParams.containerJid = problemSet.getJid();
-
-        assertForbidden(() -> submissionClient.regradeSubmission(userAToken, submissionA.getJid()));
-        assertForbidden(() -> submissionClient.regradeSubmissions(userAToken, regradeParams));
-
-        assertPermitted(() -> submissionClient.regradeSubmission(adminToken, submissionA.getJid()));
-        assertPermitted(() -> submissionClient.regradeSubmissions(adminToken, regradeParams));
     }
 
-    private Submission submit(String token, String containerJid, String problemJid) {
-        var file = new FormData(MULTIPART_FORM_DATA, "solution.cpp", "int main() {}".getBytes());
-        return submissionClient.createSubmission(token, containerJid, problemJid, "Cpp11", file);
+    @Test
+    void get_submissions__in_all_containers() {
+        Submission submission = submit(USER_A, problem1, "ac.cpp");
+
+        var response = submissionClient.getSubmissions(userAToken, new TrainingSubmissionClient.GetSubmissionsParams());
+        assertThat(response.getData().getPage())
+                .extracting(Submission::getJid)
+                .containsExactly(submission.getJid());
+        assertThat(response.getProblemNamesMap()).containsEntry(problem1.getJid(), "Problem 1");
+        assertThat(response.getContainerNamesMap()).isEqualTo(Map.of(problemSet.getJid(), "problem-set"));
+        assertThat(response.getContainerPathsMap()).isEqualTo(Map.of(problemSet.getJid(), List.of("problem-set")));
+    }
+
+    @Test
+    void access() {
+        String submissionJid = submit(USER_A, problem1, "ac.cpp").getJid();
+
+        assertAccess(token -> submissionClient.getSubmission(token, submissionJid))
+                .permitted(ADMIN, USER_A, USER_B, GUEST);
+        assertAccess(
+                token -> submissionClient.regradeSubmission(token, submissionJid),
+                token -> submissionClient.regradeSubmissions(token, params(null, null)))
+                .forbidden(USER_A, USER_B)
+                .permitted(ADMIN);
+    }
+
+    private Submission submit(String username, Problem problem, String filename) {
+        return submissionClient.createSubmission(
+                tokenOf(username),
+                problemSet.getJid(),
+                problem.getJid(),
+                "Cpp11",
+                sourceFile(filename));
+    }
+
+    private Grading awaitGrading(Submission submission) {
+        return awaitResult(
+                () -> submissionClient.getSubmission(adminToken, submission.getJid()).getLatestGrading().get(),
+                grading -> grading.getVerdict() != Verdict.PENDING);
+    }
+
+    private TrainingSubmissionClient.GetSubmissionsParams params(String username, String problemAlias) {
+        var params = new TrainingSubmissionClient.GetSubmissionsParams();
+        params.containerJid = problemSet.getJid();
+        params.username = username;
+        params.problemAlias = problemAlias;
+        return params;
     }
 }

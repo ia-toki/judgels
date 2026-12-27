@@ -1,32 +1,23 @@
 package judgels.api;
 
-import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import feign.form.FormData;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.CatalogFile;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.editorial.ProblemEditorial;
 import judgels.api.catalog.problem.editorial.ProblemEditorialCreateData;
-import judgels.api.catalog.problem.editorial.ProblemEditorialLanguagesResponse;
 import judgels.client.ProblemEditorialClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemEditorialApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemEditorialClient editorialClient = createClient(ProblemEditorialClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
-    void create_update_editorial() {
-        Problem problem = createProblem(adminToken, "editorial-problem");
-        String problemJid = problem.getJid();
+    void create_update_get_editorial() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertThat(editorialClient.hasEditorial(adminToken, problemJid)).isFalse();
         assertNotFound(() -> editorialClient.getEditorial(adminToken, problemJid, null));
@@ -35,7 +26,6 @@ class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests
         assertNotFound(() -> editorialClient.updateEditorial(adminToken, problemJid, "en-US", editorial("<p>X</p>")));
 
         assertBadRequest(() -> editorialClient.createEditorial(adminToken, problemJid, createData("bogus")));
-        assertForbidden(() -> editorialClient.createEditorial(userToken, problemJid, createData("en-US")));
 
         editorialClient.createEditorial(adminToken, problemJid, createData("en-US"));
 
@@ -53,19 +43,15 @@ class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests
 
         assertBadRequest(() -> editorialClient.getEditorial(adminToken, problemJid, "id-ID"));
         assertBadRequest(() -> editorialClient.updateEditorial(adminToken, problemJid, "id-ID", editorial));
-
-        assertForbidden(() -> editorialClient.getEditorial(userToken, problemJid, "en-US"));
-        assertForbidden(() -> editorialClient.updateEditorial(userToken, problemJid, "en-US", editorial));
     }
 
     @Test
     void manage_editorial_languages() {
-        Problem problem = createProblem(adminToken, "editorial-languages-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         editorialClient.createEditorial(adminToken, problemJid, createData("en-US"));
 
-        ProblemEditorialLanguagesResponse response = editorialClient.getEditorialLanguages(adminToken, problemJid);
+        var response = editorialClient.getEditorialLanguages(adminToken, problemJid);
         assertThat(response.getEnabledLanguages()).containsExactly("en-US");
         assertThat(response.getDisabledLanguages()).isEmpty();
         assertThat(response.getDefaultLanguage()).isEqualTo("en-US");
@@ -94,28 +80,19 @@ class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests
         assertThat(response.getEnabledLanguages()).containsExactlyInAnyOrder("en-US", "id-ID");
         assertThat(response.getDisabledLanguages()).isEmpty();
         assertThat(response.getDefaultLanguage()).isEqualTo("id-ID");
-
-        assertForbidden(() -> editorialClient.getEditorialLanguages(userToken, problemJid));
-        assertForbidden(() -> editorialClient.addEditorialLanguage(userToken, problemJid, "fr-FR"));
-        assertForbidden(() -> editorialClient.enableEditorialLanguage(userToken, problemJid, "id-ID"));
-        assertForbidden(() -> editorialClient.disableEditorialLanguage(userToken, problemJid, "en-US"));
-        assertForbidden(() -> editorialClient.makeEditorialLanguageDefault(userToken, problemJid, "en-US"));
     }
 
     @Test
     void manage_editorial_media_files() throws IOException {
-        Problem problem = createProblem(adminToken, "editorial-media-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         editorialClient.createEditorial(adminToken, problemJid, createData("en-US"));
 
         assertThat(editorialClient.getEditorialMediaFiles(adminToken, problemJid).getData()).isEmpty();
 
         editorialClient.uploadEditorialMediaFile(adminToken, problemJid, file("figure.png", "FIGURE"));
-        editorialClient.uploadEditorialMediaZip(adminToken, problemJid, new FormData(
-                MULTIPART_FORM_DATA,
-                "media.zip",
-                zip(Map.of("graph.png", "GRAPH", "tree.png", "TREE"))));
+        editorialClient.uploadEditorialMediaZip(adminToken, problemJid, zipFile("media.zip",
+                Map.of("graph.png", "GRAPH", "tree.png", "TREE")));
 
         assertThat(editorialClient.getEditorialMediaFiles(adminToken, problemJid).getData())
                 .extracting(CatalogFile::getName)
@@ -135,11 +112,31 @@ class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests
 
         editorialClient.deleteEditorialMediaFiles(adminToken, problemJid);
         assertThat(editorialClient.getEditorialMediaFiles(adminToken, problemJid).getData()).isEmpty();
+    }
 
-        assertForbidden(() -> editorialClient.getEditorialMediaFiles(userToken, problemJid));
-        assertForbidden(() -> editorialClient.uploadEditorialMediaFile(userToken, problemJid, file("a.png", "A")));
-        assertForbidden(() -> editorialClient.deleteEditorialMediaFile(userToken, problemJid, "figure.png"));
-        assertForbidden(() -> editorialClient.deleteEditorialMediaFiles(userToken, problemJid));
+    @Test
+    void access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        String otherProblemJid = createProblem(ADMIN, "other-problem").getJid();
+        editorialClient.createEditorial(adminToken, problemJid, createData("en-US"));
+
+        assertAccess(
+                token -> editorialClient.createEditorial(token, otherProblemJid, createData("en-US")),
+                token -> editorialClient.hasEditorial(token, problemJid),
+                token -> editorialClient.getEditorial(token, problemJid, "en-US"),
+                token -> editorialClient.updateEditorial(token, problemJid, "en-US", editorial("X")),
+                token -> editorialClient.getEditorialLanguages(token, problemJid),
+                token -> editorialClient.addEditorialLanguage(token, problemJid, "fr-FR"),
+                token -> editorialClient.enableEditorialLanguage(token, problemJid, "en-US"),
+                token -> editorialClient.disableEditorialLanguage(token, problemJid, "en-US"),
+                token -> editorialClient.makeEditorialLanguageDefault(token, problemJid, "en-US"),
+                token -> editorialClient.getEditorialMediaFiles(token, problemJid),
+                token -> editorialClient.uploadEditorialMediaFile(token, problemJid, file("a.png", "A")),
+                token -> editorialClient.uploadEditorialMediaZip(token, problemJid, file("a.zip", "A")),
+                token -> editorialClient.deleteEditorialMediaFile(token, problemJid, "figure.png"),
+                token -> editorialClient.deleteEditorialMediaFiles(token, problemJid))
+                .forbidden(USER);
+
         try (var response = editorialClient.downloadEditorialMediaFile(userToken, problemJid, "figure.png")) {
             assertThat(response.status()).isEqualTo(403);
         }
@@ -151,21 +148,5 @@ class ProblemEditorialApiIntegrationTests extends BaseJudgelsApiIntegrationTests
 
     private static ProblemEditorial editorial(String text) {
         return new ProblemEditorial.Builder().text(text).build();
-    }
-
-    private static FormData file(String filename, String content) {
-        return new FormData(MULTIPART_FORM_DATA, filename, content.getBytes());
-    }
-
-    private static byte[] zip(Map<String, String> files) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            for (Map.Entry<String, String> file : files.entrySet()) {
-                zip.putNextEntry(new ZipEntry(file.getKey()));
-                zip.write(file.getValue().getBytes());
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
     }
 }

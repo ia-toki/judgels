@@ -4,16 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.Problem;
-import judgels.api.catalog.problem.bundle.EssayItemConfig;
 import judgels.api.catalog.problem.bundle.ItemType;
-import judgels.api.catalog.problem.bundle.MultipleChoiceItemConfig;
 import judgels.api.catalog.problem.partner.ProblemPartnerData;
 import judgels.api.submission.bundle.BundleAnswer;
 import judgels.api.submission.bundle.BundleSubmission;
-import judgels.api.submission.bundle.ProblemBundleSubmissionWithAnswerResponse;
-import judgels.api.submission.bundle.ProblemBundleSubmissionsResponse;
 import judgels.api.user.User;
 import judgels.client.ProblemBundleSubmissionClient;
 import judgels.client.ProblemItemClient;
@@ -21,63 +16,41 @@ import judgels.client.ProblemPartnerClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemBundleSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemPartnerClient partnerClient = createClient(ProblemPartnerClient.class);
     private final ProblemItemClient itemClient = createClient(ProblemItemClient.class);
     private final ProblemBundleSubmissionClient submissionClient = createClient(ProblemBundleSubmissionClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
-    void submit_get_regrade_submissions() {
-        User partner = createUser("bundle-submission-partner");
+    void submit_get_regrade_submission() {
+        User partner = createUser("partner");
         grantProblemWriter(partner);
         String partnerToken = getToken(partner);
 
-        Problem problem = createBundleProblem(adminToken, "bundle-submission-problem");
+        Problem problem = createBundleProblem(ADMIN, "problem");
         String problemJid = problem.getJid();
 
         partnerClient.setPartners(adminToken, problemJid, List.of(new ProblemPartnerData.Builder()
                 .username(partner.getUsername())
                 .build()));
 
-        String choiceItemJid = createBundleProblemItem(adminToken, problem, ItemType.MULTIPLE_CHOICE, "1",
-                new MultipleChoiceItemConfig.Builder()
-                        .statement("<p>QUESTION 1</p>")
-                        .score(4)
-                        .penalty(-1)
-                        .addChoices(
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("a")
-                                        .content("answer a")
-                                        .isCorrect(true)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("b")
-                                        .content("answer b")
-                                        .isCorrect(false)
-                                        .build())
-                        .build());
-        String essayItemJid = createBundleProblemItem(adminToken, problem, ItemType.ESSAY, "2",
-                new EssayItemConfig.Builder()
-                        .statement("<p>QUESTION 2</p>")
-                        .score(10)
-                        .build());
-
-        // submit
+        String choiceItemJid = createBundleProblemItem(ADMIN, problem, ItemType.MULTIPLE_CHOICE, "1",
+                multipleChoiceConfig(4, -1, "a"));
+        String essayItemJid = createBundleProblemItem(ADMIN, problem, ItemType.ESSAY, "2",
+                essayConfig(10));
 
         submissionClient.createBundleSubmission(adminToken, problemJid, answer(Map.of(choiceItemJid, "b")));
         submissionClient.createBundleSubmission(adminToken, problemJid, answer(Map.of(
                 choiceItemJid, "a",
                 essayItemJid, "")));
 
-        assertBadRequest(() -> submissionClient.createBundleSubmission(adminToken, problemJid, new BundleAnswer.Builder()
-                .answers(Map.of(choiceItemJid, "a"))
-                .languageCode("id-ID")
-                .build()));
+        assertBadRequest(() -> submissionClient.createBundleSubmission(
+                adminToken,
+                problemJid,
+                new BundleAnswer.Builder().answers(Map.of(choiceItemJid, "a")).languageCode("id-ID").build()));
 
-        // get submissions
-
-        ProblemBundleSubmissionsResponse response = submissionClient.getBundleSubmissions(partnerToken, problemJid);
+        var response = submissionClient.getBundleSubmissions(partnerToken, problemJid);
         List<BundleSubmission> submissions = response.getData().getPage();
         assertThat(submissions).hasSize(2);
         assertThat(submissions).extracting(BundleSubmission::getAuthorJid).containsOnly(admin.getJid());
@@ -86,9 +59,7 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrati
 
         BundleSubmission submission = submissions.get(0);
 
-        // get submission
-
-        ProblemBundleSubmissionWithAnswerResponse answerResponse =
+        var answerResponse =
                 submissionClient.getBundleSubmissionWithAnswerById(partnerToken, problemJid, submission.getId());
         assertThat(answerResponse.getData().getJid()).isEqualTo(submission.getJid());
         // The essay was left empty, so it was not answered.
@@ -97,13 +68,11 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrati
         assertThat(answerResponse.getProfile().getUsername()).isEqualTo(admin.getUsername());
 
         // A submission is reachable only through its own problem.
-        String otherProblemJid = createBundleProblem(adminToken, "bundle-submission-other-problem").getJid();
+        String otherProblemJid = createBundleProblem(ADMIN, "other-problem").getJid();
         assertNotFound(() -> submissionClient
                 .getBundleSubmissionWithAnswerById(adminToken, otherProblemJid, submission.getId()));
         assertNotFound(() -> submissionClient
                 .regradeBundleSubmission(adminToken, otherProblemJid, submission.getJid()));
-
-        // regrade
 
         assertPermitted(() -> submissionClient.regradeBundleSubmission(adminToken, problemJid, submission.getJid()));
         assertPermitted(() -> submissionClient.regradeBundleSubmissions(adminToken, problemJid));
@@ -112,21 +81,16 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrati
                 .extracting(s -> s.getLatestGrading().getScore())
                 .containsExactly(4.0, -1.0);
 
-        // as partner
-
         assertPermitted(() -> submissionClient
                 .createBundleSubmission(partnerToken, problemJid, answer(Map.of(choiceItemJid, "a"))));
         assertPermitted(() -> submissionClient.regradeBundleSubmission(partnerToken, problemJid, submission.getJid()));
         assertPermitted(() -> submissionClient.regradeBundleSubmissions(partnerToken, problemJid));
 
-        // as user
-
         assertForbidden(() -> submissionClient.getBundleSubmissions(userToken, problemJid));
         assertForbidden(() -> submissionClient
                 .getBundleSubmissionWithAnswerById(userToken, problemJid, submission.getId()));
 
-        // with local changes
-
+        // A submission is graded against the committed version, so the actor's local changes would be left out.
         itemClient.moveItemDown(adminToken, problemJid, choiceItemJid);
 
         assertForbidden(() -> submissionClient
@@ -140,8 +104,8 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseJudgelsApiIntegrati
     }
 
     @Test
-    void programming_problem() {
-        String problemJid = createProblem(adminToken, "bundle-submission-programming-problem").getJid();
+    void submit__programming_problem() {
+        String problemJid = createProblem(ADMIN, "programming-problem").getJid();
 
         assertNotFound(() -> submissionClient.getBundleSubmissions(adminToken, problemJid));
         assertNotFound(() -> submissionClient.createBundleSubmission(adminToken, problemJid, answer(Map.of())));

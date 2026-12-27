@@ -1,15 +1,13 @@
 package judgels.api;
 
-import static java.util.Optional.empty;
 import static judgels.api.contest.module.ContestModuleType.CLARIFICATION;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
-import com.google.common.collect.Lists;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import judgels.api.contest.Contest;
 import judgels.api.contest.clarification.ContestClarification;
 import judgels.api.contest.clarification.ContestClarificationData;
@@ -38,90 +36,64 @@ class ContestLogApiIntegrationTests extends BaseContestApiIntegrationTests {
     void get_logs() {
         ContestClarification clarification = clarificationClient
                 .createClarification(contestantToken, contest.getJid(), new ContestClarificationData.Builder()
-                .title("Title")
-                .question("Question")
-                .topicJid(problem1.getJid())
-                .build());
+                        .topicJid(problem1.getJid())
+                        .title("Title")
+                        .question("Question")
+                        .build());
 
         createContest();
 
-        await().atMost(7, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).until(() -> logClient
-                .getLogs(managerToken, contest.getJid(), null)
-                .getData().getTotalCount() == 8);
+        // Logs are written in the background, every few seconds.
+        await().atMost(7, TimeUnit.SECONDS).until(() -> getLogs(null, null).size() == 8);
 
-        var response = logClient.getLogs(managerToken, contest.getJid(), null);
-        assertThat(response.getConfig().getUserJids()).containsExactlyInAnyOrder(
+        assertThat(getLogs(null, null))
+                .extracting(
+                        ContestLog::getUserJid,
+                        ContestLog::getEvent,
+                        ContestLog::getObject,
+                        ContestLog::getProblemJid)
+                .containsExactly(
+                        tuple(
+                                contestant.getJid(),
+                                "CREATE_CLARIFICATION",
+                                Optional.of(clarification.getJid()),
+                                Optional.of(problem1.getJid())),
+                        tuple(manager.getJid(), "ENABLE_MODULE", Optional.of("CLARIFICATION"), Optional.empty()),
+                        tuple(manager.getJid(), "SET_PROBLEMS", Optional.empty(), Optional.empty()),
+                        tuple(manager.getJid(), "ADD_CONTESTANTS", Optional.empty(), Optional.empty()),
+                        tuple(manager.getJid(), "ADD_SUPERVISORS", Optional.empty(), Optional.empty()),
+                        tuple(admin.getJid(), "ADD_MANAGERS", Optional.empty(), Optional.empty()),
+                        tuple(admin.getJid(), "UPDATE_CONTEST", Optional.empty(), Optional.empty()),
+                        tuple(admin.getJid(), "CREATE_CONTEST", Optional.empty(), Optional.empty()));
+        assertThat(getLogs(null, null)).extracting(ContestLog::getContestJid).containsOnly(contest.getJid());
+
+        assertThat(getLogs(MANAGER, null))
+                .extracting(ContestLog::getEvent)
+                .containsExactly("ENABLE_MODULE", "SET_PROBLEMS", "ADD_CONTESTANTS", "ADD_SUPERVISORS");
+        assertThat(getLogs(null, "A"))
+                .extracting(ContestLog::getEvent)
+                .containsExactly("CREATE_CLARIFICATION");
+
+        var config = logClient.getLogs(managerToken, contest.getJid(), null).getConfig();
+        assertThat(config.getUserJids()).containsExactlyInAnyOrder(
                 contestant.getJid(),
                 supervisor.getJid(),
                 manager.getJid(),
                 admin.getJid());
-        assertThat(response.getConfig().getProblemJids()).containsExactlyInAnyOrder(problem1.getJid());
+        assertThat(config.getProblemJids()).containsExactly(problem1.getJid());
+    }
 
-        List<ContestLog> logs = response.getData().getPage();
+    @Test
+    void access() {
+        assertAccess(token -> logClient.getLogs(token, contest.getJid(), null))
+                .forbidden(SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
+    }
 
-        assertThat(Lists.transform(logs, ContestLog::getContestJid)).containsExactly(
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid(),
-                contest.getJid());
-
-        assertThat(Lists.transform(logs, ContestLog::getUserJid)).containsExactly(
-                contestant.getJid(),
-                manager.getJid(),
-                manager.getJid(),
-                manager.getJid(),
-                manager.getJid(),
-                admin.getJid(),
-                admin.getJid(),
-                admin.getJid());
-
-        assertThat(Lists.transform(logs, ContestLog::getEvent)).containsExactly(
-                "CREATE_CLARIFICATION",
-                "ENABLE_MODULE",
-                "SET_PROBLEMS",
-                "ADD_CONTESTANTS",
-                "ADD_SUPERVISORS",
-                "ADD_MANAGERS",
-                "UPDATE_CONTEST",
-                "CREATE_CONTEST");
-
-        assertThat(logs.stream().map(ContestLog::getObject).collect(Collectors.toList())).containsExactly(
-                Optional.of(clarification.getJid()),
-                Optional.of("CLARIFICATION"),
-                empty(),
-                empty(),
-                empty(),
-                empty(),
-                empty(),
-                empty());
-
-        assertThat(logs.stream().map(ContestLog::getProblemJid).collect(Collectors.toList())).containsExactly(
-                Optional.of(problem1.getJid()),
-                empty(),
-                empty(),
-                empty(),
-                empty(),
-                empty(),
-                empty(),
-                empty());
-
+    private List<ContestLog> getLogs(String username, String problemAlias) {
         var params = new ContestLogClient.GetLogsParams();
-        params.username = MANAGER;
-        response = logClient.getLogs(managerToken, contest.getJid(), params);
-        assertThat(Lists.transform(response.getData().getPage(), ContestLog::getUserJid)).containsExactly(
-                manager.getJid(),
-                manager.getJid(),
-                manager.getJid(),
-                manager.getJid());
-
-        params = new ContestLogClient.GetLogsParams();
-        params.problemAlias = "A";
-        response = logClient.getLogs(managerToken, contest.getJid(), params);
-        assertThat(Lists.transform(response.getData().getPage(), ContestLog::getProblemJid)).containsExactly(
-                Optional.of(problem1.getJid()));
+        params.username = username;
+        params.problemAlias = problemAlias;
+        return logClient.getLogs(managerToken, contest.getJid(), params).getData().getPage();
     }
 }

@@ -10,42 +10,35 @@ import judgels.client.SessionClient;
 import judgels.client.UserClient;
 import org.junit.jupiter.api.Test;
 
-public class SessionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class SessionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final SessionClient sessionClient = createClient(SessionClient.class);
     private final UserClient userClient = createClient(UserClient.class);
 
     @Test
-    void login_logout() {
-        // log in to nonexistent user
+    void log_in_log_out() {
         Credentials credentials = Credentials.of("andi", "pass");
         assertForbidden(() -> sessionClient.logIn(credentials));
 
         User user = createUser("andi");
 
-        // log in with wrong password
         assertForbidden(() -> sessionClient.logIn(Credentials.of("andi", "wrong")));
 
-        // log in with correct password
         Session session = sessionClient.logIn(credentials);
         assertThat(session.getUserJid()).isEqualTo(user.getJid());
 
         String token = session.getToken();
         assertThat(token).isNotEmpty();
 
-        // assert that session token is valid
         assertPermitted(() -> userClient.getUser(token, user.getJid()));
 
         String anotherToken = sessionClient.logIn(credentials).getToken();
 
-        // assert that session tokens are unique
         assertThat(token).isNotEqualTo(anotherToken);
 
         sessionClient.logOut(session.getToken());
 
-        // assert that session token is not valid anymore
         assertUnauthorized(() -> userClient.getUser(token, user.getJid()));
 
-        // log in with email
         assertPermitted(() -> sessionClient.logIn(Credentials.of(user.getEmail(), "pass")));
     }
 }

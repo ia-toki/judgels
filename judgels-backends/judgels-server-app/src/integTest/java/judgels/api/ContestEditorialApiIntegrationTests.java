@@ -10,7 +10,7 @@ import judgels.client.ContestEditorialClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests {
+class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests {
     private final ContestEditorialClient editorialClient = createClient(ContestEditorialClient.class);
 
     private Contest contest;
@@ -27,7 +27,7 @@ public class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrati
 
     @Test
     void get_editorial() {
-        createProblemEditorial(managerToken, problem1);
+        createProblemEditorial(MANAGER, problem1);
 
         enableModule(contest, EDITORIAL, new ContestModulesConfig.Builder()
                 .editorial(new EditorialModuleConfig.Builder()
@@ -41,5 +41,22 @@ public class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrati
         assertThat(response.getProblemEditorialsMap()).containsKeys(problem1.getJid());
         assertThat(response.getProblemMetadatasMap()).containsKeys(problem1.getJid(), problem2.getJid());
         assertThat(response.getProfilesMap()).containsOnlyKeys(userA.getJid());
+    }
+
+    @Test
+    void access() {
+        AccessAssert getEditorial = assertAccess(token -> editorialClient.getEditorial(token, contest.getJid()));
+
+        beginContest(contest);
+        enableModule(contest, EDITORIAL, new ContestModulesConfig.Builder()
+                .editorial(EditorialModuleConfig.DEFAULT)
+                .build());
+        getEditorial.forbidden(ADMIN, USER, GUEST);
+
+        endContest(contest);
+        getEditorial.permitted(ADMIN, USER, GUEST);
+
+        disableModule(contest, EDITORIAL);
+        getEditorial.forbidden(ADMIN, USER, GUEST);
     }
 }

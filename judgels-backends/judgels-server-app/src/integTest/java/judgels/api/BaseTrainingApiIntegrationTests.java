@@ -1,10 +1,24 @@
 package judgels.api;
 
+import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
+
+import java.util.List;
 import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestCreateData;
+import judgels.api.training.archive.Archive;
+import judgels.api.training.archive.ArchiveCreateData;
+import judgels.api.training.chapter.Chapter;
+import judgels.api.training.chapter.ChapterCreateData;
+import judgels.api.training.chapter.lesson.ChapterLessonData;
+import judgels.api.training.chapter.problem.ChapterProblemData;
+import judgels.api.training.course.Course;
+import judgels.api.training.course.CourseCreateData;
+import judgels.api.training.problemset.ProblemSet;
+import judgels.api.training.problemset.ProblemSetCreateData;
+import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.api.user.User;
 import judgels.client.ArchiveClient;
 import judgels.client.ChapterClient;
@@ -15,24 +29,23 @@ import judgels.client.CourseChapterClient;
 import judgels.client.CourseClient;
 import judgels.client.ProblemSetClient;
 import judgels.client.ProblemSetProblemClient;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 
 public abstract class BaseTrainingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
-    protected static final String ADMIN = "admin";
-    protected static final String USER = "user";
     protected static final String USER_A = "userA";
     protected static final String USER_B = "userB";
 
-    protected static final String PROBLEM_1_SLUG = "problem1Slug";
-    protected static final String PROBLEM_2_SLUG = "problem2Slug";
-    protected static final String PROBLEM_3_SLUG = "problem3Slug";
+    protected static final String PROBLEM_1_SLUG = "problem-1";
+    protected static final String PROBLEM_2_SLUG = "problem-2";
+    protected static final String PROBLEM_3_SLUG = "problem-3";
 
-    protected static final String LESSON_1_SLUG = "lesson1Slug";
-    protected static final String LESSON_2_SLUG = "lesson2Slug";
-    protected static final String LESSON_3_SLUG = "lesson3Slug";
+    protected static final String LESSON_1_SLUG = "lesson-1";
+    protected static final String LESSON_2_SLUG = "lesson-2";
+    protected static final String LESSON_3_SLUG = "lesson-3";
 
-    public static final String CONTEST_1_SLUG = "contest1Slug";
-    public static final String CONTEST_2_SLUG = "contest2Slug";
+    protected static final String CONTEST_1_SLUG = "contest-1";
+    protected static final String CONTEST_2_SLUG = "contest-2";
 
     protected static User userA;
     protected static User userB;
@@ -47,9 +60,6 @@ public abstract class BaseTrainingApiIntegrationTests extends BaseJudgelsApiInte
     protected static Lesson lesson1;
     protected static Lesson lesson2;
     protected static Lesson lesson3;
-
-    protected static Contest contest1;
-    protected static Contest contest2;
 
     protected CourseClient courseClient = createClient(CourseClient.class);
     protected ChapterClient chapterClient = createClient(ChapterClient.class);
@@ -68,13 +78,73 @@ public abstract class BaseTrainingApiIntegrationTests extends BaseJudgelsApiInte
         userB = createUser("userB");
         userBToken = getToken(userB);
 
-        problem1 = createProblem(adminToken, PROBLEM_1_SLUG);
-        problem2 = createProblem(adminToken, PROBLEM_2_SLUG);
-        problem3 = createBundleProblem(adminToken, PROBLEM_3_SLUG);
+        problem1 = createProblem(ADMIN, PROBLEM_1_SLUG);
+        problem2 = createProblem(ADMIN, PROBLEM_2_SLUG);
+        problem3 = createBundleProblem(ADMIN, PROBLEM_3_SLUG);
 
-        lesson1 = createLesson(adminToken, LESSON_1_SLUG);
-        lesson2 = createLesson(adminToken, LESSON_2_SLUG);
-        lesson3 = createLesson(adminToken, LESSON_3_SLUG);
+        lesson1 = createLesson(ADMIN, LESSON_1_SLUG);
+        lesson2 = createLesson(ADMIN, LESSON_2_SLUG);
+        lesson3 = createLesson(ADMIN, LESSON_3_SLUG);
+    }
+
+    @AfterEach
+    void deleteTraining() {
+        for (String table : List.of(
+                "jerahmeel_archive",
+                "jerahmeel_problem_set",
+                "jerahmeel_problem_set_problem",
+                "jerahmeel_problem_contest",
+                "jerahmeel_course",
+                "jerahmeel_course_chapter",
+                "jerahmeel_chapter",
+                "jerahmeel_chapter_lesson",
+                "jerahmeel_chapter_problem",
+                "jerahmeel_programming_submission",
+                "jerahmeel_programming_grading",
+                "jerahmeel_bundle_item_submission",
+                "jerahmeel_stats_user",
+                "jerahmeel_stats_user_problem",
+                "uriel_contest")) {
+            executeSql("DELETE FROM " + table);
+        }
+    }
+
+    // In these, the name is the same as the slug.
+
+    protected Archive createArchive(String slug) {
+        return archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
+                .slug(slug)
+                .name(slug)
+                .category("Category")
+                .build());
+    }
+
+    protected ProblemSet createProblemSet(Archive archive, String slug) {
+        return problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
+                .slug(slug)
+                .name(slug)
+                .archiveSlug(archive.getSlug())
+                .build());
+    }
+
+    protected Course createCourse(String slug) {
+        return courseClient.createCourse(adminToken, new CourseCreateData.Builder().slug(slug).name(slug).build());
+    }
+
+    protected Chapter createChapter(String slug) {
+        return chapterClient.createChapter(adminToken, new ChapterCreateData.Builder().slug(slug).name(slug).build());
+    }
+
+    protected static ProblemSetProblemData problemSetProblemData(String alias, String slug) {
+        return new ProblemSetProblemData.Builder().alias(alias).slug(slug).type(PROGRAMMING).build();
+    }
+
+    protected static ChapterProblemData chapterProblemData(String alias, String slug) {
+        return new ChapterProblemData.Builder().alias(alias).slug(slug).type(PROGRAMMING).build();
+    }
+
+    protected static ChapterLessonData chapterLessonData(String alias, String slug) {
+        return new ChapterLessonData.Builder().alias(alias).slug(slug).build();
     }
 
     protected static Contest createContest(String slug) {

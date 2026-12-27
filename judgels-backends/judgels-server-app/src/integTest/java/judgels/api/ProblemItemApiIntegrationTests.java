@@ -3,7 +3,6 @@ package judgels.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.EssayItemConfig;
 import judgels.api.catalog.problem.bundle.Item;
@@ -19,25 +18,24 @@ import judgels.client.ProblemStatementClient;
 import judgels.client.ProblemVersionClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemItemClient itemClient = createClient(ProblemItemClient.class);
     private final ProblemStatementClient statementClient = createClient(ProblemStatementClient.class);
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
-    void create_update_items() {
-        Problem problem = createBundleProblem(adminToken, "items-problem");
-        String problemJid = problem.getJid();
+    void create_update_get_items() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
         assertThat(itemClient.getItems(adminToken, problemJid, null).getData()).isEmpty();
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
 
-        Item statement = itemClient.createItem(adminToken, problemJid, type(ItemType.STATEMENT));
-        Item multipleChoice = itemClient.createItem(adminToken, problemJid, type(ItemType.MULTIPLE_CHOICE));
-        Item shortAnswer = itemClient.createItem(adminToken, problemJid, type(ItemType.SHORT_ANSWER));
-        Item essay = itemClient.createItem(adminToken, problemJid, type(ItemType.ESSAY));
+        Item statement = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.STATEMENT));
+        Item multipleChoice = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.MULTIPLE_CHOICE));
+        Item shortAnswer = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.SHORT_ANSWER));
+        Item essay = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY));
 
-        // a statement item is not numbered
+        // A statement item is not numbered.
         assertThat(statement.getNumber()).isEmpty();
         assertThat(statement.getMeta()).isEmpty();
         assertThat(statement.getConfig()).isEqualTo(new StatementItemConfig.Builder().statement("").build());
@@ -65,7 +63,7 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 problemJid,
                 multipleChoice.getJid(),
                 "en-US",
-                data(ItemType.MULTIPLE_CHOICE, "addition", multipleChoiceConfig));
+                itemUpdateData(ItemType.MULTIPLE_CHOICE, "addition", multipleChoiceConfig));
 
         ShortAnswerItemConfig shortAnswerConfig = new ShortAnswerItemConfig.Builder()
                 .statement("<p>What is 2 + 2?</p>")
@@ -79,10 +77,11 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 problemJid,
                 shortAnswer.getJid(),
                 "en-US",
-                data(ItemType.SHORT_ANSWER, "", shortAnswerConfig));
+                itemUpdateData(ItemType.SHORT_ANSWER, "", shortAnswerConfig));
 
         EssayItemConfig essayConfig = new EssayItemConfig.Builder().statement("<p>Explain.</p>").score(10).build();
-        itemClient.updateItem(adminToken, problemJid, essay.getJid(), "en-US", data(ItemType.ESSAY, "", essayConfig));
+        itemClient.updateItem(
+                adminToken, problemJid, essay.getJid(), "en-US", itemUpdateData(ItemType.ESSAY, "", essayConfig));
 
         assertThat(itemClient.getItem(adminToken, problemJid, multipleChoice.getJid(), null))
                 .isEqualTo(new Item.Builder()
@@ -93,84 +92,24 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(itemClient.getItems(adminToken, problemJid, "en-US").getData())
                 .extracting(Item::getConfig)
                 .containsExactly(statement.getConfig(), multipleChoiceConfig, shortAnswerConfig, essayConfig);
-
-        // a config of another type
-        assertBadRequest(() -> itemClient.updateItem(
-                adminToken,
-                problemJid,
-                multipleChoice.getJid(),
-                "en-US",
-                data(ItemType.ESSAY, "", essayConfig)));
-
-        // choices that share an alias
-        assertBadRequest(() -> itemClient.updateItem(
-                adminToken,
-                problemJid,
-                multipleChoice.getJid(),
-                "en-US",
-                data(ItemType.MULTIPLE_CHOICE, "", new MultipleChoiceItemConfig.Builder()
-                        .from(multipleChoiceConfig)
-                        .addChoices(new MultipleChoiceItemConfig.Choice.Builder().alias("a").content("3").build())
-                        .build())));
-
-        // a regex that does not compile
-        assertBadRequest(() -> itemClient.updateItem(
-                adminToken,
-                problemJid,
-                shortAnswer.getJid(),
-                "en-US",
-                data(ItemType.SHORT_ANSWER, "", new ShortAnswerItemConfig.Builder()
-                        .from(shortAnswerConfig)
-                        .gradingRegex(Optional.of("("))
-                        .build())));
-
-        assertBadRequest(() -> itemClient.getItems(adminToken, problemJid, "id-ID"));
-        assertBadRequest(() -> itemClient.getItem(adminToken, problemJid, essay.getJid(), "id-ID"));
-        assertBadRequest(() -> itemClient.updateItem(
-                adminToken,
-                problemJid,
-                essay.getJid(),
-                "id-ID",
-                data(ItemType.ESSAY, "", essayConfig)));
-
-        assertNotFound(() -> itemClient.getItem(adminToken, problemJid, "JIDITEMbogus", null));
-        assertNotFound(() -> itemClient.updateItem(
-                adminToken,
-                problemJid,
-                "JIDITEMbogus",
-                "en-US",
-                data(ItemType.ESSAY, "", essayConfig)));
-
-        assertForbidden(() -> itemClient.getItems(userToken, problemJid, null));
-        assertForbidden(() -> itemClient.getItem(userToken, problemJid, essay.getJid(), null));
-        assertForbidden(() -> itemClient.createItem(userToken, problemJid, type(ItemType.ESSAY)));
-        assertForbidden(() -> itemClient.updateItem(
-                userToken,
-                problemJid,
-                essay.getJid(),
-                "en-US",
-                data(ItemType.ESSAY, "", essayConfig)));
-
-        Problem programmingProblem = createProblem(adminToken, "items-programming-problem");
-        assertNotFound(() -> itemClient.getItems(adminToken, programmingProblem.getJid(), null));
-        assertNotFound(() -> itemClient.createItem(adminToken, programmingProblem.getJid(), type(ItemType.ESSAY)));
     }
 
     @Test
-    void update_item_in_another_language() {
-        Problem problem = createBundleProblem(adminToken, "items-languages-problem");
-        String problemJid = problem.getJid();
+    void update_items__in_another_language() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
-        Item essay = itemClient.createItem(adminToken, problemJid, type(ItemType.ESSAY));
+        Item essay = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY));
         EssayItemConfig config = new EssayItemConfig.Builder().statement("<p>Explain.</p>").score(10).build();
-        itemClient.updateItem(adminToken, problemJid, essay.getJid(), "en-US", data(ItemType.ESSAY, "essay", config));
+        itemClient.updateItem(
+                adminToken, problemJid, essay.getJid(), "en-US", itemUpdateData(ItemType.ESSAY, "essay", config));
 
-        // a language without its own config falls back to the default language's
+        // A language without its own config falls back to the default language's.
         statementClient.addStatementLanguage(adminToken, problemJid, "id-ID");
         assertThat(itemClient.getItem(adminToken, problemJid, essay.getJid(), "id-ID").getConfig()).isEqualTo(config);
 
         EssayItemConfig idConfig = new EssayItemConfig.Builder().statement("<p>Jelaskan.</p>").score(10).build();
-        itemClient.updateItem(adminToken, problemJid, essay.getJid(), "id-ID", data(ItemType.ESSAY, "essay", idConfig));
+        itemClient.updateItem(
+                adminToken, problemJid, essay.getJid(), "id-ID", itemUpdateData(ItemType.ESSAY, "essay", idConfig));
 
         assertThat(itemClient.getItem(adminToken, problemJid, essay.getJid(), "id-ID").getConfig()).isEqualTo(idConfig);
         assertThat(itemClient.getItem(adminToken, problemJid, essay.getJid(), "en-US").getConfig()).isEqualTo(config);
@@ -184,12 +123,11 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void move_delete_items() {
-        Problem problem = createBundleProblem(adminToken, "items-order-problem");
-        String problemJid = problem.getJid();
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
-        String item1Jid = itemClient.createItem(adminToken, problemJid, type(ItemType.ESSAY)).getJid();
-        String item2Jid = itemClient.createItem(adminToken, problemJid, type(ItemType.STATEMENT)).getJid();
-        String item3Jid = itemClient.createItem(adminToken, problemJid, type(ItemType.SHORT_ANSWER)).getJid();
+        String item1Jid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY)).getJid();
+        String item2Jid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.STATEMENT)).getJid();
+        String item3Jid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.SHORT_ANSWER)).getJid();
 
         itemClient.moveItemUp(adminToken, problemJid, item3Jid);
         assertThat(itemClient.getItems(adminToken, problemJid, null).getData())
@@ -201,11 +139,11 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .extracting(Item::getJid)
                 .containsExactly(item3Jid, item1Jid, item2Jid);
 
-        // the items are renumbered in their new order
+        // The items are renumbered in their new order.
         assertThat(itemClient.getItem(adminToken, problemJid, item3Jid, null).getNumber()).contains(1);
         assertThat(itemClient.getItem(adminToken, problemJid, item1Jid, null).getNumber()).contains(2);
 
-        // the first item stays first, and the last item stays last
+        // The first item stays first, and the last item stays last.
         itemClient.moveItemUp(adminToken, problemJid, item3Jid);
         itemClient.moveItemDown(adminToken, problemJid, item2Jid);
         assertThat(itemClient.getItems(adminToken, problemJid, null).getData())
@@ -221,17 +159,92 @@ class ProblemItemApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertNotFound(() -> itemClient.moveItemUp(adminToken, problemJid, item3Jid));
         assertNotFound(() -> itemClient.moveItemDown(adminToken, problemJid, item3Jid));
         assertNotFound(() -> itemClient.deleteItem(adminToken, problemJid, item3Jid));
-
-        assertForbidden(() -> itemClient.moveItemUp(userToken, problemJid, item2Jid));
-        assertForbidden(() -> itemClient.moveItemDown(userToken, problemJid, item1Jid));
-        assertForbidden(() -> itemClient.deleteItem(userToken, problemJid, item1Jid));
     }
 
-    private static ProblemItemCreateData type(ItemType type) {
+    @Test
+    void update_items__bad_request() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
+        String choiceJid = itemClient
+                .createItem(adminToken, problemJid, itemCreateData(ItemType.MULTIPLE_CHOICE)).getJid();
+        String shortAnswerJid = itemClient
+                .createItem(adminToken, problemJid, itemCreateData(ItemType.SHORT_ANSWER)).getJid();
+        String essayJid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY)).getJid();
+
+        // The config is of another type.
+        assertBadRequest(() -> itemClient.updateItem(
+                adminToken,
+                problemJid,
+                choiceJid,
+                "en-US",
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+
+        // Two choices share an alias.
+        assertBadRequest(() -> itemClient.updateItem(
+                adminToken,
+                problemJid,
+                choiceJid,
+                "en-US",
+                itemUpdateData(ItemType.MULTIPLE_CHOICE, "", new MultipleChoiceItemConfig.Builder()
+                        .from(multipleChoiceConfig(4, -1, "a"))
+                        .addChoices(new MultipleChoiceItemConfig.Choice.Builder().alias("a").content("3").build())
+                        .build())));
+
+        // The regex does not compile.
+        assertBadRequest(() -> itemClient.updateItem(
+                adminToken,
+                problemJid,
+                shortAnswerJid,
+                "en-US",
+                itemUpdateData(ItemType.SHORT_ANSWER, "", new ShortAnswerItemConfig.Builder()
+                        .from(shortAnswerConfig(4, -1, "123"))
+                        .gradingRegex(Optional.of("("))
+                        .build())));
+
+        assertBadRequest(() -> itemClient.getItems(adminToken, problemJid, "id-ID"));
+        assertBadRequest(() -> itemClient.getItem(adminToken, problemJid, essayJid, "id-ID"));
+        assertBadRequest(() -> itemClient.updateItem(
+                adminToken,
+                problemJid,
+                essayJid,
+                "id-ID",
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+
+        assertNotFound(() -> itemClient.getItem(adminToken, problemJid, "bogus", null));
+        assertNotFound(() -> itemClient.updateItem(
+                adminToken,
+                problemJid,
+                "bogus",
+                "en-US",
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+
+        Problem programmingProblem = createProblem(ADMIN, "programming-problem");
+        assertNotFound(() -> itemClient.getItems(adminToken, programmingProblem.getJid(), null));
+        assertNotFound(() -> itemClient.createItem(
+                adminToken, programmingProblem.getJid(), itemCreateData(ItemType.ESSAY)));
+    }
+
+    @Test
+    void access() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
+        String itemJid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY)).getJid();
+
+        assertAccess(
+                token -> itemClient.getItems(token, problemJid, null),
+                token -> itemClient.getItem(token, problemJid, itemJid, null),
+                token -> itemClient.createItem(token, problemJid, itemCreateData(ItemType.ESSAY)),
+                token -> itemClient.updateItem(
+                        token, problemJid, itemJid, "en-US", itemUpdateData(ItemType.ESSAY, "", essayConfig(10))),
+                token -> itemClient.moveItemUp(token, problemJid, itemJid),
+                token -> itemClient.moveItemDown(token, problemJid, itemJid),
+                token -> itemClient.deleteItem(token, problemJid, itemJid))
+                .forbidden(USER);
+    }
+
+    private static ProblemItemCreateData itemCreateData(ItemType type) {
         return new ProblemItemCreateData.Builder().type(type).build();
     }
 
-    private static ProblemItemUpdateData data(ItemType type, String meta, ItemConfig config) {
+    private static ProblemItemUpdateData itemUpdateData(ItemType type, String meta, ItemConfig config) {
         return new ProblemItemUpdateData.Builder().type(type).meta(meta).config(config).build();
     }
 }

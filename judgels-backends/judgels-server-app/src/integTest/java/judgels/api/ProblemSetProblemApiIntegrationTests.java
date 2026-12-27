@@ -4,83 +4,84 @@ import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import judgels.api.training.archive.ArchiveCreateData;
+import judgels.api.contest.Contest;
 import judgels.api.training.problemset.ProblemSet;
-import judgels.api.training.problemset.ProblemSetCreateData;
 import judgels.api.training.problemset.ProblemSetErrors;
 import judgels.api.training.problemset.problem.ProblemSetProblem;
 import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/** Solving the problems is covered in {@link TrainingFlowIntegrationTests}. */
 class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTests {
+    private ProblemSet problemSet;
+
     @BeforeEach
     void before() {
-        contest1 = createContest(CONTEST_1_SLUG);
-        contest2 = createContest(CONTEST_2_SLUG);
+        problemSet = createProblemSet(createArchive("archive"), "problem-set");
     }
 
     @Test
-    void end_to_end_flow() {
-        // as admin
+    void set_get_problems() {
+        assertThat(getProblems(problemSet)).isEmpty();
 
-        archiveClient.createArchive(adminToken, new ArchiveCreateData.Builder()
-                .slug("archive")
-                .name("Archive")
-                .category("Category")
-                .build());
-
-        ProblemSet problemSetA = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problemset-a")
-                .name("ProblemSet A")
-                .archiveSlug("archive")
-                .build());
-        ProblemSet problemSetB = problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problemset-b")
-                .name("ProblemSet B")
-                .archiveSlug("archive")
-                .build());
-
-        problemSetProblemClient.setProblems(adminToken, problemSetA.getJid(), List.of(
+        Contest contest1 = createContest(CONTEST_1_SLUG);
+        Contest contest2 = createContest(CONTEST_2_SLUG);
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 new ProblemSetProblemData.Builder()
-                        .alias("A")
-                        .slug(PROBLEM_1_SLUG)
-                        .type(PROGRAMMING)
+                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
                         .contestSlugs(List.of(CONTEST_1_SLUG, CONTEST_2_SLUG))
                         .build(),
-                new ProblemSetProblemData.Builder().alias("B").slug(PROBLEM_2_SLUG).type(PROGRAMMING).build())
-        );
+                problemSetProblemData("B", PROBLEM_2_SLUG)));
 
-        assertForbidden(() -> problemSetProblemClient
-                .setProblems(adminToken, problemSetA.getJid(), List.of(
-                        new ProblemSetProblemData.Builder()
-                        .alias("A")
-                        .slug(PROBLEM_1_SLUG)
-                        .type(PROGRAMMING)
-                        .contestSlugs(List.of("bogus"))
+        ProblemSetProblem problemA = new ProblemSetProblem.Builder()
+                .alias("A")
+                .problemJid(problem1.getJid())
+                .type(PROGRAMMING)
+                .contestJids(List.of(contest1.getJid(), contest2.getJid()))
+                .build();
+        ProblemSetProblem problemB = new ProblemSetProblem.Builder()
+                .alias("B")
+                .problemJid(problem2.getJid())
+                .type(PROGRAMMING)
+                .build();
+        assertThat(getProblems(problemSet)).containsExactly(problemA, problemB);
+        assertThat(problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "A")).isEqualTo(problemA);
+        assertNotFound(() -> problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "C"));
+
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("B", PROBLEM_2_SLUG)));
+        assertThat(getProblems(problemSet)).containsExactly(problemB);
+
+        assertThat(getProblems(createProblemSet(createArchive("another-archive"), "another-problem-set"))).isEmpty();
+    }
+
+    @Test
+    void set_problems__unknown_contest() {
+        assertForbidden(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                new ProblemSetProblemData.Builder()
+                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
+                        .addContestSlugs("bogus")
                         .build())))
                 .hasMessageContaining(ProblemSetErrors.CONTEST_SLUGS_NOT_ALLOWED);
+    }
 
-        var response = problemSetProblemClient.getProblems(adminToken, problemSetA.getJid());
+    @Test
+    void get_problem_editorial__without_editorial() {
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("A", PROBLEM_1_SLUG)));
 
-        assertThat(response.getData()).containsExactly(
-                new ProblemSetProblem.Builder()
-                        .alias("A")
-                        .problemJid(problem1.getJid())
-                        .type(PROGRAMMING)
-                        .contestJids(List.of(contest1.getJid(), contest2.getJid()))
-                        .build(),
-                new ProblemSetProblem.Builder().alias("B").problemJid(problem2.getJid()).type(PROGRAMMING).build());
+        assertNotFound(() -> problemSetProblemClient.getProblemEditorial(userToken, problemSet.getJid(), "A"));
+    }
 
-        response = problemSetProblemClient.getProblems(adminToken, problemSetB.getJid());
-        assertThat(response.getData()).isEmpty();
+    @Test
+    void access() {
+        assertAccess(token -> problemSetProblemClient.setProblems(token, problemSet.getJid(), List.of()))
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
 
-        // as user
-
-        assertForbidden(() -> problemSetProblemClient
-                .setProblems(userToken, problemSetA.getJid(), List.of()));
-
-        response = problemSetProblemClient.getProblems(userToken, problemSetA.getJid());
-        assertThat(response.getData()).hasSize(2);
+    private List<ProblemSetProblem> getProblems(ProblemSet problemSet) {
+        return problemSetProblemClient.getProblems(userToken, problemSet.getJid()).getData();
     }
 }

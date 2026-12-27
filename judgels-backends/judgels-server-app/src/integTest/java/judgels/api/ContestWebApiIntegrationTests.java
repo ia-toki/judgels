@@ -1,5 +1,7 @@
 package judgels.api;
 
+import static judgels.api.contest.module.ContestModuleType.HIDDEN;
+import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
 import static judgels.api.contest.web.ContestTab.ANNOUNCEMENTS;
 import static judgels.api.contest.web.ContestTab.CLARIFICATIONS;
 import static judgels.api.contest.web.ContestTab.CONTESTANTS;
@@ -13,9 +15,6 @@ import static judgels.api.contest.web.ContestTab.SUBMISSIONS;
 import static judgels.api.contest.web.ContestTab.SUPERVISORS;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestRole;
 import judgels.api.contest.clarification.ContestClarification;
@@ -49,208 +48,101 @@ class ContestWebApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void get_config__role() {
-        Map<String, ContestRole> rolesMap = new LinkedHashMap<>();
-        rolesMap.put(adminToken, ContestRole.ADMIN);
-        rolesMap.put(managerToken, ContestRole.MANAGER);
-        rolesMap.put(supervisorAToken, ContestRole.SUPERVISOR);
-        rolesMap.put(supervisorBToken, ContestRole.SUPERVISOR);
-        rolesMap.put(contestantToken, ContestRole.CONTESTANT);
-        rolesMap.put(userToken, ContestRole.NONE);
-        rolesMap.put("", ContestRole.NONE);
+    void get_contest_with_web_config() {
+        var response = webClient.getContestBySlugWithWebConfig(contestantToken, contest.getSlug());
+        assertThat(response.getContest()).isEqualTo(contest);
+        assertThat(response.getConfig().getRole()).isEqualTo(ContestRole.CONTESTANT);
 
-        for (String authHeader : rolesMap.keySet()) {
-            assertThat(webClient.getWebConfig(authHeader, contest.getJid()).getRole())
-                    .isEqualTo(rolesMap.get(authHeader));
-        }
+        response = webClient.getContestByJidWithWebConfig(contestantToken, contest.getJid());
+        assertThat(response.getContest()).isEqualTo(contest);
+        assertThat(response.getConfig().getRole()).isEqualTo(ContestRole.CONTESTANT);
     }
 
     @Test
-    void get_config__can_manage() {
-        Map<String, Boolean> canManageMap = new LinkedHashMap<>();
-        canManageMap.put(adminToken, true);
-        canManageMap.put(managerToken, true);
-        canManageMap.put(supervisorAToken, false);
-        canManageMap.put(supervisorBToken, false);
-        canManageMap.put(contestantToken, false);
-        canManageMap.put(userToken, false);
-        canManageMap.put("", false);
-
-        for (String authHeader : canManageMap.keySet()) {
-            assertThat(webClient.getWebConfig(authHeader, contest.getJid()).canManage())
-                    .isEqualTo(canManageMap.get(authHeader));
-        }
+    void get_web_config__role() {
+        assertRole(ADMIN, ContestRole.ADMIN, true);
+        assertRole(MANAGER, ContestRole.MANAGER, true);
+        assertRole(SUPERVISOR_A, ContestRole.SUPERVISOR, false);
+        assertRole(SUPERVISOR_B, ContestRole.SUPERVISOR, false);
+        assertRole(CONTESTANT, ContestRole.CONTESTANT, false);
+        assertRole(USER, ContestRole.NONE, false);
+        assertRole(GUEST, ContestRole.NONE, false);
     }
 
     @Test
-    void get_config__visible_tabs__no_modules() {
+    void get_web_config__visible_tabs__no_modules() {
         endContest(contest);
 
-        Map<String, Set<ContestTab>> visibleTabsMap = new LinkedHashMap<>();
-        visibleTabsMap.put(adminToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                CONTESTANTS,
-                SUPERVISORS,
-                MANAGERS,
-                SUBMISSIONS,
-                SCOREBOARD,
-                LOGS));
-        visibleTabsMap.put(managerToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                CONTESTANTS,
-                SUPERVISORS,
-                MANAGERS,
-                SUBMISSIONS,
-                SCOREBOARD,
-                LOGS));
-        visibleTabsMap.put(supervisorAToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                CONTESTANTS,
-                SUPERVISORS,
-                SUBMISSIONS,
-                SCOREBOARD));
-        visibleTabsMap.put(supervisorBToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                CONTESTANTS,
-                SUBMISSIONS,
-                SCOREBOARD));
-        visibleTabsMap.put(contestantToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                SUBMISSIONS,
-                SCOREBOARD));
-        visibleTabsMap.put(userToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                SCOREBOARD));
-        visibleTabsMap.put("", Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                SCOREBOARD));
-
-        for (String authHeader : visibleTabsMap.keySet()) {
-            assertThat(webClient.getWebConfig(authHeader, contest.getJid()).getVisibleTabs())
-                    .isEqualTo(visibleTabsMap.get(authHeader));
-        }
+        assertVisibleTabs(ADMIN,
+                ANNOUNCEMENTS, PROBLEMS, CONTESTANTS, SUPERVISORS, MANAGERS, SUBMISSIONS, SCOREBOARD, LOGS);
+        assertVisibleTabs(MANAGER,
+                ANNOUNCEMENTS, PROBLEMS, CONTESTANTS, SUPERVISORS, MANAGERS, SUBMISSIONS, SCOREBOARD, LOGS);
+        assertVisibleTabs(SUPERVISOR_A,
+                ANNOUNCEMENTS, PROBLEMS, CONTESTANTS, SUPERVISORS, SUBMISSIONS, SCOREBOARD);
+        assertVisibleTabs(SUPERVISOR_B,
+                ANNOUNCEMENTS, PROBLEMS, CONTESTANTS, SUBMISSIONS, SCOREBOARD);
+        assertVisibleTabs(CONTESTANT,
+                ANNOUNCEMENTS, PROBLEMS, SUBMISSIONS, SCOREBOARD);
+        assertVisibleTabs(USER,
+                ANNOUNCEMENTS, PROBLEMS, SCOREBOARD);
+        assertVisibleTabs(GUEST,
+                ANNOUNCEMENTS, PROBLEMS, SCOREBOARD);
     }
 
     @Test
-    void get_config__visible_tabs__with_modules() {
+    void get_web_config__visible_tabs__with_modules() {
         enableModule(contest, ContestModuleType.EDITORIAL);
         enableModule(contest, ContestModuleType.CLARIFICATION);
         enableModule(contest, ContestModuleType.FILE);
-
         endContest(contest);
 
-        Map<String, Set<ContestTab>> visibleTabsMap = new LinkedHashMap<>();
-        visibleTabsMap.put(adminToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                CONTESTANTS,
-                SUPERVISORS,
-                MANAGERS,
-                SUBMISSIONS,
-                CLARIFICATIONS,
-                SCOREBOARD,
-                FILES,
-                LOGS));
-        visibleTabsMap.put(managerToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                CONTESTANTS,
-                SUPERVISORS,
-                MANAGERS,
-                SUBMISSIONS,
-                CLARIFICATIONS,
-                SCOREBOARD,
-                FILES,
-                LOGS));
-        visibleTabsMap.put(supervisorAToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                CONTESTANTS,
-                SUPERVISORS,
-                SUBMISSIONS,
-                CLARIFICATIONS,
-                FILES,
-                SCOREBOARD));
-        visibleTabsMap.put(supervisorBToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                CONTESTANTS,
-                SUBMISSIONS,
-                CLARIFICATIONS,
-                FILES,
-                SCOREBOARD));
-        visibleTabsMap.put(contestantToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                SUBMISSIONS,
-                CLARIFICATIONS,
-                SCOREBOARD));
-        visibleTabsMap.put(userToken, Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                SCOREBOARD));
-        visibleTabsMap.put("", Set.of(
-                ANNOUNCEMENTS,
-                PROBLEMS,
-                EDITORIAL,
-                SCOREBOARD));
-
-        for (String authHeader : visibleTabsMap.keySet()) {
-            assertThat(webClient.getWebConfig(authHeader, contest.getJid()).getVisibleTabs())
-                    .isEqualTo(visibleTabsMap.get(authHeader));
-        }
+        assertVisibleTabs(ADMIN,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, CONTESTANTS, SUPERVISORS, MANAGERS, SUBMISSIONS, CLARIFICATIONS,
+                SCOREBOARD, FILES, LOGS);
+        assertVisibleTabs(MANAGER,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, CONTESTANTS, SUPERVISORS, MANAGERS, SUBMISSIONS, CLARIFICATIONS,
+                SCOREBOARD, FILES, LOGS);
+        assertVisibleTabs(SUPERVISOR_A,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, CONTESTANTS, SUPERVISORS, SUBMISSIONS, CLARIFICATIONS, SCOREBOARD,
+                FILES);
+        assertVisibleTabs(SUPERVISOR_B,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, CONTESTANTS, SUBMISSIONS, CLARIFICATIONS, SCOREBOARD, FILES);
+        assertVisibleTabs(CONTESTANT,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, SUBMISSIONS, CLARIFICATIONS, SCOREBOARD);
+        assertVisibleTabs(USER,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, SCOREBOARD);
+        assertVisibleTabs(GUEST,
+                ANNOUNCEMENTS, PROBLEMS, EDITORIAL, SCOREBOARD);
     }
 
     @Test
     void get_web_config__state() {
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.NOT_BEGUN);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.NOT_BEGUN);
 
         beginContest(contest);
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.STARTED);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.STARTED);
 
         enableModule(contest, ContestModuleType.PAUSE);
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.PAUSED);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.PAUSED);
         disableModule(contest, ContestModuleType.PAUSE);
 
         endContest(contest);
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.FINISHED);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.FINISHED);
     }
 
     @Test
     void get_web_config__state__virtual() {
         enableModule(contest, ContestModuleType.VIRTUAL);
-
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.NOT_BEGUN);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.NOT_BEGUN);
 
         beginContest(contest);
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.BEGUN);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.BEGUN);
 
         contestClient.startVirtualContest(contestantToken, contest.getJid());
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.STARTED);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.STARTED);
 
         endContest(contest);
-        assertThat(webClient.getWebConfig(contestantToken, contest.getJid()).getState())
-                .isEqualTo(ContestState.FINISHED);
+        assertThat(getWebConfig(CONTESTANT).getState()).isEqualTo(ContestState.FINISHED);
     }
 
     @Test
@@ -258,46 +150,71 @@ class ContestWebApiIntegrationTests extends BaseContestApiIntegrationTests {
         enableModule(contest, ContestModuleType.CLARIFICATION);
         beginContest(contest);
 
-        ContestWebConfig config = webClient.getWebConfig(contestantAToken, contest.getJid());
-        assertThat(config.getClarificationStatus()).isEqualTo(ContestClarificationStatus.ANSWERED);
-        assertThat(config.getClarificationCount()).isEqualTo(0);
+        assertClarifications(CONTESTANT_A, ContestClarificationStatus.ANSWERED, 0);
+        assertClarifications(CONTESTANT_B, ContestClarificationStatus.ANSWERED, 0);
+        assertClarifications(SUPERVISOR_A, ContestClarificationStatus.ASKED, 0);
 
-        config = webClient.getWebConfig(contestantBToken, contest.getJid());
-        assertThat(config.getClarificationStatus()).isEqualTo(ContestClarificationStatus.ANSWERED);
-        assertThat(config.getClarificationCount()).isEqualTo(0);
+        String clarificationJid = ask(CONTESTANT_A).getJid();
+        ask(CONTESTANT_A);
+        ask(CONTESTANT_B);
+        assertClarifications(CONTESTANT_A, ContestClarificationStatus.ANSWERED, 0);
+        assertClarifications(CONTESTANT_B, ContestClarificationStatus.ANSWERED, 0);
+        assertClarifications(SUPERVISOR_A, ContestClarificationStatus.ASKED, 3);
 
-        config = webClient.getWebConfig(supervisorAToken, contest.getJid());
-        assertThat(config.getClarificationStatus()).isEqualTo(ContestClarificationStatus.ASKED);
-        assertThat(config.getClarificationCount()).isEqualTo(0);
+        clarificationClient.answerClarification(
+                managerToken,
+                contest.getJid(),
+                clarificationJid,
+                new ContestClarificationAnswerData.Builder().answer("answer").build());
+        assertClarifications(CONTESTANT_A, ContestClarificationStatus.ANSWERED, 1);
+        assertClarifications(CONTESTANT_B, ContestClarificationStatus.ANSWERED, 0);
+        assertClarifications(SUPERVISOR_A, ContestClarificationStatus.ASKED, 2);
+    }
 
-        ContestClarificationData data = new ContestClarificationData.Builder()
-                .topicJid(contest.getJid())
-                .title("title")
-                .question("question")
-                .build();
+    @Test
+    void access() {
+        contest = createContestWithRoles();
+        AccessAssert getWebConfig = assertAccess(token -> webClient.getWebConfig(token, contest.getJid()));
 
-        ContestClarification c1 = clarificationClient.createClarification(contestantAToken, contest.getJid(), data);
-        clarificationClient.createClarification(contestantAToken, contest.getJid(), data);
-        clarificationClient.createClarification(contestantBToken, contest.getJid(), data);
+        getWebConfig
+                .forbidden(USER, GUEST)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
-        assertThat(webClient.getWebConfig(contestantAToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(0);
-        assertThat(webClient.getWebConfig(contestantBToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(0);
-        assertThat(webClient.getWebConfig(supervisorAToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(3);
+        enableModule(contest, REGISTRATION);
+        getWebConfig.permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST);
 
-        ContestClarificationAnswerData answerData = new ContestClarificationAnswerData.Builder()
-                .answer("answer")
-                .build();
+        enableModule(contest, HIDDEN);
+        getWebConfig
+                .forbidden(SUPERVISOR, CONTESTANT, USER, GUEST)
+                .permitted(ADMIN, MANAGER);
+    }
 
-        clarificationClient.answerClarification(managerToken, contest.getJid(), c1.getJid(), answerData);
+    private ContestWebConfig getWebConfig(String username) {
+        return webClient.getWebConfig(tokenOf(username), contest.getJid());
+    }
 
-        assertThat(webClient.getWebConfig(contestantAToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(1);
-        assertThat(webClient.getWebConfig(contestantBToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(0);
-        assertThat(webClient.getWebConfig(supervisorAToken, contest.getJid()).getClarificationCount())
-                .isEqualTo(2);
+    private void assertRole(String username, ContestRole role, boolean canManage) {
+        assertThat(getWebConfig(username).getRole()).as(username).isEqualTo(role);
+        assertThat(getWebConfig(username).canManage()).as(username).isEqualTo(canManage);
+    }
+
+    private void assertVisibleTabs(String username, ContestTab... tabs) {
+        assertThat(getWebConfig(username).getVisibleTabs()).as(username).containsExactlyInAnyOrder(tabs);
+    }
+
+    private void assertClarifications(String username, ContestClarificationStatus status, int count) {
+        assertThat(getWebConfig(username).getClarificationStatus()).as(username).isEqualTo(status);
+        assertThat(getWebConfig(username).getClarificationCount()).as(username).isEqualTo(count);
+    }
+
+    private ContestClarification ask(String username) {
+        return clarificationClient.createClarification(
+                tokenOf(username),
+                contest.getJid(),
+                new ContestClarificationData.Builder()
+                        .topicJid(contest.getJid())
+                        .title("Title")
+                        .question("Question?")
+                        .build());
     }
 }

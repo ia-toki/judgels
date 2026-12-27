@@ -8,8 +8,8 @@ import judgels.api.training.problemset.problem.ProblemSetProblem;
 import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.api.training.problemset.problem.ProblemSetProblemEditorialResponse;
 import judgels.api.training.problemset.problem.ProblemSetProblemReportResponse;
-import judgels.api.training.problemset.problem.ProblemSetProblemWorksheet;
 import judgels.api.training.problemset.problem.ProblemSetProblemsResponse;
+import judgels.api.training.problemset.problem.programming.ProblemSetProblemWorksheet;
 
 public interface ProblemSetProblemClient {
     @RequestLine("GET /api/v2/problemsets/{problemSetJid}/problems")

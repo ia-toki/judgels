@@ -20,25 +20,51 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
-    void add_remove_supervisors() {
-        var addResponse = supervisorClient.addSupervisors(managerToken, contest.getJid(), new ContestSupervisorsAddData.Builder()
-                .addUsernames(USER, USER_A, "bogus")
-                .addManagementPermissions(ALL)
-                .build());
+    void add_remove_get_supervisors() {
+        var addResponse = supervisorClient.addSupervisors(
+                managerToken,
+                contest.getJid(),
+                new ContestSupervisorsAddData.Builder()
+                        .addUsernames(USER, USER_A, "bogus")
+                        .addManagementPermissions(ALL)
+                        .build());
         assertThat(addResponse.getAddedSupervisorProfilesMap()).containsOnlyKeys(USER, USER_A);
 
-        addResponse = supervisorClient.addSupervisors(managerToken, contest.getJid(), new ContestSupervisorsAddData.Builder()
-                .addUsernames(USER_A, USER_B)
-                .addManagementPermissions(FILE).build());
+        addResponse = supervisorClient.addSupervisors(
+                managerToken,
+                contest.getJid(),
+                new ContestSupervisorsAddData.Builder()
+                        .addUsernames(USER_A, USER_B)
+                        .addManagementPermissions(FILE)
+                        .build());
         assertThat(addResponse.getAddedSupervisorProfilesMap()).containsOnlyKeys(USER_A, USER_B);
 
-        var deleteResponse = supervisorClient.removeSupervisors(managerToken, contest.getJid(), Set.of(USER, USER_B, "bogus"));
-        assertThat(deleteResponse.getRemovedSupervisorProfilesMap()).containsOnlyKeys(USER, USER_B);
+        var removeResponse = supervisorClient
+                .removeSupervisors(managerToken, contest.getJid(), Set.of(USER, USER_B, "bogus"));
+        assertThat(removeResponse.getRemovedSupervisorProfilesMap()).containsOnlyKeys(USER, USER_B);
 
         var response = supervisorClient.getSupervisors(managerToken, contest.getJid());
-        assertThat(response.getData().getPage()).containsOnly(
+        assertThat(response.getData().getPage()).containsExactly(
                 new ContestSupervisor.Builder().userJid(userA.getJid()).addManagementPermissions(FILE).build(),
                 new ContestSupervisor.Builder().userJid(supervisor.getJid()).build());
         assertThat(response.getProfilesMap()).containsOnlyKeys(userA.getJid(), supervisor.getJid());
+    }
+
+    @Test
+    void add_remove_supervisors__access() {
+        ContestSupervisorsAddData addData = new ContestSupervisorsAddData.Builder().addUsernames(USER_A).build();
+
+        assertAccess(
+                token -> supervisorClient.addSupervisors(token, contest.getJid(), addData),
+                token -> supervisorClient.removeSupervisors(token, contest.getJid(), Set.of(USER_A)))
+                .forbidden(SUPERVISOR, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
+    }
+
+    @Test
+    void get_supervisors__access() {
+        assertAccess(token -> supervisorClient.getSupervisors(token, contest.getJid()))
+                .forbidden(CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR);
     }
 }

@@ -5,8 +5,8 @@ import feign.Param;
 import feign.RequestLine;
 import java.util.List;
 import judgels.api.training.chapter.problem.ChapterProblemData;
-import judgels.api.training.chapter.problem.ChapterProblemWorksheet;
 import judgels.api.training.chapter.problem.ChapterProblemsResponse;
+import judgels.api.training.chapter.problem.programming.ChapterProblemWorksheet;
 
 public interface ChapterProblemClient {
     @RequestLine("GET /api/v2/chapters/{chapterJid}/problems")

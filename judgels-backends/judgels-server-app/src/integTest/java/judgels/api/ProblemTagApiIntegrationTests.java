@@ -4,41 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Set;
-import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.catalog.problem.tag.ProblemTagCategory;
 import judgels.api.catalog.problem.tag.ProblemTagOption;
-import judgels.api.catalog.problem.tag.ProblemTagsResponse;
+import judgels.api.user.User;
 import judgels.client.ProblemTagClient;
 import org.junit.jupiter.api.Test;
 
-class ProblemTagApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
-    private final ProblemTagClient problemTagClient = createClient(ProblemTagClient.class);
+class ProblemTagApiIntegrationTests extends BaseCatalogApiIntegrationTests {
+    private final ProblemTagClient tagClient = createClient(ProblemTagClient.class);
 
     @Test
-    void get_and_set_tags() {
-        String problemJid = createProblem(adminToken, "problem").getJid();
+    void set_get_tags() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        assertThat(tagClient.getTopicTags(adminToken, problemJid)).isEmpty();
 
-        assertThat(problemTagClient.getTopicTags(adminToken, problemJid)).isEmpty();
-
-        problemTagClient.setTopicTags(adminToken, problemJid, Set.of("topic-ad hoc", "topic-graph"));
-        problemTagClient.setTopicTags(adminToken, problemJid, Set.of("topic-graph", "topic-graph: shortest path"));
-
-        assertThat(problemTagClient.getTopicTags(adminToken, problemJid))
+        tagClient.setTopicTags(adminToken, problemJid, Set.of("topic-ad hoc", "topic-graph"));
+        tagClient.setTopicTags(adminToken, problemJid, Set.of("topic-graph", "topic-graph: shortest path"));
+        assertThat(tagClient.getTopicTags(adminToken, problemJid))
                 .containsExactlyInAnyOrder("topic-graph", "topic-graph: shortest path");
 
-        // as admin
-
-        ProblemTagsResponse response = problemTagClient.getAllTags(adminToken);
-
-        List<ProblemTagCategory> data = response.getData();
-        assertThat(data).extracting(ProblemTagCategory::getTitle)
+        List<ProblemTagCategory> categories = tagClient.getAllTags(adminToken).getData();
+        assertThat(categories)
+                .extracting(ProblemTagCategory::getTitle)
                 .containsExactly("Visibility", "Statement", "Editorial", "Tag");
-
-        assertThat(data.get(0).getOptions()).containsExactly(
+        assertThat(categories.get(0).getOptions()).containsExactly(
                 new ProblemTagOption.Builder().label("private").value("visibility-private").count(1).build(),
                 new ProblemTagOption.Builder().label("public").value("visibility-public").count(0).build());
-
-        assertThat(data.get(3).getOptions()).containsExactly(
+        assertThat(categories.get(3).getOptions()).containsExactly(
                 new ProblemTagOption.Builder().label("graph").value("topic-graph").count(1).build(),
                 new ProblemTagOption.Builder()
                         .label("graph: shortest path")
@@ -46,22 +38,30 @@ class ProblemTagApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .count(1)
                         .build());
 
-        assertThat(problemTagClient.getAllTopicTags(adminToken))
+        assertThat(tagClient.getAllTopicTags(adminToken))
                 .contains("topic-ad hoc", "topic-graph", "topic-graph: shortest path");
 
-        // as user
+        User writer = createUser("writer");
+        grantProblemWriter(writer);
+        String writerToken = getToken(writer);
 
-        assertForbidden(() -> problemTagClient.getTopicTags(userToken, problemJid));
-        assertForbidden(() -> problemTagClient.setTopicTags(userToken, problemJid, Set.of()));
-
-        assertForbidden(() -> problemTagClient.getAllTags(userToken));
-
-        grantProblemWriter(user);
-        response = problemTagClient.getAllTags(userToken);
-
-        assertThat(response.getData()).extracting(ProblemTagCategory::getTitle)
+        categories = tagClient.getAllTags(writerToken).getData();
+        assertThat(categories)
+                .extracting(ProblemTagCategory::getTitle)
                 .containsExactly("Visibility", "Statement", "Editorial");
-        assertThat(response.getData().get(0).getOptions()).allMatch(option -> option.getCount() == 0);
-        assertThat(problemTagClient.getAllTopicTags(userToken)).contains("topic-ad hoc");
+        assertThat(categories.get(0).getOptions()).allMatch(option -> option.getCount() == 0);
+        assertThat(tagClient.getAllTopicTags(writerToken)).contains("topic-ad hoc");
+    }
+
+    @Test
+    void access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        assertAccess(
+                token -> tagClient.getTopicTags(token, problemJid),
+                token -> tagClient.setTopicTags(token, problemJid, Set.of()),
+                token -> tagClient.getAllTags(token))
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 }

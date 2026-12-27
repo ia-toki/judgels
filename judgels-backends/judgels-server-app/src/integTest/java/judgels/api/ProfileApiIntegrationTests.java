@@ -15,10 +15,10 @@ import judgels.client.UserClient;
 import judgels.client.UserRatingClient;
 import org.junit.jupiter.api.Test;
 
-public class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
+class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final ProfileClient profileClient = createClient(ProfileClient.class);
     private final UserClient userClient = createClient(UserClient.class);
-    private final UserRatingClient userRatingClient = createClient(UserRatingClient.class);
+    private final UserRatingClient ratingClient = createClient(UserRatingClient.class);
 
     @Test
     void get_profiles() {
@@ -29,8 +29,6 @@ public class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         userClient.importUsers(adminToken, "username,name,country\n"
                 + "andi,Andi,ID\n"
                 + "caca,Caca,SG\n");
-
-        // basic profiles without ratings
 
         BasicProfile andiBasicProfile = profileClient.getBasicProfile(andi.getJid());
         assertThat(andiBasicProfile).isEqualTo(new BasicProfile.Builder()
@@ -46,14 +44,12 @@ public class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .username("budi")
                 .build());
 
-        // basic profiles by username
-
         assertThat(profileClient.getBasicProfileByUsername("andi")).isEqualTo(andiBasicProfile);
         assertThat(profileClient.getBasicProfileByUsername("budi")).isEqualTo(budiBasicProfile);
-        assertNotFound(() -> profileClient.getBasicProfileByUsername("nobody"));
+        assertNotFound(() -> profileClient.getBasicProfileByUsername("bogus"));
 
         Instant firstTime = Instant.ofEpochSecond(10);
-        userRatingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
+        ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
                 .time(firstTime)
                 .eventJid("contest-1-jid")
                 .putRatingsMap(andi.getJid(), UserRating.of(2000, 1000))
@@ -61,14 +57,12 @@ public class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .build());
 
         Instant secondTime = Instant.ofEpochSecond(100);
-        userRatingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
+        ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
                 .time(secondTime)
                 .eventJid("contest-2-jid")
                 .putRatingsMap(andi.getJid(), UserRating.of(2100, 1500))
                 .putRatingsMap(budi.getJid(), UserRating.of(2700, 1800))
                 .build());
-
-        // basic profiles with latest ratings
 
         andiBasicProfile = profileClient.getBasicProfile(andi.getJid());
         assertThat(andiBasicProfile).isEqualTo(new BasicProfile.Builder()
@@ -85,8 +79,6 @@ public class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .username("budi")
                 .rating(UserRating.of(2700, 1800))
                 .build());
-
-        // top rated profiles
 
         List<Profile> topProfiles = profileClient.getTopRatedProfiles().getPage();
         assertThat(topProfiles).containsExactly(

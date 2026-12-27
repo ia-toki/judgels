@@ -3,18 +3,24 @@ package judgels.api;
 import static judgels.api.contest.clarification.ContestClarificationStatus.ANSWERED;
 import static judgels.api.contest.clarification.ContestClarificationStatus.ASKED;
 import static judgels.api.contest.module.ContestModuleType.CLARIFICATION;
+import static judgels.api.contest.module.ContestModuleType.CLARIFICATION_TIME_LIMIT;
+import static judgels.api.contest.module.ContestModuleType.PAUSE;
 import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.LinkedHashMap;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestErrors;
+import judgels.api.contest.ContestUpdateData;
 import judgels.api.contest.clarification.ContestClarification;
 import judgels.api.contest.clarification.ContestClarificationAnswerData;
 import judgels.api.contest.clarification.ContestClarificationData;
 import judgels.api.contest.clarification.ContestClarificationStatus;
+import judgels.api.contest.module.ClarificationTimeLimitModuleConfig;
+import judgels.api.contest.module.ContestModulesConfig;
 import judgels.api.contest.supervisor.SupervisorManagementPermission;
 import judgels.client.ContestClarificationClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,13 +42,13 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                 .problems("A", PROBLEM_1_SLUG, "B", PROBLEM_2_SLUG)
                 .build();
 
-        updateProblemStatement(managerToken, problem1, "Problem 1", "text");
-        updateProblemStatement(managerToken, problem2, "Problem 2", "text");
+        updateProblemStatement(MANAGER, problem1, "Problem 1", "text");
+        updateProblemStatement(MANAGER, problem2, "Problem 2", "text");
     }
 
     @Test
-    void create_answer_clarification() {
-        ContestClarification clarification = clarificationClient.createClarification(
+    void ask_answer_clarification() {
+        ContestClarification asked = clarificationClient.createClarification(
                 contestantAToken,
                 contest.getJid(),
                 new ContestClarificationData.Builder()
@@ -51,151 +57,193 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                         .question("Is snack provided?")
                         .build());
 
-        assertThat(clarification.getUserJid()).isEqualTo(contestantA.getJid());
-        assertThat(clarification.getTopicJid()).isEqualTo(contest.getJid());
-        assertThat(clarification.getTitle()).isEqualTo("Snack");
-        assertThat(clarification.getQuestion()).isEqualTo("Is snack provided?");
-        assertThat(clarification.getStatus()).isEqualTo(ASKED);
-        assertThat(clarification.getAnswer()).isEmpty();
-        assertThat(clarification.getAnswererJid()).isEmpty();
-        assertThat(clarification.getAnsweredTime()).isEmpty();
+        assertThat(asked.getUserJid()).isEqualTo(contestantA.getJid());
+        assertThat(asked.getTopicJid()).isEqualTo(contest.getJid());
+        assertThat(asked.getTitle()).isEqualTo("Snack");
+        assertThat(asked.getQuestion()).isEqualTo("Is snack provided?");
+        assertThat(asked.getStatus()).isEqualTo(ASKED);
+        assertThat(asked.getAnswer()).isEmpty();
+        assertThat(asked.getAnswererJid()).isEmpty();
+        assertThat(asked.getAnsweredTime()).isEmpty();
 
-        ContestClarification answeredClarification = clarificationClient.answerClarification(
-                supervisorAToken,
-                contest.getJid(),
-                clarification.getJid(),
-                new ContestClarificationAnswerData.Builder()
-                        .answer("Yes!")
-                        .build());
+        ContestClarification answered = answer(asked, "Yes!");
+        assertThat(answered.getStatus()).isEqualTo(ANSWERED);
+        assertThat(answered.getAnswer()).contains("Yes!");
+        assertThat(answered.getAnswererJid()).contains(supervisorA.getJid());
+        assertThat(answered.getAnsweredTime()).isPresent();
 
-        assertThat(answeredClarification.getStatus()).isEqualTo(ANSWERED);
-        assertThat(answeredClarification.getAnswer()).contains("Yes!");
-        assertThat(answeredClarification.getAnswererJid()).contains(supervisorA.getJid());
-        assertThat(answeredClarification.getAnsweredTime()).isPresent();
+        assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
+        assertThat(getClarifications(CONTESTANT_B)).isEmpty();
 
-        assertBadRequest(() -> clarificationClient.answerClarification(
-                supervisorAToken,
-                contest.getJid(),
-                answeredClarification.getJid(),
-                new ContestClarificationAnswerData.Builder()
-                        .answer("Yes!")
-                        .build()))
+        assertBadRequest(() -> answer(answered, "No!"))
                 .hasMessageContaining(ContestErrors.CLARIFICATION_ALREADY_ANSWERED);
+        assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
     }
 
     @Test
-    void get_clarifications() {
-        ContestClarification clarification1 = createClarification(contestantAToken, problem1.getJid());
-        ContestClarification clarification2 = createAnsweredClarification(contestantBToken, contest.getJid());
+    void get_clarifications__as_supervisor() {
+        ContestClarification asked = ask(CONTESTANT_A, problem1.getJid());
+        ContestClarification answered = answer(ask(CONTESTANT_B, contest.getJid()), "Yes!");
 
-        Map<String, List<ContestClarification>> clarificationsMap = new LinkedHashMap<>();
-        clarificationsMap.put(adminToken, List.of(clarification2, clarification1));
-        clarificationsMap.put(managerToken, List.of(clarification2, clarification1));
-        clarificationsMap.put(supervisorAToken, List.of(clarification2, clarification1));
-        clarificationsMap.put(supervisorBToken, List.of(clarification2, clarification1));
-        clarificationsMap.put(contestantAToken, List.of(clarification1));
-        clarificationsMap.put(contestantBToken, List.of(clarification2));
+        for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
+            var response = clarificationClient.getClarifications(tokenOf(username), contest.getJid(), null);
 
-        Map<String, Boolean> canCreateMap = new LinkedHashMap<>();
-        canCreateMap.put(adminToken, false);
-        canCreateMap.put(managerToken, false);
-        canCreateMap.put(supervisorAToken, false);
-        canCreateMap.put(supervisorBToken, false);
-        canCreateMap.put(contestantAToken, true);
-        canCreateMap.put(contestantBToken, true);
-
-        Map<String, Boolean> canSuperviseMap = new LinkedHashMap<>();
-        canSuperviseMap.put(adminToken, true);
-        canSuperviseMap.put(managerToken, true);
-        canSuperviseMap.put(supervisorAToken, true);
-        canSuperviseMap.put(supervisorBToken, true);
-        canSuperviseMap.put(contestantAToken, false);
-        canSuperviseMap.put(contestantBToken, false);
-
-        Map<String, Boolean> canManageMap = new LinkedHashMap<>();
-        canManageMap.put(adminToken, true);
-        canManageMap.put(managerToken, true);
-        canManageMap.put(supervisorAToken, true);
-        canManageMap.put(supervisorBToken, false);
-        canManageMap.put(contestantAToken, false);
-        canManageMap.put(contestantBToken, false);
-
-        Map<String, List<String>> profilesKeysMap = new LinkedHashMap<>();
-        profilesKeysMap.put(adminToken, List.of(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid()));
-        profilesKeysMap.put(managerToken, List.of(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid()));
-        profilesKeysMap.put(supervisorAToken, List.of(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid()));
-        profilesKeysMap.put(supervisorBToken, List.of(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid()));
-        profilesKeysMap.put(contestantAToken, List.of(contestantA.getJid()));
-        profilesKeysMap.put(contestantBToken, List.of(contestantB.getJid(), supervisorA.getJid()));
-
-        Map<String, Map<String, String>> problemAliasesMapMap = new LinkedHashMap<>();
-        problemAliasesMapMap.put(adminToken, Map.of(problem1.getJid(), "A"));
-        problemAliasesMapMap.put(managerToken, Map.of(problem1.getJid(), "A"));
-        problemAliasesMapMap.put(supervisorAToken, Map.of(problem1.getJid(), "A"));
-        problemAliasesMapMap.put(supervisorBToken, Map.of(problem1.getJid(), "A"));
-        problemAliasesMapMap.put(contestantAToken, Map.of(problem1.getJid(), "A", problem2.getJid(), "B"));
-        problemAliasesMapMap.put(contestantBToken, Map.of(problem1.getJid(), "A", problem2.getJid(), "B"));
-
-        Map<String, Map<String, String>> problemNamesMapMap = new LinkedHashMap<>();
-        problemNamesMapMap.put(adminToken, Map.of(problem1.getJid(), "Problem 1"));
-        problemNamesMapMap.put(managerToken, Map.of(problem1.getJid(), "Problem 1"));
-        problemNamesMapMap.put(supervisorAToken, Map.of(problem1.getJid(), "Problem 1"));
-        problemNamesMapMap.put(supervisorBToken, Map.of(problem1.getJid(), "Problem 1"));
-        problemNamesMapMap.put(contestantAToken, Map.of(problem1.getJid(), "Problem 1", problem2.getJid(), "Problem 2"));
-        problemNamesMapMap.put(contestantBToken, Map.of(problem1.getJid(), "Problem 1", problem2.getJid(), "Problem 2"));
-
-        for (String authToken : clarificationsMap.keySet()) {
-            var response = clarificationClient.getClarifications(authToken, contest.getJid(), null);
-
-            assertThat(response.getData().getPage()).hasSameElementsAs(clarificationsMap.get(authToken));
-            assertThat(response.getConfig().getCanCreate()).isEqualTo(canCreateMap.get(authToken));
-            assertThat(response.getConfig().getCanSupervise()).isEqualTo(canSuperviseMap.get(authToken));
-            assertThat(response.getConfig().getCanManage()).isEqualTo(canManageMap.get(authToken));
-            assertThat(response.getProfilesMap()).containsOnlyKeys(profilesKeysMap.get(authToken));
-            assertThat(response.getProblemAliasesMap()).isEqualTo(problemAliasesMapMap.get(authToken));
-            assertThat(response.getProblemNamesMap()).isEqualTo(problemNamesMapMap.get(authToken));
+            assertThat(response.getData().getPage()).as(username).containsExactly(answered, asked);
+            assertThat(response.getProfilesMap()).as(username)
+                    .containsOnlyKeys(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid());
+            assertThat(response.getProblemAliasesMap()).as(username).isEqualTo(Map.of(problem1.getJid(), "A"));
+            assertThat(response.getProblemNamesMap()).as(username).isEqualTo(Map.of(problem1.getJid(), "Problem 1"));
+            assertThat(response.getConfig().getCanCreate()).as(username).isFalse();
+            assertThat(response.getConfig().getCanSupervise()).as(username).isTrue();
+            assertThat(response.getConfig().getCanManage()).as(username).isEqualTo(!username.equals(SUPERVISOR_B));
         }
+    }
+
+    @Test
+    void get_clarifications__as_contestant() {
+        ContestClarification asked = ask(CONTESTANT_A, problem1.getJid());
+        ContestClarification answered = answer(ask(CONTESTANT_B, contest.getJid()), "Yes!");
+
+        var responseA = clarificationClient.getClarifications(contestantAToken, contest.getJid(), null);
+        assertThat(responseA.getData().getPage()).containsExactly(asked);
+        assertThat(responseA.getProfilesMap()).containsOnlyKeys(contestantA.getJid());
+
+        var responseB = clarificationClient.getClarifications(contestantBToken, contest.getJid(), null);
+        assertThat(responseB.getData().getPage()).containsExactly(answered);
+        assertThat(responseB.getProfilesMap()).containsOnlyKeys(contestantB.getJid(), supervisorA.getJid());
+
+        assertThat(responseA.getProblemAliasesMap())
+                .isEqualTo(Map.of(problem1.getJid(), "A", problem2.getJid(), "B"));
+        assertThat(responseA.getProblemNamesMap())
+                .isEqualTo(Map.of(problem1.getJid(), "Problem 1", problem2.getJid(), "Problem 2"));
+        assertThat(responseA.getConfig().getCanCreate()).isTrue();
+        assertThat(responseA.getConfig().getCanSupervise()).isFalse();
+        assertThat(responseA.getConfig().getCanManage()).isFalse();
     }
 
     @Test
     void get_clarifications__with_status_filter() {
-        ContestClarification clarification1 = createClarification(contestantAToken, problem1.getJid());
-        ContestClarification clarification2 = createAnsweredClarification(contestantBToken, contest.getJid());
-        ContestClarification clarification3 = createClarification(contestantAToken, contest.getJid());
-        ContestClarification clarification4 = createAnsweredClarification(contestantBToken, problem1.getJid());
+        ContestClarification asked1 = ask(CONTESTANT_A, problem1.getJid());
+        ContestClarification answered1 = answer(ask(CONTESTANT_B, contest.getJid()), "Yes!");
+        ContestClarification asked2 = ask(CONTESTANT_A, contest.getJid());
+        ContestClarification answered2 = answer(ask(CONTESTANT_B, problem1.getJid()), "No!");
 
-        Map<ContestClarificationStatus, List<ContestClarification>> clarificationsMap = new LinkedHashMap<>();
-        clarificationsMap.put(ASKED, List.of(clarification3, clarification1));
-        clarificationsMap.put(ANSWERED, List.of(clarification4, clarification2));
-
-        for (ContestClarificationStatus status : clarificationsMap.keySet()) {
-            var params = new ContestClarificationClient.GetClarificationsParams();
-            params.status = status.name();
-
-            var response = clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params);
-            assertThat(response.getData().getPage()).hasSameElementsAs(clarificationsMap.get(status));
-        }
+        assertThat(getClarificationsWithStatus(ASKED)).containsExactly(asked2, asked1);
+        assertThat(getClarificationsWithStatus(ANSWERED)).containsExactly(answered2, answered1);
     }
 
-    private ContestClarification createClarification(String authToken, String topicJid) {
-        return clarificationClient.createClarification(
-                authToken,
+    @Test
+    void create_clarification__access() {
+        contest = createUpcomingContest();
+
+        AccessAssert createClarification = assertAccess(
+                token -> clarificationClient.createClarification(
+                        token,
+                        contest.getJid(),
+                        clarificationData(contest.getJid())));
+
+        contestClient.updateContest(adminToken, contest.getJid(), new ContestUpdateData.Builder()
+                .beginTime(Instant.now().minus(Duration.ofHours(3)))
+                .duration(Duration.ofHours(5))
+                .build());
+        createClarification.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, CLARIFICATION);
+        createClarification
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, USER)
+                .permitted(CONTESTANT);
+
+        enableModule(contest, PAUSE);
+        createClarification.forbidden(CONTESTANT);
+        disableModule(contest, PAUSE);
+        createClarification.permitted(CONTESTANT);
+
+        enableModule(contest, CLARIFICATION_TIME_LIMIT, new ContestModulesConfig.Builder()
+                .clarificationTimeLimit(new ClarificationTimeLimitModuleConfig.Builder()
+                        .clarificationDuration(Duration.ofHours(2))
+                        .build())
+                .build());
+        createClarification.forbidden(CONTESTANT);
+        disableModule(contest, CLARIFICATION_TIME_LIMIT);
+        createClarification.permitted(CONTESTANT);
+
+        endContest(contest);
+        createClarification.forbidden(CONTESTANT);
+    }
+
+    @Test
+    void answer_clarification__access() {
+        contest = createUpcomingContest();
+        beginContest(contest);
+        enableModule(contest, CLARIFICATION);
+
+        assertAccess(token -> clarificationClient.answerClarification(
+                token,
                 contest.getJid(),
-                new ContestClarificationData.Builder()
-                        .topicJid(topicJid)
-                        .title(randomString())
-                        .question(randomString())
-                        .build());
+                ask(CONTESTANT, contest.getJid()).getJid(),
+                new ContestClarificationAnswerData.Builder().answer("answer").build()))
+                .forbidden(SUPERVISOR_B, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
 
-    private ContestClarification createAnsweredClarification(String authToken, String topicJid) {
-        ContestClarification clarification = createClarification(authToken, topicJid);
+    @Test
+    void get_clarifications__access() {
+        contest = createUpcomingContest();
+
+        AccessAssert getClarifications = assertAccess(
+                token -> clarificationClient.getClarifications(token, contest.getJid(), null));
+
+        beginContest(contest);
+        getClarifications.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, CLARIFICATION);
+        getClarifications
+                .forbidden(USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
+
+        enableModule(contest, PAUSE);
+        getClarifications
+                .forbidden(CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
+    }
+
+    private List<ContestClarification> getClarifications(String username) {
+        return clarificationClient.getClarifications(tokenOf(username), contest.getJid(), null).getData().getPage();
+    }
+
+    private List<ContestClarification> getClarificationsWithStatus(ContestClarificationStatus status) {
+        var params = new ContestClarificationClient.GetClarificationsParams();
+        params.status = status.name();
+        return clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params).getData().getPage();
+    }
+
+    private ContestClarification ask(String username, String topicJid) {
+        return clarificationClient.createClarification(
+                tokenOf(username),
+                contest.getJid(),
+                clarificationData(topicJid));
+    }
+
+    private static ContestClarificationData clarificationData(String topicJid) {
+        return new ContestClarificationData.Builder()
+                .topicJid(topicJid)
+                .title("Title")
+                .question("Question?")
+                .build();
+    }
+
+    private ContestClarification answer(ContestClarification clarification, String answer) {
         return clarificationClient.answerClarification(
                 supervisorAToken,
                 contest.getJid(),
                 clarification.getJid(),
-                new ContestClarificationAnswerData.Builder()
-                        .answer(randomString())
-                        .build());
+                new ContestClarificationAnswerData.Builder().answer(answer).build());
+    }
+
+    private Contest createUpcomingContest() {
+        return buildContestWithRoles()
+                .supervisorWithManagementPermissions(SUPERVISOR_A, SupervisorManagementPermission.CLARIFICATION)
+                .supervisors(SUPERVISOR_B)
+                .build();
     }
 }

@@ -5,12 +5,10 @@ import static judgels.api.contest.module.ContestModuleType.FILE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import feign.form.FormData;
-import java.util.LinkedHashMap;
+import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import judgels.api.contest.Contest;
 import judgels.api.contest.file.ContestFile;
-import judgels.api.contest.file.ContestFileConfig;
 import judgels.api.contest.supervisor.SupervisorManagementPermission;
 import judgels.client.ContestFileClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,29 +29,62 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void upload_get_files() {
-        uploadFile(managerToken, "editorial.txt", "EDITORIAL");
-        uploadFile(managerToken, "hints.txt", "HINT");
+    void upload_get_download_files() throws IOException {
+        uploadFile("editorial.txt", "EDITORIAL");
+        uploadFile("hints.txt", "HINT");
 
-        Map<String, Boolean> canManageMap = new LinkedHashMap<>();
-        canManageMap.put(adminToken, true);
-        canManageMap.put(managerToken, true);
-        canManageMap.put(supervisorAToken, true);
-        canManageMap.put(supervisorBToken, false);
-
-        for (String token : canManageMap.keySet()) {
-            var response = fileClient.getFiles(token, contest.getJid());
-
-            List<ContestFile> files = response.getData();
-            assertThat(files).extracting("name").containsOnly("editorial.txt", "hints.txt");
-
-            ContestFileConfig config = response.getConfig();
-            assertThat(config.getCanManage()).isEqualTo(canManageMap.get(token));
+        for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
+            var response = fileClient.getFiles(tokenOf(username), contest.getJid());
+            assertThat(response.getData()).as(username)
+                    .extracting(ContestFile::getName)
+                    .containsExactly("editorial.txt", "hints.txt");
+            assertThat(response.getConfig().getCanManage()).as(username).isEqualTo(!username.equals(SUPERVISOR_B));
         }
+
+        assertThat(downloadFile("hints.txt")).isEqualTo("HINT");
+
+        uploadFile("hints.txt", "BETTER HINT");
+        assertThat(downloadFile("hints.txt")).isEqualTo("BETTER HINT");
     }
 
-    private void uploadFile(String token, String filename, String content) {
-        var formData = new FormData(MULTIPART_FORM_DATA, filename, content.getBytes());
-        fileClient.uploadFile(token, contest.getJid(), formData);
+    @Test
+    void upload_file__access() {
+        disableModule(contest, FILE);
+
+        var file = file("filename", "");
+        AccessAssert uploadFile = assertAccess(token -> fileClient.uploadFile(token, contest.getJid(), file));
+
+        uploadFile.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, FILE);
+        uploadFile
+                .forbidden(SUPERVISOR_B, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A);
+    }
+
+    @Test
+    void get_files__access() {
+        disableModule(contest, FILE);
+
+        AccessAssert getFiles = assertAccess(token -> fileClient.getFiles(token, contest.getJid()));
+
+        getFiles.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, FILE);
+        getFiles
+                .forbidden(CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
+    }
+
+    private void uploadFile(String filename, String content) {
+        var file = new FormData(MULTIPART_FORM_DATA, filename, content.getBytes());
+        fileClient.uploadFile(managerToken, contest.getJid(), file);
+    }
+
+    private String downloadFile(String filename) throws IOException {
+        try (var response = fileClient.downloadFile(contest.getJid(), filename)) {
+            assertThat(response.status()).isEqualTo(200);
+            return new String(response.body().asInputStream().readAllBytes());
+        }
     }
 }
