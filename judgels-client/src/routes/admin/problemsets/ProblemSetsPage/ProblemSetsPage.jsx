@@ -61,13 +61,13 @@ export default function ProblemSetsPage() {
     return (
       <ButtonLink small intent={Intent.PRIMARY} to="/admin/problemsets/-/new">
         <Plus />
-        <span>New problemset</span>
+        <span>New problem set</span>
       </ButtonLink>
     );
   };
 
   return (
-    <ContentCard title="Problemsets" action={renderAction()}>
+    <ContentCard title="Problem sets" action={renderAction()}>
       {renderProblemSets()}
       {response && <Pagination pageSize={PAGE_SIZE} totalCount={response.data.totalCount} />}
     </ContentCard>

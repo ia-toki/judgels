@@ -20,7 +20,9 @@ export default function ProblemSetPage() {
 
   return (
     <ContentCard
-      title={<BreadcrumbTitle items={[{ text: 'Problemsets', to: '/admin/problemsets' }, { text: problemSet.slug }]} />}
+      title={
+        <BreadcrumbTitle items={[{ text: 'Problem sets', to: '/admin/problemsets' }, { text: problemSet.slug }]} />
+      }
     >
       <EditableSections>
         <Flex flexDirection="column" gap={8}>

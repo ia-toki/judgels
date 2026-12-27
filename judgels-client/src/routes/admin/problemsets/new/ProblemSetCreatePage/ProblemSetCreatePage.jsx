@@ -31,7 +31,7 @@ export default function ProblemSetCreatePage() {
       {
         onSuccess: (_data, { slug }) => {
           navigate({ to: `/admin/problemsets/${slug}` });
-          toastActions.showSuccessToast('Problemset created.');
+          toastActions.showSuccessToast('Problem set created.');
         },
       }
     );
@@ -39,7 +39,7 @@ export default function ProblemSetCreatePage() {
 
   return (
     <ContentCard
-      title={<BreadcrumbTitle items={[{ text: 'Problemsets', to: '/admin/problemsets' }, { text: 'New' }]} />}
+      title={<BreadcrumbTitle items={[{ text: 'Problem sets', to: '/admin/problemsets' }, { text: 'New' }]} />}
     >
       <ProblemSetCreateForm
         onSubmit={createProblemSet}

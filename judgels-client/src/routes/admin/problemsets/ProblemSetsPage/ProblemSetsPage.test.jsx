@@ -65,7 +65,7 @@ describe('ProblemSetsPage', () => {
 
   test('renders the create button', async () => {
     await renderComponent();
-    expect(await screen.findByRole('link', { name: /new problemset/i })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /new problem set/i })).toHaveAttribute(
       'href',
       '/admin/problemsets/-/new'
     );

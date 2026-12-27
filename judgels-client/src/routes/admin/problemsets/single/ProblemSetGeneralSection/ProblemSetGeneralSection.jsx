@@ -34,7 +34,7 @@ export function ProblemSetGeneralSection({ problemSet, archiveSlug }) {
         contestTime: new Date(data.contestTime).getTime(),
       },
       {
-        onSuccess: () => toastActions.showSuccessToast('Problemset updated.'),
+        onSuccess: () => toastActions.showSuccessToast('Problem set updated.'),
       }
     );
     setIsEditing(false);

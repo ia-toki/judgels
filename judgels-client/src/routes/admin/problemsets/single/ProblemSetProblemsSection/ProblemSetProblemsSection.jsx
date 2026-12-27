@@ -23,7 +23,7 @@ export function ProblemSetProblemsSection({ problemSet }) {
   const updateProblems = async data => {
     const problems = deserializeProblems(data.problems);
     await setProblemsMutation.mutateAsync(problems, {
-      onSuccess: () => toastActions.showSuccessToast('Problemset problems updated.'),
+      onSuccess: () => toastActions.showSuccessToast('Problem set problems updated.'),
     });
     setIsEditing(false);
   };
