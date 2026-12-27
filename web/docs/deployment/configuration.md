@@ -60,7 +60,7 @@ Judgels is then available at `http://<core VM IP>`. It is best to decide this be
 
 #### Redeploying
 
-In `deployment/v5-ubuntu-24.04/ansible`, run the deploy playbook:
+In `deployment/v6-ubuntu-24.04/ansible`, run the deploy playbook:
 
 ```
 ansible-playbook -e @env/vars.yml playbooks/deploy.yml

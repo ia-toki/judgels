@@ -47,7 +47,7 @@ WORKDIR /judgels/grader
 ARG VCS_REF
 
 LABEL org.opencontainers.image.title judgels/grader
-LABEL org.opencontainers.image.source https://github.com/ia-toki/judgels
+LABEL org.opencontainers.image.source https://github.com/kompetitif/judgels
 LABEL org.opencontainers.image.revision $VCS_REF
 
 COPY --from=0 /isolate/isolate /judgels/isolate/bin/

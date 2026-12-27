@@ -62,7 +62,7 @@ const config = {
             label: 'Docs',
           },
           {
-            href: 'https://github.com/ia-toki/judgels',
+            href: 'https://github.com/kompetitif/judgels',
             label: 'GitHub',
             position: 'right',
           },

@@ -13,7 +13,7 @@ export function Footer() {
       <small>
         <Flex justifyContent="end" gap={2}>
           <div>
-            Powered by <a href="https://github.com/ia-toki/judgels">Judgels</a>
+            Powered by <a href="https://github.com/kompetitif/judgels">Judgels</a>
           </div>
           {footer && (
             <>

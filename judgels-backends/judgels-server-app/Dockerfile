@@ -26,7 +26,7 @@ EXPOSE 9101 9111
 ARG VCS_REF
 
 LABEL org.opencontainers.image.title judgels/server
-LABEL org.opencontainers.image.source https://github.com/ia-toki/judgels
+LABEL org.opencontainers.image.source https://github.com/kompetitif/judgels
 LABEL org.opencontainers.image.revision $VCS_REF
 
 COPY build/distributions .

@@ -8,7 +8,7 @@ This page explains how to add more grader VMs to an existing deployment, so that
 
 1. Create the new VMs, with the same [requirements](../deployment/installation.md#prerequisites) as the existing ones.
 1. Add their public IPs under the `[grader]` section in `env/hosts.ini`. We'll assume that they are `1.2.3.4` and `5.6.7.8`.
-1. In `deployment/v5-ubuntu-24.04/ansible`, run the provision playbook, only for the new VMs:
+1. In `deployment/v6-ubuntu-24.04/ansible`, run the provision playbook, only for the new VMs:
    ```
    ansible-playbook -e @env/vars.yml playbooks/provision.yml --limit=1.2.3.4,5.6.7.8
    ```

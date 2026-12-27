@@ -23,14 +23,14 @@ The env directory contains the parameters of our deployment. It consists of two 
 
 To create it on the local workstation:
 
-1. Clone the [Judgels repository](https://github.com/ia-toki/judgels). We'll assume that it is cloned to `~/judgels`.
+1. Clone the [Judgels repository](https://github.com/kompetitif/judgels). We'll assume that it is cloned to `~/judgels`.
 1. Copy the example env directory. We'll assume that it is copied to `~/judgels-env`:
    ```
-   cp -R ~/judgels/deployment/v5-ubuntu-24.04/ansible/env-example ~/judgels-env
+   cp -R ~/judgels/deployment/v6-ubuntu-24.04/ansible/env-example ~/judgels-env
    ```
 1. Link it as `env` in the playbook directory:
    ```
-   cd ~/judgels/deployment/v5-ubuntu-24.04/ansible
+   cd ~/judgels/deployment/v6-ubuntu-24.04/ansible
    ln -s ~/judgels-env env
    ```
 
@@ -65,7 +65,7 @@ In `env/vars.yml`, set the following variables:
 
 |Variable|Value|
 |--|--|
-|`app_version`|The Judgels version to install, without the `v` prefix. Use the latest v5 version from the [releases](https://github.com/ia-toki/judgels/releases).|
+|`app_version`|The Judgels version to install, without the `v` prefix. Use the latest v6 version from the [releases](https://github.com/kompetitif/judgels/releases).|
 |`nginx_domain`|The domain, e.g. `mycontest.org`.|
 |`nginx_certbot_email`|Our email, used for obtaining the SSL certificate from Let's Encrypt.|
 |`db_root_password`|The password of the MySQL `root` user.|
@@ -85,7 +85,7 @@ There are also some optional variables; see [Configuration](./configuration.md).
 
 ### Running the playbooks
 
-In `deployment/v5-ubuntu-24.04/ansible`:
+In `deployment/v6-ubuntu-24.04/ansible`:
 
 1. Run the provision playbook, which installs the required packages in the VMs. We only need to run it once.
    ```

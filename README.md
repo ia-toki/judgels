@@ -1,12 +1,12 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ia-toki/judgels/master/judgels-client/src/assets/images/logo.png" height="65" />
+  <img src="https://raw.githubusercontent.com/kompetitif/judgels/master/judgels-client/src/assets/images/logo.png" height="65" />
 
   <h1>Judgels</h1>
 
   A modern programming contest system.
  
-  <img alt="CI" src="https://github.com/ia-toki/judgels/workflows/ci/badge.svg"/>
-  <a href="https://github.com/ia-toki/judgels/blob/master/LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/ia-toki/judgels.svg"/></a>
+  <img alt="CI" src="https://github.com/kompetitif/judgels/workflows/ci/badge.svg"/>
+  <a href="https://github.com/kompetitif/judgels/blob/master/LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/kompetitif/judgels.svg"/></a>
 </div>
 
 ## Usage
@@ -38,7 +38,7 @@ This is a non-exhaustive list of Judgels's features:
 
 For user guide, visit the Judgels website at [judgels.toki.id](https://judgels.toki.id).
 
-For dev guide, visit the [wiki](https://github.com/ia-toki/judgels/wiki).
+For dev guide, visit the [wiki](https://github.com/kompetitif/judgels/wiki).
 
 ## Credit
 
