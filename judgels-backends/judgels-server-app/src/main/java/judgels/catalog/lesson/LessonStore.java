@@ -17,26 +17,22 @@ import judgels.persistence.api.OrderDir;
 import judgels.persistence.api.Page;
 import judgels.persistence.dao.LessonDao;
 import judgels.persistence.dao.LessonDao.LessonQueryBuilder;
-import judgels.persistence.dao.LessonPartnerDao;
 import judgels.persistence.model.LessonModel;
 
 public final class LessonStore extends BaseLessonStore {
     private final Git lessonGit;
     private final LessonDao lessonDao;
-    private final LessonPartnerDao partnerDao;
 
     @Inject
     public LessonStore(
             ObjectMapper mapper,
             @LessonFs FileSystem lessonFs,
             @LessonGit Git lessonGit,
-            LessonDao lessonDao,
-            LessonPartnerDao partnerDao) {
+            LessonDao lessonDao) {
 
         super(mapper, lessonFs);
         this.lessonGit = lessonGit;
         this.lessonDao = lessonDao;
-        this.partnerDao = partnerDao;
     }
 
     public Lesson createLesson(String slug, String additionalNote) {
@@ -64,10 +60,6 @@ public final class LessonStore extends BaseLessonStore {
 
     public Optional<Lesson> getLessonBySlug(String slug) {
         return lessonDao.selectBySlug(slug).map(LessonStore::fromModel);
-    }
-
-    public boolean isUserPartnerForLesson(String lessonJid, String userJid) {
-        return partnerDao.selectByLessonJidAndUserJid(lessonJid, userJid).isPresent();
     }
 
     public Page<Lesson> getLessons(Optional<String> userJid, String termFilter, int pageNumber, int pageSize) {

@@ -1,8 +1,6 @@
 package judgels.persistence.dao;
 
 import jakarta.inject.Inject;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
 import java.util.Collection;
 import java.util.Optional;
 import judgels.persistence.CriteriaPredicate;
@@ -11,8 +9,6 @@ import judgels.persistence.JudgelsDao;
 import judgels.persistence.QueryBuilder;
 import judgels.persistence.model.LessonModel;
 import judgels.persistence.model.LessonModel_;
-import judgels.persistence.model.LessonPartnerModel;
-import judgels.persistence.model.LessonPartnerModel_;
 import org.hibernate.Session;
 
 public final class LessonDao extends JudgelsDao<LessonModel> {
@@ -36,9 +32,7 @@ public final class LessonDao extends JudgelsDao<LessonModel> {
         }
 
         public LessonQueryBuilder whereUserCanView(String userJid) {
-            where(CriteriaPredicate.or(
-                    userIsAuthor(userJid),
-                    userIsPartner(userJid)));
+            where(columnEq(LessonModel_.createdBy, userJid));
             return this;
         }
 
@@ -52,23 +46,6 @@ public final class LessonDao extends JudgelsDao<LessonModel> {
         public LessonQueryBuilder whereSlugIn(Collection<String> slugs) {
             where(columnIn(LessonModel_.slug, slugs));
             return this;
-        }
-
-        private CriteriaPredicate<LessonModel> userIsAuthor(String userJid) {
-            return (cb, cq, root) -> cb.equal(root.get(LessonModel_.createdBy), userJid);
-        }
-
-        private CriteriaPredicate<LessonModel> userIsPartner(String userJid) {
-            return (cb, cq, root) -> {
-                Subquery<LessonPartnerModel> subquery = cq.subquery(LessonPartnerModel.class);
-                Root<LessonPartnerModel> subroot = subquery.from(LessonPartnerModel.class);
-
-                return cb.exists(subquery
-                        .select(subroot)
-                        .where(
-                                cb.equal(subroot.get(LessonPartnerModel_.lessonJid), root.get(LessonModel_.jid)),
-                                cb.equal(subroot.get(LessonPartnerModel_.userJid), userJid)));
-            };
         }
     }
 }

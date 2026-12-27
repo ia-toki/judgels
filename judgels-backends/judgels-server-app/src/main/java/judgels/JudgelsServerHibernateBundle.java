@@ -28,7 +28,6 @@ import judgels.persistence.model.CourseChapterModel;
 import judgels.persistence.model.CourseModel;
 import judgels.persistence.model.CurriculumModel;
 import judgels.persistence.model.LessonModel;
-import judgels.persistence.model.LessonPartnerModel;
 import judgels.persistence.model.ProblemContestModel;
 import judgels.persistence.model.ProblemModel;
 import judgels.persistence.model.ProblemPartnerModel;
@@ -68,7 +67,6 @@ public class JudgelsServerHibernateBundle extends HibernateBundle<JudgelsServerA
                 BundleGradingModel.class,
                 BundleSubmissionModel.class,
                 LessonModel.class,
-                LessonPartnerModel.class,
                 ProblemModel.class,
                 ProblemPartnerModel.class,
                 ProblemSetterModel.class,
