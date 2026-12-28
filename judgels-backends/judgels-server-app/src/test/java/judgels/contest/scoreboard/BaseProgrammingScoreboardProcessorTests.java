@@ -1,6 +1,7 @@
 package judgels.contest.scoreboard;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import judgels.api.submission.programming.Grading;
@@ -8,10 +9,13 @@ import judgels.api.submission.programming.Submission;
 import judgels.grading.api.GradingResultDetails;
 import judgels.grading.api.SubtaskResult;
 import judgels.grading.api.Verdict;
-import org.assertj.core.util.Lists;
 
-public abstract class BaseProgrammingScoreboardProcessorTests {
-    protected Submission createMilliSubmission(
+public abstract class BaseProgrammingScoreboardProcessorTests extends BaseScoreboardProcessorTests {
+    protected BaseProgrammingScoreboardProcessorTests(ScoreboardProcessor scoreboardProcessor) {
+        super(scoreboardProcessor);
+    }
+
+    protected static Submission createMilliSubmission(
             long id,
             int time,
             String userJid,
@@ -20,7 +24,7 @@ public abstract class BaseProgrammingScoreboardProcessorTests {
             Verdict verdict,
             int... subtaskPoints) {
 
-        List<SubtaskResult> subtaskResults = Lists.newArrayList();
+        List<SubtaskResult> subtaskResults = new ArrayList<>();
         for (int i = 0; i < subtaskPoints.length; i++) {
             subtaskResults.add(new SubtaskResult.Builder()
                     .id(i + 1)
@@ -33,7 +37,7 @@ public abstract class BaseProgrammingScoreboardProcessorTests {
                 .build());
 
         return new Submission.Builder()
-                .containerJid("JIDC")
+                .containerJid(CONTEST_JID)
                 .id(id)
                 .jid("JIDS" + id)
                 .gradingEngine("ENG")
@@ -51,7 +55,7 @@ public abstract class BaseProgrammingScoreboardProcessorTests {
                 .build();
     }
 
-    protected Submission createSubmission(
+    protected static Submission createSubmission(
             long id,
             int time,
             String userJid,
