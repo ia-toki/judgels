@@ -15,9 +15,8 @@ import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
 class OutputOnlyGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
-    private static final OutputOnlyGradingEngine ENGINE = new OutputOnlyGradingEngine();
     private static final OutputOnlyGradingConfig CONFIG = new OutputOnlyGradingConfig.Builder()
-            .from(ENGINE.createDefaultConfig())
+            .from(new OutputOnlyGradingEngine().createDefaultConfig())
             .testData(List.of(
                     TestGroup.of(0, List.of(
                             TestCase.of("sample_1.in", "sample_1.out", Set.of(0)),
@@ -32,7 +31,7 @@ class OutputOnlyGradingEngineIntegrationTests extends BaseBlackboxGradingEngineI
             .build();
 
     OutputOnlyGradingEngineIntegrationTests() {
-        super("outputonly", ENGINE);
+        super("outputonly", new OutputOnlyGradingEngine());
     }
 
     @Test

@@ -23,9 +23,8 @@ import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
 class BatchWithSubtasksGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
-    private static final BatchWithSubtasksGradingEngine ENGINE = new BatchWithSubtasksGradingEngine();
     private static final BatchWithSubtasksGradingConfig CONFIG = new BatchWithSubtasksGradingConfig.Builder()
-            .from(ENGINE.createDefaultConfig())
+            .from(new BatchWithSubtasksGradingEngine().createDefaultConfig())
             .testData(List.of(
                     TestGroup.of(0, List.of(
                             TestCase.of("sample_1.in", "sample_1.out", Set.of(0, 1, 2)),
@@ -42,7 +41,7 @@ class BatchWithSubtasksGradingEngineIntegrationTests extends BaseBlackboxGrading
             .build();
 
     BatchWithSubtasksGradingEngineIntegrationTests() {
-        super("batch", ENGINE);
+        super("batch", new BatchWithSubtasksGradingEngine());
     }
 
     @Test

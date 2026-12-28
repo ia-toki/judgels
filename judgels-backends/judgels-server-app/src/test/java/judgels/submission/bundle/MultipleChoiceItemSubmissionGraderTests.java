@@ -2,152 +2,73 @@ package judgels.submission.bundle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
+import java.util.stream.Stream;
 import judgels.api.catalog.problem.bundle.Item;
+import judgels.api.catalog.problem.bundle.ItemConfig;
 import judgels.api.catalog.problem.bundle.ItemType;
 import judgels.api.catalog.problem.bundle.MultipleChoiceItemConfig;
 import judgels.api.catalog.problem.bundle.StatementItemConfig;
 import judgels.api.submission.bundle.Grading;
 import judgels.api.submission.bundle.ItemVerdict;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MultipleChoiceItemSubmissionGraderTests {
-    private Item testItem1;
-    private Item testItem2;
-    private Item testItem3;
-
-    @BeforeEach
-    void before() {
-        testItem1 = new Item.Builder()
-                .jid("item1jid")
-                .meta("1")
-                .type(ItemType.MULTIPLE_CHOICE)
-                .config(new MultipleChoiceItemConfig.Builder()
-                        .statement("ini soal 1")
-                        .score(4)
-                        .penalty(-1)
-                        .addChoices(
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("a")
-                                        .content("jawaban a")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("b")
-                                        .content("jawaban b (benar)")
-                                        .isCorrect(true)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("c")
-                                        .content("jawaban c")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("d")
-                                        .content("jawaban d")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("e")
-                                        .content("jawaban e")
-                                        .isCorrect(false)
-                                        .build()
-                        )
-                        .build())
-                .build();
-
-        testItem2 = new Item.Builder()
-                .jid("item2jid")
-                .meta("2")
-                .type(ItemType.MULTIPLE_CHOICE)
-                .config(new StatementItemConfig.Builder().statement("test statement").build())
-                .build();
-
-        testItem3 = new Item.Builder()
-                .jid("item3jid")
-                .meta("3")
-                .type(ItemType.MULTIPLE_CHOICE)
-                .config(new MultipleChoiceItemConfig.Builder()
-                        .statement("item without correct answer, will be graded manually")
-                        .score(4)
-                        .penalty(-1)
-                        .addChoices(
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("a")
-                                        .content("jawaban a")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("b")
-                                        .content("jawaban b")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("c")
-                                        .content("jawaban c")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("d")
-                                        .content("jawaban d")
-                                        .isCorrect(false)
-                                        .build(),
-                                new MultipleChoiceItemConfig.Choice.Builder()
-                                        .alias("e")
-                                        .content("jawaban e")
-                                        .isCorrect(false)
-                                        .build()
-                        )
-                        .build())
-                .build();
-    }
+    private static final Item ITEM = createItem("b");
+    private static final Item NO_CORRECT_CHOICE_ITEM = createItem("");
+    private static final Item INVALID_CONFIG_ITEM = createItem(
+            new StatementItemConfig.Builder().statement("test statement").build());
 
     @Test
     void accepted() {
-        MultipleChoiceItemSubmissionGrader grader = new MultipleChoiceItemSubmissionGrader();
-
-        Grading grading = grader.grade(testItem1, "b");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.ACCEPTED);
-        assertThat(grading.getScore()).contains(4.0);
+        assertGrading(ITEM, "b", ItemVerdict.ACCEPTED, Optional.of(4.0));
     }
 
     @Test
     void wrong_answer() {
-        MultipleChoiceItemSubmissionGrader grader = new MultipleChoiceItemSubmissionGrader();
-        Grading grading;
-
-        grading = grader.grade(testItem1, "a");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.WRONG_ANSWER);
-        assertThat(grading.getScore()).contains(-1.0);
-
-        grading = grader.grade(testItem1, "c");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.WRONG_ANSWER);
-        assertThat(grading.getScore()).contains(-1.0);
-
-        grading = grader.grade(testItem1, "an answer which is not included in item choices");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.WRONG_ANSWER);
-        assertThat(grading.getScore()).contains(-1.0);
-
-        grading = grader.grade(testItem1, "");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.WRONG_ANSWER);
-        assertThat(grading.getScore()).contains(-1.0);
+        assertGrading(ITEM, "a", ItemVerdict.WRONG_ANSWER, Optional.of(-1.0));
+        assertGrading(ITEM, "c", ItemVerdict.WRONG_ANSWER, Optional.of(-1.0));
+        assertGrading(ITEM, "not one of the choices", ItemVerdict.WRONG_ANSWER, Optional.of(-1.0));
+        assertGrading(ITEM, "", ItemVerdict.WRONG_ANSWER, Optional.of(-1.0));
     }
 
     @Test
     void internal_error() {
-        MultipleChoiceItemSubmissionGrader grader = new MultipleChoiceItemSubmissionGrader();
-
-        Grading grading = grader.grade(testItem2, "b");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.INTERNAL_ERROR);
-        assertThat(grading.getScore()).isEmpty();
+        assertGrading(INVALID_CONFIG_ITEM, "b", ItemVerdict.INTERNAL_ERROR, Optional.empty());
     }
 
     @Test
     void pending_manual_grading() {
-        MultipleChoiceItemSubmissionGrader grader = new MultipleChoiceItemSubmissionGrader();
+        assertGrading(NO_CORRECT_CHOICE_ITEM, "b", ItemVerdict.PENDING_MANUAL_GRADING, Optional.empty());
+    }
 
-        Grading grading = grader.grade(testItem3, "b");
-        assertThat(grading.getVerdict()).isEqualTo(ItemVerdict.PENDING_MANUAL_GRADING);
-        assertThat(grading.getScore()).isEmpty();
+    private static Item createItem(String correctAlias) {
+        return createItem(new MultipleChoiceItemConfig.Builder()
+                .statement("test statement")
+                .score(4)
+                .penalty(-1)
+                .choices(Stream.of("a", "b", "c", "d", "e")
+                        .map(alias -> new MultipleChoiceItemConfig.Choice.Builder()
+                                .alias(alias)
+                                .content("choice " + alias)
+                                .isCorrect(alias.equals(correctAlias))
+                                .build())
+                        .toList())
+                .build());
+    }
+
+    private static Item createItem(ItemConfig config) {
+        return new Item.Builder()
+                .jid("itemJid")
+                .meta("1")
+                .type(ItemType.MULTIPLE_CHOICE)
+                .config(config)
+                .build();
+    }
+
+    private static void assertGrading(Item item, String answer, ItemVerdict verdict, Optional<Double> score) {
+        Grading grading = new MultipleChoiceItemSubmissionGrader().grade(item, answer);
+        assertThat(grading.getVerdict()).isEqualTo(verdict);
+        assertThat(grading.getScore()).isEqualTo(score);
     }
 }

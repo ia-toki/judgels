@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -13,34 +14,29 @@ import judgels.persistence.api.OrderDir;
 import judgels.persistence.api.Page;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {ExampleModel.class})
 class DaoIntegrationTests {
-    @Test
-    void crud_flow(SessionFactory sessionFactory) {
-        TestClock clock = new TestClock();
-        TestActorProvider actorProvider = new TestActorProvider("actor1", "ip1");
-        ExampleDao dao = new ExampleDao(sessionFactory, clock, actorProvider);
+    private TestClock clock;
+    private TestActorProvider actorProvider;
+    private ExampleDao dao;
 
+    @BeforeEach
+    void before(SessionFactory sessionFactory) {
+        clock = new TestClock();
+        actorProvider = new TestActorProvider("actor1", "ip1");
+        dao = new ExampleDao(sessionFactory, clock, actorProvider);
+    }
+
+    @Test
+    void crud_flow() {
         assertThat(dao.selectById(1)).isEmpty();
 
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "value1";
-        dao.insert(model1);
-
-        Optional<ExampleModel> maybeModel = dao.selectById(1);
-        assertThat(maybeModel).isPresent();
-        model1 = maybeModel.get();
-
-        assertThat(model1.id).isEqualTo(1);
-        assertThat(model1.createdBy).isEqualTo("actor1");
-        assertThat(model1.createdAt).isEqualTo(NOW);
-        assertThat(model1.createdIp).isEqualTo("ip1");
-        assertThat(model1.updatedBy).isEqualTo("actor1");
-        assertThat(model1.updatedAt).isEqualTo(NOW);
-        assertThat(model1.updatedIp).isEqualTo("ip1");
-        assertThat(model1.column1).isEqualTo("value1");
+        insertModel("value1");
+        ExampleModel model1 = dao.selectById(1).orElseThrow();
+        assertFirstModel(model1, "value1", "actor1", NOW, "ip1");
 
         clock.tick(Duration.ofSeconds(1));
         actorProvider.setJid("actor2");
@@ -48,32 +44,12 @@ class DaoIntegrationTests {
 
         model1.column1 = "value2";
         model1 = dao.update(model1);
+        assertFirstModel(model1, "value2", "actor2", NOW.plusSeconds(1), "ip2");
 
-        assertThat(model1.id).isEqualTo(1);
-        assertThat(model1.createdBy).isEqualTo("actor1");
-        assertThat(model1.createdAt).isEqualTo(NOW);
-        assertThat(model1.createdIp).isEqualTo("ip1");
-        assertThat(model1.updatedBy).isEqualTo("actor2");
-        assertThat(model1.updatedAt).isEqualTo(NOW.plusSeconds(1));
-        assertThat(model1.updatedIp).isEqualTo("ip2");
-        assertThat(model1.column1).isEqualTo("value2");
+        model1 = dao.selectById(1).orElseThrow();
+        assertFirstModel(model1, "value2", "actor2", NOW.plusSeconds(1), "ip2");
 
-        maybeModel = dao.selectById(1);
-        assertThat(maybeModel).isPresent();
-        model1 = maybeModel.get();
-
-        assertThat(model1.id).isEqualTo(1);
-        assertThat(model1.createdBy).isEqualTo("actor1");
-        assertThat(model1.createdAt).isEqualTo(NOW);
-        assertThat(model1.createdIp).isEqualTo("ip1");
-        assertThat(model1.updatedBy).isEqualTo("actor2");
-        assertThat(model1.updatedAt).isEqualTo(NOW.plusSeconds(1));
-        assertThat(model1.updatedIp).isEqualTo("ip2");
-        assertThat(model1.column1).isEqualTo("value2");
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "value3";
-        dao.insert(model2);
+        ExampleModel model2 = insertModel("value3");
 
         assertThat(dao.selectById(1)).isPresent();
         assertThat(dao.selectById(2)).isPresent();
@@ -84,9 +60,7 @@ class DaoIntegrationTests {
     }
 
     @Test
-    void select_unique(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
-
+    void select_unique() {
         ExampleModel model1 = new ExampleModel();
         model1.column1 = "value1";
         model1.uniqueColumn = "unique1";
@@ -117,66 +91,23 @@ class DaoIntegrationTests {
     }
 
     @Test
-    void select_paged(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
+    void select_paged() {
+        assertPage(dao.select(), 1, 10, 0);
 
-        Page<ExampleModel> data = dao.select().paged(1, 10);
-        assertThat(data.getTotalCount()).isZero();
-        assertThat(data.getPageNumber()).isEqualTo(1);
-        assertThat(data.getPageSize()).isEqualTo(10);
-        assertThat(data.getPage()).isEmpty();
+        ExampleModel model1 = insertModel("value1");
+        ExampleModel model2 = insertModel("value2");
 
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "value1";
-        dao.insert(model1);
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "value2";
-        dao.insert(model2);
-
-        data = dao.select().paged(1, 1);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPageNumber()).isEqualTo(1);
-        assertThat(data.getPageSize()).isEqualTo(1);
-        assertThat(data.getPage()).containsExactly(model2);
-
-        data = dao.select().paged(2, 1);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPageNumber()).isEqualTo(2);
-        assertThat(data.getPageSize()).isEqualTo(1);
-        assertThat(data.getPage()).containsExactly(model1);
-
-        data = dao.select().paged(1, 2);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPageNumber()).isEqualTo(1);
-        assertThat(data.getPageSize()).isEqualTo(2);
-        assertThat(data.getPage()).containsExactly(model2, model1);
-
-        data = dao.select().paged(1, 10);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPageNumber()).isEqualTo(1);
-        assertThat(data.getPageSize()).isEqualTo(10);
-        assertThat(data.getPage()).containsExactly(model2, model1);
+        assertPage(dao.select(), 1, 1, 2, model2);
+        assertPage(dao.select(), 2, 1, 2, model1);
+        assertPage(dao.select(), 1, 2, 2, model2, model1);
+        assertPage(dao.select(), 1, 10, 2, model2, model1);
     }
 
     @Test
-    void select_paged_by_columns(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
-
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "a1";
-        model1.column2 = "b1";
-        dao.insert(model1);
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "a1";
-        model2.column2 = "b2";
-        dao.insert(model2);
-
-        ExampleModel model3 = new ExampleModel();
-        model3.column1 = "a2";
-        model3.column2 = "b1";
-        dao.insert(model3);
+    void select_paged_by_columns() {
+        ExampleModel model1 = insertModel("a1", "b1");
+        ExampleModel model2 = insertModel("a1", "b2");
+        ExampleModel model3 = insertModel("a2", "b1");
 
         ExampleModel model4 = new ExampleModel();
         model4.column1 = "a2";
@@ -184,92 +115,22 @@ class DaoIntegrationTests {
         model4.uniqueColumn = "unique";
         dao.insert(model4);
 
-        Page<ExampleModel> data = dao
-                .select()
-                .whereColumn1Is("a1")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPage()).containsExactly(model2, model1);
-
-        data = dao
-                .select()
-                .whereColumn2Is("b1")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isEqualTo(3);
-        assertThat(data.getPage()).containsExactly(model4, model3, model1);
-
-        data = dao
-                .select()
-                .whereColumn2Is("b2")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isEqualTo(1);
-        assertThat(data.getPage()).containsExactly(model2);
-
-        data = dao
-                .select()
-                .whereColumn2Is("b3")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isZero();
-        assertThat(data.getPage()).isEmpty();
-
-        data = dao
-                .select()
-                .whereColumn1Is("a1")
-                .whereColumn2Is("b1")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isEqualTo(1);
-        assertThat(data.getPage()).containsExactly(model1);
-
-        data = dao
-                .select()
-                .whereColumn1Is("a2")
-                .whereColumn2Is("b1")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isEqualTo(2);
-        assertThat(data.getPage()).containsExactly(model4, model3);
-
-        data = dao
-                .select()
-                .whereColumn1Is("a2")
-                .whereColumn2Is("b2")
-                .paged(1, 20);
-        assertThat(data.getTotalCount()).isZero();
-        assertThat(data.getPage()).isEmpty();
+        assertPage(dao.select().whereColumn1Is("a1"), 1, 20, 2, model2, model1);
+        assertPage(dao.select().whereColumn2Is("b1"), 1, 20, 3, model4, model3, model1);
+        assertPage(dao.select().whereColumn2Is("b2"), 1, 20, 1, model2);
+        assertPage(dao.select().whereColumn2Is("b3"), 1, 20, 0);
+        assertPage(dao.select().whereColumn1Is("a1").whereColumn2Is("b1"), 1, 20, 1, model1);
+        assertPage(dao.select().whereColumn1Is("a2").whereColumn2Is("b1"), 1, 20, 2, model4, model3);
+        assertPage(dao.select().whereColumn1Is("a2").whereColumn2Is("b2"), 1, 20, 0);
     }
 
     @Test
-    void select_paged_by_column_in(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
-
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "a";
-        model1.column2 = "b";
-        model1.uniqueColumn1 = "x";
-        dao.insert(model1);
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "b";
-        model2.column2 = "a";
-        model2.uniqueColumn1 = "x";
-        dao.insert(model2);
-
-        ExampleModel model3 = new ExampleModel();
-        model3.column1 = "c";
-        model3.column2 = "c";
-        model3.uniqueColumn1 = "x";
-        dao.insert(model3);
-
-        ExampleModel model4 = new ExampleModel();
-        model4.column1 = "a";
-        model4.column2 = "c";
-        model4.uniqueColumn1 = "x";
-        dao.insert(model4);
-
-        ExampleModel model5 = new ExampleModel();
-        model5.column1 = "a";
-        model5.column2 = "e";
-        model5.uniqueColumn1 = "y";
-        dao.insert(model5);
+    void select_paged_by_column_in() {
+        ExampleModel model1 = insertModel("a", "b", "x");
+        ExampleModel model2 = insertModel("b", "a", "x");
+        ExampleModel model3 = insertModel("c", "c", "x");
+        ExampleModel model4 = insertModel("a", "c", "x");
+        ExampleModel model5 = insertModel("a", "e", "y");
 
         Page<ExampleModel> models = dao.select()
                 .whereUniqueColumn1Is("x")
@@ -285,26 +146,10 @@ class DaoIntegrationTests {
     }
 
     @Test
-    void select_with_custom_predicates(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
-
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "a";
-        model1.column2 = "b";
-        model1.uniqueColumn1 = "x";
-        dao.insert(model1);
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "b";
-        model2.column2 = "a";
-        model2.uniqueColumn1 = "x";
-        dao.insert(model2);
-
-        ExampleModel model3 = new ExampleModel();
-        model3.column1 = "a";
-        model3.column2 = "b";
-        model3.uniqueColumn1 = "y";
-        dao.insert(model3);
+    void select_with_custom_predicates() {
+        ExampleModel model1 = insertModel("a", "b", "x");
+        ExampleModel model2 = insertModel("b", "a", "x");
+        ExampleModel model3 = insertModel("a", "b", "y");
 
         Optional<ExampleModel> model = dao
                 .select()
@@ -322,20 +167,10 @@ class DaoIntegrationTests {
     }
 
     @Test
-    void select_with_order(SessionFactory sessionFactory) {
-        ExampleDao dao = new ExampleDao(sessionFactory, new TestClock(), new TestActorProvider());
-
-        ExampleModel model1 = new ExampleModel();
-        model1.column1 = "b";
-        dao.insert(model1);
-
-        ExampleModel model2 = new ExampleModel();
-        model2.column1 = "a";
-        dao.insert(model2);
-
-        ExampleModel model3 = new ExampleModel();
-        model3.column1 = "c";
-        dao.insert(model3);
+    void select_with_order() {
+        ExampleModel model1 = insertModel("b");
+        ExampleModel model2 = insertModel("a");
+        ExampleModel model3 = insertModel("c");
 
         List<ExampleModel> models = dao.select().all();
         assertThat(models).containsExactly(model3, model2, model1);
@@ -351,6 +186,45 @@ class DaoIntegrationTests {
                 .orderBy(ExampleModel_.COLUMN1, OrderDir.DESC)
                 .all();
         assertThat(models).containsExactly(model3, model1, model2);
+    }
+
+    private ExampleModel insertModel(String column1) {
+        return insertModel(column1, null);
+    }
+
+    private ExampleModel insertModel(String column1, String column2) {
+        return insertModel(column1, column2, null);
+    }
+
+    private ExampleModel insertModel(String column1, String column2, String uniqueColumn1) {
+        ExampleModel model = new ExampleModel();
+        model.column1 = column1;
+        model.column2 = column2;
+        model.uniqueColumn1 = uniqueColumn1;
+        return dao.insert(model);
+    }
+
+    private static void assertFirstModel(
+            ExampleModel model, String column1, String updatedBy, Instant updatedAt, String updatedIp) {
+
+        assertThat(model.id).isEqualTo(1);
+        assertThat(model.createdBy).isEqualTo("actor1");
+        assertThat(model.createdAt).isEqualTo(NOW);
+        assertThat(model.createdIp).isEqualTo("ip1");
+        assertThat(model.updatedBy).isEqualTo(updatedBy);
+        assertThat(model.updatedAt).isEqualTo(updatedAt);
+        assertThat(model.updatedIp).isEqualTo(updatedIp);
+        assertThat(model.column1).isEqualTo(column1);
+    }
+
+    private static void assertPage(
+            QueryBuilder<ExampleModel> query, int pageNumber, int pageSize, int totalCount, ExampleModel... models) {
+
+        Page<ExampleModel> page = query.paged(pageNumber, pageSize);
+        assertThat(page.getPageNumber()).isEqualTo(pageNumber);
+        assertThat(page.getPageSize()).isEqualTo(pageSize);
+        assertThat(page.getTotalCount()).isEqualTo(totalCount);
+        assertThat(page.getPage()).containsExactly(models);
     }
 
     private static class ExampleDao extends Dao<ExampleModel> {

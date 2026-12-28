@@ -75,10 +75,9 @@ class ContestScoreboardBuilderTests {
                 .build();
     }
 
-
     @Test
     void paginate_scoreboard() {
-        List<IoiScoreboardEntry> entries = new ArrayList<>(100);
+        List<IoiScoreboardEntry> entries = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             IoiScoreboardEntry entry = mock(IoiScoreboardEntry.class);
             when(entry.getRank()).thenReturn(i);
@@ -91,36 +90,20 @@ class ContestScoreboardBuilderTests {
                 .build();
 
         Scoreboard page1 = scoreboardBuilder.paginateScoreboard(scoreboard, contest, 1, 3);
-        assertThat(page1.getContent().getEntries().size()).isEqualTo(3);
+        assertThat(page1.getContent().getEntries()).hasSize(3);
         assertThat(page1.getContent().getEntries().get(0).getRank()).isEqualTo(0);
         assertThat(page1.getContent().getEntries().get(1).getRank()).isEqualTo(1);
         assertThat(page1.getContent().getEntries().get(2).getRank()).isEqualTo(2);
 
         Scoreboard page2 = scoreboardBuilder.paginateScoreboard(scoreboard, contest, 2, 3);
-        assertThat(page2.getContent().getEntries().size()).isEqualTo(2);
+        assertThat(page2.getContent().getEntries()).hasSize(2);
         assertThat(page2.getContent().getEntries().get(0).getRank()).isEqualTo(3);
         assertThat(page2.getContent().getEntries().get(1).getRank()).isEqualTo(4);
     }
 
     @Test
     void build_scoreboard_when_incognito() throws IOException {
-        IoiScoreboardEntry entry1 = mock(IoiScoreboardEntry.class);
-        when(entry1.getRank()).thenReturn(1);
-        when(entry1.getContestantJid()).thenReturn("random-jid");
-        when(entry1.getContestantUsername()).thenReturn("random-username");
-        when(entry1.getContestantRating()).thenReturn(0);
-        IoiScoreboardEntry entry2 = mock(IoiScoreboardEntry.class);
-        when(entry2.getRank()).thenReturn(2);
-        when(entry2.getContestantJid()).thenReturn(USER_JID);
-        when(entry2.getContestantUsername()).thenReturn("username");
-        when(entry2.getContestantRating()).thenReturn(0);
-        List<IoiScoreboardEntry> entries = List.of(entry1, entry2);
-
-        IoiScoreboard scoreboard = new IoiScoreboard.Builder()
-                .state(new ScoreboardState.Builder().build())
-                .content(new IoiScoreboardContent.Builder().entries(entries).build())
-                .build();
-        when(mapper.readValue(anyString(), eq(IoiScoreboard.class))).thenReturn(scoreboard);
+        mockScoreboardWithTwoContestants();
 
         when(moduleStore.getScoreboardModuleConfig(CONTEST_JID)).thenReturn(
                 new ScoreboardModuleConfig.Builder()
@@ -128,37 +111,20 @@ class ContestScoreboardBuilderTests {
                         .build());
 
         Scoreboard incognitoScoreboard = scoreboardBuilder.buildScoreboard(raw, contest, USER_JID, false, true);
-        assertThat(incognitoScoreboard.getContent().getEntries().size()).isEqualTo(1);
+        assertThat(incognitoScoreboard.getContent().getEntries()).hasSize(1);
         assertThat(incognitoScoreboard.getContent().getEntries().get(0).getRank()).isEqualTo(-1);
         assertThat(incognitoScoreboard.getContent().getEntries().get(0).getContestantJid()).isEqualTo(USER_JID);
 
         incognitoScoreboard = scoreboardBuilder.buildScoreboard(raw, contest, USER_JID, true, true);
-        assertThat(incognitoScoreboard.getContent().getEntries().size()).isEqualTo(2);
+        assertThat(incognitoScoreboard.getContent().getEntries()).hasSize(2);
     }
 
     @Test
     void build_scoreboard_when_not_incognito() throws IOException {
-        IoiScoreboardEntry entry1 = mock(IoiScoreboardEntry.class);
-        when(entry1.getRank()).thenReturn(1);
-        when(entry1.getContestantJid()).thenReturn("random-jid");
-        when(entry1.getContestantUsername()).thenReturn("random-username");
-        when(entry1.getContestantRating()).thenReturn(0);
-        IoiScoreboardEntry entry2 = mock(IoiScoreboardEntry.class);
-        when(entry2.getRank()).thenReturn(2);
-        when(entry2.getContestantJid()).thenReturn(USER_JID);
-        when(entry2.getContestantUsername()).thenReturn("username");
-        when(entry2.getContestantRating()).thenReturn(0);
-        List<IoiScoreboardEntry> entries = List.of(entry1, entry2);
+        mockScoreboardWithTwoContestants();
 
-        IoiScoreboard scoreboard = new IoiScoreboard.Builder()
-                .state(new ScoreboardState.Builder().build())
-                .content(new IoiScoreboardContent.Builder().entries(entries).build())
-                .build();
-        when(mapper.readValue(anyString(), eq(IoiScoreboard.class))).thenReturn(scoreboard);
-
-        Scoreboard incognitoScoreboard = scoreboardBuilder.buildScoreboard(raw, contest, USER_JID, false, true);
-        assertThat(incognitoScoreboard.getContent().getEntries().size()).isEqualTo(2);
-
+        Scoreboard scoreboard = scoreboardBuilder.buildScoreboard(raw, contest, USER_JID, false, true);
+        assertThat(scoreboard.getContent().getEntries()).hasSize(2);
     }
 
     @Test
@@ -223,5 +189,26 @@ class ContestScoreboardBuilderTests {
                                 .lastAffectingPenalty(0)
                                 .build()).build())
                 .build());
+    }
+
+    private void mockScoreboardWithTwoContestants() throws IOException {
+        IoiScoreboard scoreboard = new IoiScoreboard.Builder()
+                .state(new ScoreboardState.Builder().build())
+                .content(new IoiScoreboardContent.Builder()
+                        .addEntries(
+                                mockEntry(1, "random-jid", "random-username"),
+                                mockEntry(2, USER_JID, "username"))
+                        .build())
+                .build();
+        when(mapper.readValue(anyString(), eq(IoiScoreboard.class))).thenReturn(scoreboard);
+    }
+
+    private static IoiScoreboardEntry mockEntry(int rank, String contestantJid, String contestantUsername) {
+        IoiScoreboardEntry entry = mock(IoiScoreboardEntry.class);
+        when(entry.getRank()).thenReturn(rank);
+        when(entry.getContestantJid()).thenReturn(contestantJid);
+        when(entry.getContestantUsername()).thenReturn(contestantUsername);
+        when(entry.getContestantRating()).thenReturn(0);
+        return entry;
     }
 }

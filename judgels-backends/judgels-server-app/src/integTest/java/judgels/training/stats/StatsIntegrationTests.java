@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import judgels.api.catalog.problem.ProblemType;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemVerdict;
 import judgels.api.submission.programming.Grading;
@@ -96,8 +97,8 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
     private ProblemSetProblemStore problemSetProblemStore;
     private StatsStore statsStore;
 
-    private judgels.training.stats.SubmissionStatsProcessor programmingStatsProcessor;
-    private judgels.training.stats.ItemSubmissionStatsProcessor bundleStatsProcessor;
+    private SubmissionStatsProcessor programmingStatsProcessor;
+    private ItemSubmissionStatsProcessor bundleStatsProcessor;
 
     @BeforeEach
     void before(SessionFactory sessionFactory) {
@@ -119,30 +120,21 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
     void chapter_flow() {
         Course course = courseStore.createCourse(new CourseCreateData.Builder().slug("course").name("Course").build());
 
-        Chapter chapter1 = chapterStore.createChapter(new ChapterCreateData.Builder()
-                .slug("chapter1")
-                .name("chapter1")
-                .build());
-        Chapter chapter2 = chapterStore.createChapter(new ChapterCreateData.Builder()
-                .slug("chapter2")
-                .name("chapter2")
-                .build());
-        Chapter chapter3 = chapterStore.createChapter(new ChapterCreateData.Builder()
-                .slug("chapter3")
-                .name("chapter3")
-                .build());
+        Chapter chapter1 = createChapter("chapter1");
+        Chapter chapter2 = createChapter("chapter2");
+        Chapter chapter3 = createChapter("chapter3");
 
         courseChapterStore.setChapters(course.getJid(), List.of(
-                new CourseChapter.Builder().alias("01").chapterJid(chapter1.getJid()).build(),
-                new CourseChapter.Builder().alias("02").chapterJid(chapter2.getJid()).build(),
-                new CourseChapter.Builder().alias("03").chapterJid(chapter3.getJid()).build()));
+                courseChapter("01", chapter1),
+                courseChapter("02", chapter2),
+                courseChapter("03", chapter3)));
 
         chapterProblemStore.setProblems(chapter1.getJid(), List.of(
-                new ChapterProblem.Builder().alias("A").type(PROGRAMMING).problemJid(PROBLEM_JID_1).build()));
+                chapterProblem("A", PROGRAMMING, PROBLEM_JID_1)));
         chapterProblemStore.setProblems(chapter2.getJid(), List.of(
-                new ChapterProblem.Builder().alias("A").type(PROGRAMMING).problemJid(PROBLEM_JID_2).build(),
-                new ChapterProblem.Builder().alias("B").type(PROGRAMMING).problemJid(PROBLEM_JID_3).build(),
-                new ChapterProblem.Builder().alias("C").type(BUNDLE).problemJid(PROBLEM_JID_4).build()));
+                chapterProblem("A", PROGRAMMING, PROBLEM_JID_2),
+                chapterProblem("B", PROGRAMMING, PROBLEM_JID_3),
+                chapterProblem("C", BUNDLE, PROBLEM_JID_4)));
 
         submit(USER_JID_1, "randomJid", "randomJid", ACCEPTED, 100, 100, 32000);
 
@@ -197,23 +189,15 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
                 .name("Archive")
                 .category("Category")
                 .build());
-        ProblemSet problemSet1 = problemSetStore.createProblemSet(new ProblemSetCreateData.Builder()
-                .slug("ps1")
-                .name("Problem Set 1")
-                .archiveSlug(archive.getSlug())
-                .build());
-        ProblemSet problemSet2 = problemSetStore.createProblemSet(new ProblemSetCreateData.Builder()
-                .slug("ps2")
-                .name("Problem Set 2")
-                .archiveSlug(archive.getSlug())
-                .build());
+        ProblemSet problemSet1 = createProblemSet(archive, "ps1", "Problem Set 1");
+        ProblemSet problemSet2 = createProblemSet(archive, "ps2", "Problem Set 2");
 
         problemSetProblemStore.setProblems(problemSet1.getJid(), List.of(
-                new ProblemSetProblem.Builder().alias("A").type(PROGRAMMING).problemJid(PROBLEM_JID_1).build(),
-                new ProblemSetProblem.Builder().alias("B").type(PROGRAMMING).problemJid(PROBLEM_JID_2).build()));
+                problemSetProblem("A", PROBLEM_JID_1),
+                problemSetProblem("B", PROBLEM_JID_2)));
 
         problemSetProblemStore.setProblems(problemSet2.getJid(), List.of(
-                new ProblemSetProblem.Builder().alias("P-1").type(PROGRAMMING).problemJid(PROBLEM_JID_1).build()));
+                problemSetProblem("P-1", PROBLEM_JID_1)));
 
         submit(USER_JID_1, "randomJid", "randomJid", ACCEPTED, 100, 100, 32000);
 
@@ -229,8 +213,7 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(WRONG_ANSWER, 70, PENDING, 0);
         assertProblemStats(70, 0, 1);
         assertProblemTopStats(
-                List.of(
-                    new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(70).build()),
+                List.of(topStatsEntry(USER_JID_1, 70)),
                 List.of(),
                 List.of());
         assertProblemSetProgresses(problemSet1.getJid(), 70, 0, 2);
@@ -242,8 +225,7 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(WRONG_ANSWER, 50, PENDING, 0);
         assertProblemStats(50, 0, 1);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(50).build()),
+                List.of(topStatsEntry(USER_JID_1, 50)),
                 List.of(),
                 List.of());
         assertProblemSetProgresses(problemSet1.getJid(), 50, 0, 2);
@@ -254,13 +236,9 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(WRONG_ANSWER, 50, ACCEPTED, 100);
         assertProblemStats(150, 1, 2);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(100).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(50).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(200).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(40000).build()));
+                List.of(topStatsEntry(USER_JID_2, 100), topStatsEntry(USER_JID_1, 50)),
+                List.of(topStatsEntry(USER_JID_2, 200)),
+                List.of(topStatsEntry(USER_JID_2, 40000)));
         assertProblemSetProgresses(problemSet1.getJid(), 50, 100, 2);
         assertProblemSetProgresses(problemSet2.getJid(), 50, 100, 1);
 
@@ -269,15 +247,9 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(ACCEPTED, 100, ACCEPTED, 100);
         assertProblemStats(200, 2, 2);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(100).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(100).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(50).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(200).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(40000).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(50000).build()));
+                List.of(topStatsEntry(USER_JID_2, 100), topStatsEntry(USER_JID_1, 100)),
+                List.of(topStatsEntry(USER_JID_1, 50), topStatsEntry(USER_JID_2, 200)),
+                List.of(topStatsEntry(USER_JID_2, 40000), topStatsEntry(USER_JID_1, 50000)));
         assertProblemSetProgresses(problemSet1.getJid(), 100, 100, 2);
         assertProblemSetProgresses(problemSet2.getJid(), 100, 100, 1);
 
@@ -286,15 +258,9 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(ACCEPTED, 100, ACCEPTED, 100);
         assertProblemStats(200, 2, 2);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(100).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(100).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(200).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(300).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(30000).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(40000).build()));
+                List.of(topStatsEntry(USER_JID_2, 100), topStatsEntry(USER_JID_1, 100)),
+                List.of(topStatsEntry(USER_JID_2, 200), topStatsEntry(USER_JID_1, 300)),
+                List.of(topStatsEntry(USER_JID_1, 30000), topStatsEntry(USER_JID_2, 40000)));
         assertProblemSetProgresses(problemSet1.getJid(), 100, 100, 2);
         assertProblemSetProgresses(problemSet2.getJid(), 100, 100, 1);
 
@@ -303,15 +269,9 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(ACCEPTED, 100, ACCEPTED, 100);
         assertProblemStats(200, 2, 2);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(100).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(100).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(200).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(300).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(30000).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(40000).build()));
+                List.of(topStatsEntry(USER_JID_2, 100), topStatsEntry(USER_JID_1, 100)),
+                List.of(topStatsEntry(USER_JID_2, 200), topStatsEntry(USER_JID_1, 300)),
+                List.of(topStatsEntry(USER_JID_1, 30000), topStatsEntry(USER_JID_2, 40000)));
         assertProblemSetProgresses(problemSet1.getJid(), 100, 100, 2);
         assertProblemSetProgresses(problemSet2.getJid(), 100, 100, 1);
 
@@ -320,15 +280,9 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertProblemProgresses(ACCEPTED, 100, ACCEPTED, 100);
         assertProblemStats(200, 2, 2);
         assertProblemTopStats(
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(100).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(100).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(200).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(200).build()),
-                List.of(
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_1).stats(30000).build(),
-                        new ProblemTopStatsEntry.Builder().userJid(USER_JID_2).stats(40000).build()));
+                List.of(topStatsEntry(USER_JID_2, 100), topStatsEntry(USER_JID_1, 100)),
+                List.of(topStatsEntry(USER_JID_2, 200), topStatsEntry(USER_JID_1, 200)),
+                List.of(topStatsEntry(USER_JID_1, 30000), topStatsEntry(USER_JID_2, 40000)));
         assertProblemSetProgresses(problemSet1.getJid(), 100, 100, 2);
         assertProblemSetProgresses(problemSet2.getJid(), 100, 100, 1);
 
@@ -349,6 +303,34 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         submit(USER_JID_2, problemSet1.getJid(), PROBLEM_JID_2, RUNTIME_ERROR, 40, 100, 32000);
 
         assertUserTopStats(USER_JID_1, 140, USER_JID_2, 140);
+    }
+
+    private Chapter createChapter(String slug) {
+        return chapterStore.createChapter(new ChapterCreateData.Builder().slug(slug).name(slug).build());
+    }
+
+    private ProblemSet createProblemSet(Archive archive, String slug, String name) {
+        return problemSetStore.createProblemSet(new ProblemSetCreateData.Builder()
+                .slug(slug)
+                .name(name)
+                .archiveSlug(archive.getSlug())
+                .build());
+    }
+
+    private static CourseChapter courseChapter(String alias, Chapter chapter) {
+        return new CourseChapter.Builder().alias(alias).chapterJid(chapter.getJid()).build();
+    }
+
+    private static ChapterProblem chapterProblem(String alias, ProblemType type, String problemJid) {
+        return new ChapterProblem.Builder().alias(alias).type(type).problemJid(problemJid).build();
+    }
+
+    private static ProblemSetProblem problemSetProblem(String alias, String problemJid) {
+        return new ProblemSetProblem.Builder().alias(alias).type(PROGRAMMING).problemJid(problemJid).build();
+    }
+
+    private static ProblemTopStatsEntry topStatsEntry(String userJid, int stats) {
+        return new ProblemTopStatsEntry.Builder().userJid(userJid).stats(stats).build();
     }
 
     private void submit(
