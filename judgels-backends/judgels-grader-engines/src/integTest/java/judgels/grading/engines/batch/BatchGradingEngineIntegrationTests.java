@@ -19,9 +19,8 @@ import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
 class BatchGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
-    private static final BatchGradingEngine ENGINE = new BatchGradingEngine();
     private static final BatchGradingConfig CONFIG = new BatchGradingConfig.Builder()
-            .from(ENGINE.createDefaultConfig())
+            .from(new BatchGradingEngine().createDefaultConfig())
             .testData(List.of(
                     TestGroup.of(0, List.of(
                             TestCase.of("sample_1.in", "sample_1.out", Set.of(0)),
@@ -36,7 +35,7 @@ class BatchGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegr
             .build();
 
     BatchGradingEngineIntegrationTests() {
-        super("batch", ENGINE);
+        super("batch", new BatchGradingEngine());
     }
 
     @Test
@@ -176,7 +175,7 @@ class BatchGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegr
         addSourceFile("source", "aplusb-WA-at-1_1.cpp");
 
         BatchGradingConfig config = new BatchGradingConfig.Builder()
-                .from(ENGINE.createDefaultConfig())
+                .from(new BatchGradingEngine().createDefaultConfig())
                 .testData(List.of(
                         TestGroup.of(0, List.of()),
                         TestGroup.of(-1, List.of(

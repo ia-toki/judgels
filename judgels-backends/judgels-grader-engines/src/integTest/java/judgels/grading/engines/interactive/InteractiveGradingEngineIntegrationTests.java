@@ -23,9 +23,8 @@ import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
 class InteractiveGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
-    private static final InteractiveGradingEngine ENGINE = new InteractiveGradingEngine();
     private static final InteractiveGradingConfig CONFIG = new InteractiveGradingConfig.Builder()
-            .from(ENGINE.createDefaultConfig())
+            .from(new InteractiveGradingEngine().createDefaultConfig())
             .testData(List.of(
                     TestGroup.of(0, List.of(
                             TestCase.of("sample_1.in", "sample_1.out", Set.of(0)),
@@ -40,7 +39,7 @@ class InteractiveGradingEngineIntegrationTests extends BaseBlackboxGradingEngine
             .build();
 
     InteractiveGradingEngineIntegrationTests() {
-        super("interactive", ENGINE);
+        super("interactive", new InteractiveGradingEngine());
     }
 
     @Test
