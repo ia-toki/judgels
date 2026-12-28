@@ -6,9 +6,9 @@ import static judgels.grading.api.Verdict.RUNTIME_ERROR;
 import static judgels.grading.api.Verdict.SKIPPED;
 import static judgels.grading.api.Verdict.WRONG_ANSWER;
 
-import com.google.common.collect.ImmutableSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import judgels.grading.api.GradingException;
 import judgels.grading.api.TestCase;
 import judgels.grading.api.TestGroup;
@@ -22,16 +22,16 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BaseBlackboxG
             .from(ENGINE.createDefaultConfig())
             .testData(List.of(
                     TestGroup.of(0, List.of(
-                            TestCase.of("sample_1.in", "sample_1.out", ImmutableSet.of(0, 1, 2)),
-                            TestCase.of("sample_2.in", "sample_2.out", ImmutableSet.of(0, 1, 2)),
-                            TestCase.of("sample_3.in", "sample_3.out", ImmutableSet.of(0, 2)))),
+                            TestCase.of("sample_1.in", "sample_1.out", Set.of(0, 1, 2)),
+                            TestCase.of("sample_2.in", "sample_2.out", Set.of(0, 1, 2)),
+                            TestCase.of("sample_3.in", "sample_3.out", Set.of(0, 2)))),
                     TestGroup.of(1, List.of(
-                            TestCase.of("1_1.in", "1_1.out", ImmutableSet.of(1, 2)),
-                            TestCase.of("1_2.in", "1_2.out", ImmutableSet.of(1, 2)))),
+                            TestCase.of("1_1.in", "1_1.out", Set.of(1, 2)),
+                            TestCase.of("1_2.in", "1_2.out", Set.of(1, 2)))),
                     TestGroup.of(2, List.of(
-                            TestCase.of("2_1.in", "2_1.out", ImmutableSet.of(2)),
-                            TestCase.of("2_2.in", "2_2.out", ImmutableSet.of(2)),
-                            TestCase.of("2_3.in", "2_3.out", ImmutableSet.of(2))))))
+                            TestCase.of("2_1.in", "2_1.out", Set.of(2)),
+                            TestCase.of("2_2.in", "2_2.out", Set.of(2)),
+                            TestCase.of("2_3.in", "2_3.out", Set.of(2))))))
             .subtaskPoints(List.of(30, 70))
             .build();
 
