@@ -20,7 +20,8 @@ import judgels.client.AccountClient;
 import judgels.client.SessionClient;
 import judgels.client.SettingClient;
 import judgels.client.UserClient;
-import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.subethamail.wiser.Wiser;
@@ -31,21 +32,26 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     private final SettingClient settingClient = createClient(SettingClient.class);
     private final UserClient userClient = createClient(UserClient.class);
 
-    private Wiser wiser;
+    private static Wiser wiser;
 
-    @BeforeEach
-    void before() {
+    @BeforeAll
+    static void startMailServer() {
         wiser = new Wiser();
         wiser.setPort(9250);
         wiser.start();
+    }
+
+    @AfterAll
+    static void stopMailServer() {
+        wiser.stop();
+    }
+
+    @BeforeEach
+    void before() {
+        wiser.getMessages().clear();
 
         setRegistrationEnabled(true);
         setPasswordResetEnabled(true);
-    }
-
-    @AfterEach
-    void after() {
-        wiser.stop();
     }
 
     @Test
