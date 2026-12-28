@@ -2,7 +2,6 @@ package judgels.grading.aggregators;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableList;
 import java.util.List;
 import judgels.grading.api.AggregationResult;
 import judgels.grading.api.SubtaskVerdict;
@@ -21,7 +20,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_full_points() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build());
 
@@ -32,7 +31,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_partial_points() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.TIME_LIMIT_EXCEEDED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).points(30.0).build(),
@@ -45,7 +44,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_partial_percentage() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.TIME_LIMIT_EXCEEDED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).percentage(50.0).build(),
@@ -58,7 +57,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_partial_points_with_skipped() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.SKIPPED).build(),
@@ -71,7 +70,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_partial_points_with_accepted_and_skipped() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.SKIPPED).build(),
@@ -84,7 +83,7 @@ class SumAggregatorTests {
 
     @Test
     void aggregate_empty() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of();
+        List<TestCaseVerdict> testCaseVerdicts = List.of();
 
         AggregationResult result = aggregator.aggregate(testCaseVerdicts, 100.0);
         assertThat(result.getSubtaskVerdict()).isEqualTo(SubtaskVerdict.of(Verdict.ACCEPTED, 100.0));

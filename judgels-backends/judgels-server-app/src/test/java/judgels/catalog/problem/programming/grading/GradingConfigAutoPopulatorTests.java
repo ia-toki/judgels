@@ -2,8 +2,6 @@ package judgels.catalog.problem.programming.grading;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -21,7 +19,7 @@ import judgels.grading.engines.outputonly.OutputOnlyGradingConfig;
 import judgels.grading.engines.outputonly.OutputOnlyWithSubtasksGradingConfig;
 import org.junit.jupiter.api.Test;
 
-public class GradingConfigAutoPopulatorTests {
+class GradingConfigAutoPopulatorTests {
     @Test
     void batch() {
         BatchGradingConfig config = new BatchGradingConfig.Builder()
@@ -29,7 +27,7 @@ public class GradingConfigAutoPopulatorTests {
                 .memoryLimit(65536)
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1.in"),
@@ -41,12 +39,12 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("Batch", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new BatchGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(-1, ImmutableList.of(
-                                TestCase.of("hello_1.in", "hello_1.out", ImmutableSet.of(-1)),
-                                TestCase.of("hello_2.in", "hello_2.out", ImmutableSet.of(-1))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("hello_1.in", "hello_1.out", Set.of(-1)),
+                                TestCase.of("hello_2.in", "hello_2.out", Set.of(-1))))))
                 .build());
     }
 
@@ -55,10 +53,10 @@ public class GradingConfigAutoPopulatorTests {
         BatchWithSubtasksGradingConfig config = new BatchWithSubtasksGradingConfig.Builder()
                 .timeLimit(2000)
                 .memoryLimit(65536)
-                .subtaskPoints(ImmutableList.of(30, 70))
+                .subtaskPoints(List.of(30, 70))
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1_1.in"),
@@ -72,14 +70,14 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("BatchWithSubtasks", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new BatchWithSubtasksGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(1, ImmutableList.of(
-                                TestCase.of("hello_1_1.in", "hello_1_1.out", ImmutableSet.of(1, 2)),
-                                TestCase.of("hello_1_2.in", "hello_1_2.out", ImmutableSet.of(1, 2)))),
-                        TestGroup.of(2, ImmutableList.of(
-                                TestCase.of("hello_2_1.in", "hello_2_1.out", ImmutableSet.of(2))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(1, List.of(
+                                TestCase.of("hello_1_1.in", "hello_1_1.out", Set.of(1, 2)),
+                                TestCase.of("hello_1_2.in", "hello_1_2.out", Set.of(1, 2)))),
+                        TestGroup.of(2, List.of(
+                                TestCase.of("hello_2_1.in", "hello_2_1.out", Set.of(2))))))
                 .build());
     }
 
@@ -120,7 +118,7 @@ public class GradingConfigAutoPopulatorTests {
                 .memoryLimit(65536)
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_1.in"),
                 createFile("hello_2.in"));
@@ -128,12 +126,12 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("Interactive", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new InteractiveGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "", ImmutableSet.of(0)))),
-                        TestGroup.of(-1, ImmutableList.of(
-                                TestCase.of("hello_1.in", "", ImmutableSet.of(-1)),
-                                TestCase.of("hello_2.in", "", ImmutableSet.of(-1))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "", Set.of(0)))),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("hello_1.in", "", Set.of(-1)),
+                                TestCase.of("hello_2.in", "", Set.of(-1))))))
                 .build());
     }
 
@@ -142,10 +140,10 @@ public class GradingConfigAutoPopulatorTests {
         InteractiveWithSubtasksGradingConfig config = new InteractiveWithSubtasksGradingConfig.Builder()
                 .timeLimit(2000)
                 .memoryLimit(65536)
-                .subtaskPoints(ImmutableList.of(30, 70))
+                .subtaskPoints(List.of(30, 70))
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_1_1.in"),
                 createFile("hello_1_2.in"),
@@ -154,14 +152,14 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("InteractiveWithSubtasks", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new InteractiveWithSubtasksGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "", ImmutableSet.of(0)))),
-                        TestGroup.of(1, ImmutableList.of(
-                                TestCase.of("hello_1_1.in", "", ImmutableSet.of(1, 2)),
-                                TestCase.of("hello_1_2.in", "", ImmutableSet.of(1, 2)))),
-                        TestGroup.of(2, ImmutableList.of(
-                                TestCase.of("hello_2_1.in", "", ImmutableSet.of(2))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "", Set.of(0)))),
+                        TestGroup.of(1, List.of(
+                                TestCase.of("hello_1_1.in", "", Set.of(1, 2)),
+                                TestCase.of("hello_1_2.in", "", Set.of(1, 2)))),
+                        TestGroup.of(2, List.of(
+                                TestCase.of("hello_2_1.in", "", Set.of(2))))))
                 .build());
     }
 
@@ -195,7 +193,7 @@ public class GradingConfigAutoPopulatorTests {
     void output_only() {
         OutputOnlyGradingConfig config = new OutputOnlyGradingConfig.Builder().build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1.in"),
@@ -207,22 +205,22 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("OutputOnly", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new OutputOnlyGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(-1, ImmutableList.of(
-                                TestCase.of("hello_1.in", "hello_1.out", ImmutableSet.of(-1)),
-                                TestCase.of("hello_2.in", "hello_2.out", ImmutableSet.of(-1))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("hello_1.in", "hello_1.out", Set.of(-1)),
+                                TestCase.of("hello_2.in", "hello_2.out", Set.of(-1))))))
                 .build());
     }
 
     @Test
     void output_only_with_subtasks() {
         OutputOnlyWithSubtasksGradingConfig config = new OutputOnlyWithSubtasksGradingConfig.Builder()
-                .subtaskPoints(ImmutableList.of(30, 70))
+                .subtaskPoints(List.of(30, 70))
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1_1.in"),
@@ -236,14 +234,14 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("OutputOnlyWithSubtasks", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new OutputOnlyWithSubtasksGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(1, ImmutableList.of(
-                                TestCase.of("hello_1_1.in", "hello_1_1.out", ImmutableSet.of(1, 2)),
-                                TestCase.of("hello_1_2.in", "hello_1_2.out", ImmutableSet.of(1, 2)))),
-                        TestGroup.of(2, ImmutableList.of(
-                                TestCase.of("hello_2_1.in", "hello_2_1.out", ImmutableSet.of(2))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(1, List.of(
+                                TestCase.of("hello_1_1.in", "hello_1_1.out", Set.of(1, 2)),
+                                TestCase.of("hello_1_2.in", "hello_1_2.out", Set.of(1, 2)))),
+                        TestGroup.of(2, List.of(
+                                TestCase.of("hello_2_1.in", "hello_2_1.out", Set.of(2))))))
                 .build());
     }
 
@@ -280,10 +278,10 @@ public class GradingConfigAutoPopulatorTests {
         FunctionalGradingConfig config = new FunctionalGradingConfig.Builder()
                 .timeLimit(2000)
                 .memoryLimit(65536)
-                .sourceFileFieldKeys(ImmutableList.of("encoder", "decoder"))
+                .sourceFileFieldKeys(List.of("encoder", "decoder"))
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1.in"),
@@ -295,12 +293,12 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("Functional", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new FunctionalGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(-1, ImmutableList.of(
-                                TestCase.of("hello_1.in", "hello_1.out", ImmutableSet.of(-1)),
-                                TestCase.of("hello_2.in", "hello_2.out", ImmutableSet.of(-1))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("hello_1.in", "hello_1.out", Set.of(-1)),
+                                TestCase.of("hello_2.in", "hello_2.out", Set.of(-1))))))
                 .build());
     }
 
@@ -309,11 +307,11 @@ public class GradingConfigAutoPopulatorTests {
         FunctionalWithSubtasksGradingConfig config = new FunctionalWithSubtasksGradingConfig.Builder()
                 .timeLimit(2000)
                 .memoryLimit(65536)
-                .sourceFileFieldKeys(ImmutableList.of("encoder", "decoder"))
-                .subtaskPoints(ImmutableList.of(30, 70))
+                .sourceFileFieldKeys(List.of("encoder", "decoder"))
+                .subtaskPoints(List.of(30, 70))
                 .build();
 
-        List<FileInfo> testDataFiles = ImmutableList.of(
+        List<FileInfo> testDataFiles = List.of(
                 createFile("hello_sample_1.in"),
                 createFile("hello_sample_1.out"),
                 createFile("hello_1_1.in"),
@@ -327,14 +325,14 @@ public class GradingConfigAutoPopulatorTests {
         GradingConfig populatedConfig = autoPopulate("FunctionalWithSubtasks", config, testDataFiles);
         assertThat(populatedConfig).isEqualTo(new FunctionalWithSubtasksGradingConfig.Builder()
                 .from(config)
-                .testData(ImmutableList.of(
-                        TestGroup.of(0, ImmutableList.of(
-                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(1, ImmutableList.of(
-                                TestCase.of("hello_1_1.in", "hello_1_1.out", ImmutableSet.of(1, 2)),
-                                TestCase.of("hello_1_2.in", "hello_1_2.out", ImmutableSet.of(1, 2)))),
-                        TestGroup.of(2, ImmutableList.of(
-                                TestCase.of("hello_2_1.in", "hello_2_1.out", ImmutableSet.of(2))))))
+                .testData(List.of(
+                        TestGroup.of(0, List.of(
+                                TestCase.of("hello_sample_1.in", "hello_sample_1.out", Set.of(0)))),
+                        TestGroup.of(1, List.of(
+                                TestCase.of("hello_1_1.in", "hello_1_1.out", Set.of(1, 2)),
+                                TestCase.of("hello_1_2.in", "hello_1_2.out", Set.of(1, 2)))),
+                        TestGroup.of(2, List.of(
+                                TestCase.of("hello_2_1.in", "hello_2_1.out", Set.of(2))))))
                 .build());
     }
 

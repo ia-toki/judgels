@@ -49,9 +49,9 @@ class ContestScoreboardTypeFetcherTests {
     }
 
     @Nested
-    class when_has_frozen_scoreboard_module {
+    class WhenHasFrozenScoreboardModule {
         @Nested
-        class when_not_unfrozen_yet {
+        class WhenNotUnfrozenYet {
             @BeforeEach
             void before() {
                 when(moduleStore.getFrozenScoreboardModuleConfig(CONTEST_JID))
@@ -62,7 +62,7 @@ class ContestScoreboardTypeFetcherTests {
             }
 
             @Nested
-            class when_incognito {
+            class WhenIncognito {
                 @BeforeEach
                 void before() {
                     when(moduleStore.getScoreboardModuleConfig(CONTEST_JID))
@@ -92,7 +92,7 @@ class ContestScoreboardTypeFetcherTests {
             }
 
             @Nested
-            class when_not_incognito {
+            class WhenNotIncognito {
                 @Test
                 void when_before_freeze_time() {
                     when(clock.instant()).thenReturn(Instant.ofEpochSecond(41));
@@ -117,7 +117,7 @@ class ContestScoreboardTypeFetcherTests {
         }
 
         @Nested
-        class when_unfrozen {
+        class WhenUnfrozen {
             @BeforeEach
             void before() {
                 when(moduleStore.getFrozenScoreboardModuleConfig(CONTEST_JID))

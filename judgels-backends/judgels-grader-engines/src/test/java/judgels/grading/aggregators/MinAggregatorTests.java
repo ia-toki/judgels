@@ -2,7 +2,6 @@ package judgels.grading.aggregators;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableList;
 import java.util.List;
 import judgels.grading.api.AggregationResult;
 import judgels.grading.api.SubtaskVerdict;
@@ -21,7 +20,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_full_points() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build());
 
@@ -32,7 +31,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_zero_points() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.RUNTIME_ERROR).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.WRONG_ANSWER).build());
@@ -44,7 +43,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_zero_points_with_skipped() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.RUNTIME_ERROR).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.SKIPPED).build());
@@ -56,7 +55,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_zero_points_with_accepted_and_skipped() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.SKIPPED).build());
@@ -68,7 +67,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_min_ok_points() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).points(20.5).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).points(30.0).build());
@@ -80,7 +79,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_min_ok_percentage() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of(
+        List<TestCaseVerdict> testCaseVerdicts = List.of(
                 new TestCaseVerdict.Builder().verdict(Verdict.ACCEPTED).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).percentage(12.5).build(),
                 new TestCaseVerdict.Builder().verdict(Verdict.OK).percentage(50).build());
@@ -92,7 +91,7 @@ class MinAggregatorTests {
 
     @Test
     void aggregate_empty() {
-        List<TestCaseVerdict> testCaseVerdicts = ImmutableList.of();
+        List<TestCaseVerdict> testCaseVerdicts = List.of();
 
         AggregationResult result = aggregator.aggregate(testCaseVerdicts, 70.0);
         assertThat(result.getSubtaskVerdict()).isEqualTo(SubtaskVerdict.of(Verdict.ACCEPTED, 70.0));

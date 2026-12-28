@@ -11,7 +11,7 @@ import judgels.api.submission.bundle.ItemVerdict;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class MultipleChoiceItemSubmissionGraderTests {
+class MultipleChoiceItemSubmissionGraderTests {
     private Item testItem1;
     private Item testItem2;
     private Item testItem3;

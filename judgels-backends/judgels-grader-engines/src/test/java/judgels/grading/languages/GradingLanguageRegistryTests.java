@@ -12,7 +12,7 @@ class GradingLanguageRegistryTests {
     }
 
     @Test
-    void getNamesMap() {
+    void get_languages() {
         assertThat(GradingLanguageRegistry.getInstance().getLanguages()).containsEntry("Cpp", "C++");
         assertThat(GradingLanguageRegistry.getInstance().getLanguages()).containsEntry("C", "C");
     }

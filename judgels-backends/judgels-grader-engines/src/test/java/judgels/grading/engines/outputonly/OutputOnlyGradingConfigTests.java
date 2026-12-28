@@ -1,22 +1,22 @@
 package judgels.grading.engines.outputonly;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import java.io.IOException;
+import java.util.List;
+import java.util.Set;
 import judgels.grading.api.TestCase;
 import judgels.grading.api.TestGroup;
-import judgels.grading.engines.AbstractGradingConfigTests;
+import judgels.grading.engines.BaseGradingConfigTests;
 import org.junit.jupiter.api.Test;
 
-class OutputOnlyGradingConfigTests extends AbstractGradingConfigTests {
+class OutputOnlyGradingConfigTests extends BaseGradingConfigTests {
     @Test
     void config_deserializes_and_serializes() throws IOException {
         OutputOnlyGradingConfig config = new OutputOnlyGradingConfig.Builder()
                 .addTestData(
-                        TestGroup.of(0, ImmutableList.of(TestCase.of("tc1.in", "tc1.out", ImmutableSet.of(0)))),
-                        TestGroup.of(-1, ImmutableList.of(
-                                TestCase.of("tc2.in", "tc2.out", ImmutableSet.of(-1)),
-                                TestCase.of("tc3.in", "tc3.out", ImmutableSet.of(-1)))))
+                        TestGroup.of(0, List.of(TestCase.of("tc1.in", "tc1.out", Set.of(0)))),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("tc2.in", "tc2.out", Set.of(-1)),
+                                TestCase.of("tc3.in", "tc3.out", Set.of(-1)))))
                 .build();
 
         assertConfig("outputonly", OutputOnlyGradingConfig.class, config);

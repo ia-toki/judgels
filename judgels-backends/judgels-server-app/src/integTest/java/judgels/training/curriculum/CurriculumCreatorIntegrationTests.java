@@ -12,12 +12,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {CurriculumModel.class})
-public class CurriculumCreatorIntegrationTests extends BaseTrainingIntegrationTests {
+class CurriculumCreatorIntegrationTests extends BaseTrainingIntegrationTests {
     private CurriculumStore curriculumStore;
     private CurriculumCreator curriculumCreator;
 
     @BeforeEach
-    void setUpSession(SessionFactory sessionFactory) {
+    void before(SessionFactory sessionFactory) {
         TrainingIntegrationTestComponent component = createComponent(sessionFactory);
         curriculumStore = component.curriculumStore();
         curriculumCreator = new CurriculumCreator(curriculumStore);

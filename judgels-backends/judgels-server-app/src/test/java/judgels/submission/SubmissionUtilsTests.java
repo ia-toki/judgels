@@ -4,7 +4,8 @@ import static judgels.submission.programming.SubmissionUtils.checkGradingLanguag
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.google.common.collect.ImmutableSet;
+import jakarta.ws.rs.ForbiddenException;
+import java.util.Set;
 import judgels.grading.api.LanguageRestriction;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +13,7 @@ class SubmissionUtilsTests {
     @Test
     void check_grading_languages_allowed() {
         LanguageRestriction r0 = LanguageRestriction.noRestriction();
-        LanguageRestriction r1 = LanguageRestriction.of(ImmutableSet.of("Cpp11", "Pascal"));
+        LanguageRestriction r1 = LanguageRestriction.of(Set.of("Cpp11", "Pascal"));
 
         assertThatCode(() -> checkGradingLanguageAllowed("Batch", "Cpp11", r0))
                 .doesNotThrowAnyException();
@@ -28,10 +29,20 @@ class SubmissionUtilsTests {
         assertThatCode(() -> checkGradingLanguageAllowed("OutputOnlyWithSubtasks", "OutputOnly", r1))
                 .doesNotThrowAnyException();
 
-        assertThatThrownBy(() -> checkGradingLanguageAllowed("Batch", "Python3", r1));
-        assertThatThrownBy(() -> checkGradingLanguageAllowed("Batch", "OutputOnly", r0));
-        assertThatThrownBy(() -> checkGradingLanguageAllowed("Batch", "OutputOnly", r1));
-        assertThatThrownBy(() -> checkGradingLanguageAllowed("OutputOnly", "Cpp11", r0));
-        assertThatThrownBy(() -> checkGradingLanguageAllowed("OutputOnly", "Cpp11", r1));
+        assertNotAllowed("Batch", "Python3", r1);
+        assertNotAllowed("Batch", "OutputOnly", r0);
+        assertNotAllowed("Batch", "OutputOnly", r1);
+        assertNotAllowed("OutputOnly", "Cpp11", r0);
+        assertNotAllowed("OutputOnly", "Cpp11", r1);
+    }
+
+    private static void assertNotAllowed(
+            String gradingEngine,
+            String gradingLanguage,
+            LanguageRestriction restriction) {
+
+        assertThatThrownBy(() -> checkGradingLanguageAllowed(gradingEngine, gradingLanguage, restriction))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("Grading language " + gradingLanguage + " is not allowed");
     }
 }

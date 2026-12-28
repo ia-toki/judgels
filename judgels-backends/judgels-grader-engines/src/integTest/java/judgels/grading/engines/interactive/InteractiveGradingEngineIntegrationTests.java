@@ -8,10 +8,9 @@ import static judgels.grading.api.Verdict.WRONG_ANSWER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import judgels.grading.api.EvaluationException;
 import judgels.grading.api.GradingException;
 import judgels.grading.api.GradingResult;
@@ -20,24 +19,24 @@ import judgels.grading.api.PreparationException;
 import judgels.grading.api.SandboxExecutionStatus;
 import judgels.grading.api.TestCase;
 import judgels.grading.api.TestGroup;
-import judgels.grading.engines.BlackboxGradingEngineIntegrationTests;
+import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
-class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineIntegrationTests {
+class InteractiveGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
     private static final InteractiveGradingEngine ENGINE = new InteractiveGradingEngine();
     private static final InteractiveGradingConfig CONFIG = new InteractiveGradingConfig.Builder()
             .from(ENGINE.createDefaultConfig())
-            .testData(ImmutableList.of(
-                    TestGroup.of(0, ImmutableList.of(
-                            TestCase.of("sample_1.in", "sample_1.out", ImmutableSet.of(0)),
-                            TestCase.of("sample_2.in", "sample_2.out", ImmutableSet.of(0)),
-                            TestCase.of("sample_3.in", "sample_3.out", ImmutableSet.of(0)))),
-                    TestGroup.of(-1, ImmutableList.of(
-                            TestCase.of("1_1.in", "1_1.out", ImmutableSet.of(-1)),
-                            TestCase.of("1_2.in", "1_2.out", ImmutableSet.of(-1)),
-                            TestCase.of("2_1.in", "2_1.out", ImmutableSet.of(-1)),
-                            TestCase.of("2_2.in", "2_2.out", ImmutableSet.of(-1)),
-                            TestCase.of("2_3.in", "2_3.out", ImmutableSet.of(-1))))))
+            .testData(List.of(
+                    TestGroup.of(0, List.of(
+                            TestCase.of("sample_1.in", "sample_1.out", Set.of(0)),
+                            TestCase.of("sample_2.in", "sample_2.out", Set.of(0)),
+                            TestCase.of("sample_3.in", "sample_3.out", Set.of(0)))),
+                    TestGroup.of(-1, List.of(
+                            TestCase.of("1_1.in", "1_1.out", Set.of(-1)),
+                            TestCase.of("1_2.in", "1_2.out", Set.of(-1)),
+                            TestCase.of("2_1.in", "2_1.out", Set.of(-1)),
+                            TestCase.of("2_2.in", "2_2.out", Set.of(-1)),
+                            TestCase.of("2_3.in", "2_3.out", Set.of(-1))))))
             .build();
 
     InteractiveGradingEngineIntegrationTests() {
@@ -51,7 +50,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                 new InteractiveGradingConfig.Builder().from(CONFIG).communicator("communicator-binary.cpp").build(),
                 ACCEPTED,
                 100,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "[8]", 0),
@@ -64,7 +63,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                                 testCaseResult(ACCEPTED, "20 [10]", -1),
                                 testCaseResult(ACCEPTED, "20 [9]", -1),
                                 testCaseResult(ACCEPTED, "20 [1]", -1))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(-1, ACCEPTED, 100)));
     }
 
@@ -75,7 +74,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                 new InteractiveGradingConfig.Builder().from(CONFIG).communicator("communicator-binary.cpp").build(),
                 WRONG_ANSWER,
                 40,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "[3]", 0),
@@ -88,7 +87,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                                 testCaseResult(WRONG_ANSWER, "0 [11]", -1),
                                 testCaseResult(WRONG_ANSWER, "0 [11]", -1),
                                 testCaseResult(WRONG_ANSWER, "0 [11]", -1))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(-1, WRONG_ANSWER, 40)));
     }
 
@@ -100,7 +99,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                         .communicator("communicator-nonbinary-OK10-at-1_1.cpp").build(),
                 OK,
                 90,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "", 0),
@@ -113,7 +112,7 @@ class InteractiveGradingEngineIntegrationTests extends BlackboxGradingEngineInte
                                 testCaseResult(ACCEPTED, "20", -1),
                                 testCaseResult(ACCEPTED, "20", -1),
                                 testCaseResult(ACCEPTED, "20", -1))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(-1, OK, 90)));
     }
 

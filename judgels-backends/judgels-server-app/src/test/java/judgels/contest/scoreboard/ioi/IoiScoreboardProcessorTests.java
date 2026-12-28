@@ -4,9 +4,6 @@ import static java.util.Optional.empty;
 import static java.util.Optional.of;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,7 +22,7 @@ import judgels.api.contest.scoreboard.IoiScoreboard.IoiScoreboardEntry;
 import judgels.api.contest.scoreboard.ScoreboardState;
 import judgels.api.profile.Profile;
 import judgels.api.submission.programming.Submission;
-import judgels.contest.scoreboard.AbstractProgrammingScoreboardProcessorTests;
+import judgels.contest.scoreboard.BaseProgrammingScoreboardProcessorTests;
 import judgels.contest.scoreboard.ScoreboardProcessParams;
 import judgels.contest.scoreboard.ScoreboardProcessResult;
 import judgels.grading.api.LanguageRestriction;
@@ -34,7 +31,7 @@ import judgels.grading.api.Verdict;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessorTests {
+class IoiScoreboardProcessorTests extends BaseProgrammingScoreboardProcessorTests {
     private IoiScoreboardProcessor scoreboardProcessor = new IoiScoreboardProcessor();
 
     @Nested
@@ -56,7 +53,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
 
         private StyleModuleConfig styleModuleConfig = new IoiStyleModuleConfig.Builder().build();
 
-        private Set<ContestContestant> contestants = ImmutableSet.of(
+        private Set<ContestContestant> contestants = Set.of(
                 new ContestContestant.Builder().userJid("c1").build(),
                 new ContestContestant.Builder().userJid("c2").contestStartTime(Instant.ofEpochMilli(10)).build());
 
@@ -70,13 +67,13 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                 "p1", ScoringConfig.DEFAULT,
                 "p2", ScoringConfig.DEFAULT);
 
-        private Map<String, Profile> profilesMap = ImmutableMap.of(
+        private Map<String, Profile> profilesMap = Map.of(
                 "c1", new Profile.Builder().username("c1").build(),
                 "c2", new Profile.Builder().username("c2").build());
 
         @Test
         void time_calculation() {
-            List<Submission> submissions = ImmutableList.of(
+            List<Submission> submissions = List.of(
                     createMilliSubmission(1, 20, "c2", "p1", 78, Verdict.TIME_LIMIT_EXCEEDED),
                     createMilliSubmission(2, 20, "c1", "p2", 50, Verdict.OK),
                     createMilliSubmission(3, 25, "c1", "p1", 0, Verdict.WRONG_ANSWER));
@@ -122,7 +119,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
         void frozen() {
             Map<String, Instant> contestFreezeTimesMap = Map.of(contest.getJid(), Instant.ofEpochMilli(23));
 
-            List<Submission> submissions = ImmutableList.of(
+            List<Submission> submissions = List.of(
                     createMilliSubmission(1, 20, "c2", "p1", 78, Verdict.TIME_LIMIT_EXCEEDED),
                     createMilliSubmission(2, 22, "c1", "p2", 50, Verdict.OK),
                     createMilliSubmission(3, 25, "c1", "p2", 90, Verdict.WRONG_ANSWER));
@@ -171,7 +168,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                     .usingMaxScorePerSubtask(true)
                     .build();
 
-            List<Submission> submissions = ImmutableList.of(
+            List<Submission> submissions = List.of(
                     createMilliSubmission(5, 100, "c1", "p1", 0, Verdict.WRONG_ANSWER),
                     createMilliSubmission(6, 200, "c2", "p1", 0, Verdict.WRONG_ANSWER),
                     createMilliSubmission(7, 300, "c1", "p1", 60, Verdict.WRONG_ANSWER, 35, 25),
@@ -184,10 +181,10 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
             IoiScoreboardIncrementalContent incrementalContent = new IoiScoreboardIncrementalContent.Builder()
                     .lastSubmissionId(3)
                     .putLastAffectingPenaltiesMapsByContestantJid("c1", Map.of(contest.getJid(), 200L))
-                    .putScoresMapsByContestantJid("c1", ImmutableMap.of("p1", empty(), "p2", of(15)))
+                    .putScoresMapsByContestantJid("c1", Map.of("p1", empty(), "p2", of(15)))
                     .putMaxScorePerSubtaskMapsByContestantJid(
                             "c1",
-                            ImmutableMap.of("p2", ImmutableMap.of(1, 10.0, 2, 5.0)))
+                            Map.of("p2", Map.of(1, 10.0, 2, 5.0)))
                     .build();
 
             @Test
@@ -232,14 +229,14 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                         .lastSubmissionId(10)
                         .putLastAffectingPenaltiesMapsByContestantJid("c1", Map.of(contest.getJid(), 395L))
                         .putLastAffectingPenaltiesMapsByContestantJid("c2", Map.of(contest.getJid(), 490L))
-                        .putScoresMapsByContestantJid("c1", ImmutableMap.of("p1", of(75), "p2", empty()))
-                        .putScoresMapsByContestantJid("c2", ImmutableMap.of("p1", of(0), "p2", of(95)))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c1", ImmutableMap.of(
-                                "p1", ImmutableMap.of(1, 35.0, 2, 40.0),
-                                "p2", ImmutableMap.of()))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c2", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of(1, 80.0, 2, 15.0)))
+                        .putScoresMapsByContestantJid("c1", Map.of("p1", of(75), "p2", empty()))
+                        .putScoresMapsByContestantJid("c2", Map.of("p1", of(0), "p2", of(95)))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c1", Map.of(
+                                "p1", Map.of(1, 35.0, 2, 40.0),
+                                "p2", Map.of()))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c2", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of(1, 80.0, 2, 15.0)))
                         .build());
             }
 
@@ -286,21 +283,21 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                         .lastSubmissionId(10)
                         .putLastAffectingPenaltiesMapsByContestantJid("c1", Map.of(contest.getJid(), 395L))
                         .putLastAffectingPenaltiesMapsByContestantJid("c2", Map.of(contest.getJid(), 490L))
-                        .putScoresMapsByContestantJid("c1", ImmutableMap.of("p1", of(75), "p2", of(15)))
-                        .putScoresMapsByContestantJid("c2", ImmutableMap.of("p1", of(0), "p2", of(95)))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c1", ImmutableMap.of(
-                                "p1", ImmutableMap.of(1, 35.0, 2, 40.0),
-                                "p2", ImmutableMap.of(1, 10.0, 2, 5.0)))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c2", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of(1, 80.0, 2, 15.0)))
+                        .putScoresMapsByContestantJid("c1", Map.of("p1", of(75), "p2", of(15)))
+                        .putScoresMapsByContestantJid("c2", Map.of("p1", of(0), "p2", of(95)))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c1", Map.of(
+                                "p1", Map.of(1, 35.0, 2, 40.0),
+                                "p2", Map.of(1, 10.0, 2, 5.0)))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c2", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of(1, 80.0, 2, 15.0)))
                         .build());
             }
         }
 
         @Nested
         class ProblemOrdering {
-            private List<Submission> submissions = ImmutableList.of(
+            private List<Submission> submissions = List.of(
                     createMilliSubmission(1, 20, "c2", "p1", 50, Verdict.TIME_LIMIT_EXCEEDED),
                     createMilliSubmission(2, 20, "c1", "p2", 50, Verdict.OK));
 
@@ -516,7 +513,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
 
         @Nested
         class IncrementalProcess {
-            List<Submission> submissions = ImmutableList.of(
+            List<Submission> submissions = List.of(
                     createMilliSubmission(5, 100, "c1", "p1", 0, Verdict.WRONG_ANSWER),
                     createMilliSubmission(6, 200, "c2", "p1", 0, Verdict.WRONG_ANSWER),
                     createMilliSubmission(7, 300, "c1", "p1", 20, Verdict.WRONG_ANSWER),
@@ -525,7 +522,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                     createMilliSubmission(10, 600, "c2", "p1", 0, Verdict.PENDING),
                     createMilliSubmission(11, 700, "c1", "p2", 80, Verdict.OK));
 
-            Set<ContestContestant> contestants = ImmutableSet.of(
+            Set<ContestContestant> contestants = Set.of(
                     new ContestContestant.Builder().userJid("c1").build(),
                     new ContestContestant.Builder().userJid("c2").contestStartTime(Instant.ofEpochMilli(300)).build(),
                     new ContestContestant.Builder().userJid("c3").build());
@@ -533,7 +530,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
             Map<String, Set<ContestContestant>> contestContestantsMap = Map.of(
                     contest.getJid(), contestants);
 
-            Map<String, Profile> profilesMap = ImmutableMap.of(
+            Map<String, Profile> profilesMap = Map.of(
                     "c1", new Profile.Builder().username("c1").build(),
                     "c2", new Profile.Builder().username("c2").build(),
                     "c3", new Profile.Builder().username("c3").build());
@@ -542,8 +539,8 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                     .lastSubmissionId(3)
                     .putLastAffectingPenaltiesMapsByContestantJid("c2", Map.of(contest.getJid(), 75L))
                     .putLastAffectingPenaltiesMapsByContestantJid("c3", Map.of(contest.getJid(), 90L))
-                    .putScoresMapsByContestantJid("c2", ImmutableMap.of("p1", empty(), "p2", of(90)))
-                    .putScoresMapsByContestantJid("c3", ImmutableMap.of("p1", of(20), "p2", of(30)))
+                    .putScoresMapsByContestantJid("c2", Map.of("p1", empty(), "p2", of(90)))
+                    .putScoresMapsByContestantJid("c3", Map.of("p1", of(20), "p2", of(30)))
                     .build();
 
             @Test
@@ -562,14 +559,14 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                         .lastSubmissionId(9)
                         .putLastAffectingPenaltiesMapsByContestantJid("c1", Map.of(contest.getJid(), 395L))
                         .putLastAffectingPenaltiesMapsByContestantJid("c2", Map.of(contest.getJid(), 200L))
-                        .putScoresMapsByContestantJid("c1", ImmutableMap.of("p1", of(100), "p2", empty()))
-                        .putScoresMapsByContestantJid("c2", ImmutableMap.of("p1", of(0), "p2", of(95)))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c1", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of()))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c2", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of()))
+                        .putScoresMapsByContestantJid("c1", Map.of("p1", of(100), "p2", empty()))
+                        .putScoresMapsByContestantJid("c2", Map.of("p1", of(0), "p2", of(95)))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c1", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of()))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c2", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of()))
                         .build());
             }
 
@@ -609,15 +606,15 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
                         .putLastAffectingPenaltiesMapsByContestantJid("c1", Map.of(contest.getJid(), 395L))
                         .putLastAffectingPenaltiesMapsByContestantJid("c2", Map.of(contest.getJid(), 200L))
                         .putLastAffectingPenaltiesMapsByContestantJid("c3", Map.of(contest.getJid(), 90L))
-                        .putScoresMapsByContestantJid("c1", ImmutableMap.of("p1", of(100), "p2", empty()))
-                        .putScoresMapsByContestantJid("c2", ImmutableMap.of("p1", of(0), "p2", of(95)))
-                        .putScoresMapsByContestantJid("c3", ImmutableMap.of("p1", of(20), "p2", of(30)))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c1", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of()))
-                        .putMaxScorePerSubtaskMapsByContestantJid("c2", ImmutableMap.of(
-                                "p1", ImmutableMap.of(),
-                                "p2", ImmutableMap.of()))
+                        .putScoresMapsByContestantJid("c1", Map.of("p1", of(100), "p2", empty()))
+                        .putScoresMapsByContestantJid("c2", Map.of("p1", of(0), "p2", of(95)))
+                        .putScoresMapsByContestantJid("c3", Map.of("p1", of(20), "p2", of(30)))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c1", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of()))
+                        .putMaxScorePerSubtaskMapsByContestantJid("c2", Map.of(
+                                "p1", Map.of(),
+                                "p2", Map.of()))
                         .build());
             }
         }
@@ -711,7 +708,7 @@ class IoiScoreboardProcessorTests extends AbstractProgrammingScoreboardProcessor
         IoiStyleModuleConfig config = new IoiStyleModuleConfig.Builder()
                 .gradingLanguageRestriction(LanguageRestriction.noRestriction())
                 .build();
-        assertThat(scoreboardProcessor.filterProblemJids(scoreboard, ImmutableSet.of("p1", "p3"), config))
+        assertThat(scoreboardProcessor.filterProblemJids(scoreboard, Set.of("p1", "p3"), config))
                 .isEqualTo(filteredScoreboard);
     }
 }

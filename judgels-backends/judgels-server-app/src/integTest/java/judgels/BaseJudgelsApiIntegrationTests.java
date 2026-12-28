@@ -9,7 +9,6 @@ import static org.hibernate.cfg.AvailableSettings.DIALECT;
 import static org.hibernate.cfg.AvailableSettings.GENERATE_STATISTICS;
 import static org.hibernate.cfg.AvailableSettings.HBM2DDL_AUTO;
 
-import com.google.common.collect.ImmutableMap;
 import com.google.common.io.MoreFiles;
 import com.google.common.io.RecursiveDeleteOption;
 import feign.form.FormData;
@@ -254,11 +253,10 @@ public abstract class BaseJudgelsApiIntegrationTests {
         DataSourceFactory dbConfig = new DataSourceFactory();
         dbConfig.setDriverClass(Driver.class.getName());
         dbConfig.setUrl(DB_URL);
-        dbConfig.setProperties(ImmutableMap.<String, String>builder()
-                .put(DIALECT, H2Dialect.class.getName())
-                .put(HBM2DDL_AUTO, "create")
-                .put(GENERATE_STATISTICS, "false")
-                .build());
+        dbConfig.setProperties(Map.of(
+                DIALECT, H2Dialect.class.getName(),
+                HBM2DDL_AUTO, "create",
+                GENERATE_STATISTICS, "false"));
 
         WebSecurityConfiguration webSecurityConfig = new WebSecurityConfiguration.Builder()
                 .build();

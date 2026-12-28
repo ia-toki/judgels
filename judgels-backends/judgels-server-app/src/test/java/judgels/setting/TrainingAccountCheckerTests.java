@@ -1,8 +1,8 @@
 package judgels.setting;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.MockitoAnnotations.initMocks;
 
 import java.util.Optional;
 import judgels.api.setting.AppSettings;
@@ -16,26 +16,24 @@ import judgels.core.mailer.Mailer;
 import judgels.core.recaptcha.RecaptchaVerifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 
 class TrainingAccountCheckerTests {
-    private static final Optional<Mailer> MAILER = Optional.of(mock(Mailer.class));
-
-    private SettingStore settingStore;
-    private Optional<RecaptchaVerifier> recaptchaVerifier;
+    @Mock private SettingStore settingStore;
+    @Mock private Mailer mailer;
+    @Mock private RecaptchaVerifier recaptchaVerifier;
 
     @BeforeEach
     void before() {
-        RecaptchaVerifier verifier = mock(RecaptchaVerifier.class);
-        when(verifier.getSiteKey()).thenReturn("site-key");
-        recaptchaVerifier = Optional.of(verifier);
+        initMocks(this);
 
-        settingStore = mock(SettingStore.class);
+        when(recaptchaVerifier.getSiteKey()).thenReturn("site-key");
         when(settingStore.getSettings()).thenReturn(settingsWithEverythingOn());
     }
 
     @Test
     void everything_is_on_with_training_mailer_recaptcha_and_settings() {
-        TrainingAccountChecker checker = new TrainingAccountChecker(settingStore, MAILER, recaptchaVerifier, true);
+        TrainingAccountChecker checker = createChecker(Optional.of(mailer), Optional.of(recaptchaVerifier), true);
 
         assertThat(checker.isRegistrationEnabled()).isTrue();
         assertThat(checker.isRegistrationRecaptchaEnabled()).isTrue();
@@ -45,7 +43,7 @@ class TrainingAccountCheckerTests {
 
     @Test
     void everything_is_off_when_training_is_off() {
-        TrainingAccountChecker checker = new TrainingAccountChecker(settingStore, MAILER, recaptchaVerifier, false);
+        TrainingAccountChecker checker = createChecker(Optional.of(mailer), Optional.of(recaptchaVerifier), false);
 
         assertThat(checker.isRegistrationEnabled()).isFalse();
         assertThat(checker.isRegistrationRecaptchaEnabled()).isFalse();
@@ -55,8 +53,7 @@ class TrainingAccountCheckerTests {
 
     @Test
     void everything_is_off_without_a_mailer() {
-        TrainingAccountChecker checker =
-                new TrainingAccountChecker(settingStore, Optional.empty(), recaptchaVerifier, true);
+        TrainingAccountChecker checker = createChecker(Optional.empty(), Optional.of(recaptchaVerifier), true);
 
         assertThat(checker.isRegistrationEnabled()).isFalse();
         assertThat(checker.getRecaptchaSiteKey()).isEmpty();
@@ -65,11 +62,19 @@ class TrainingAccountCheckerTests {
 
     @Test
     void recaptcha_is_off_without_the_recaptcha_config() {
-        TrainingAccountChecker checker = new TrainingAccountChecker(settingStore, MAILER, Optional.empty(), true);
+        TrainingAccountChecker checker = createChecker(Optional.of(mailer), Optional.empty(), true);
 
         assertThat(checker.isRegistrationEnabled()).isTrue();
         assertThat(checker.isRegistrationRecaptchaEnabled()).isFalse();
         assertThat(checker.getRecaptchaSiteKey()).isEmpty();
+    }
+
+    private TrainingAccountChecker createChecker(
+            Optional<Mailer> mailer,
+            Optional<RecaptchaVerifier> recaptchaVerifier,
+            boolean trainingEnabled) {
+
+        return new TrainingAccountChecker(settingStore, mailer, recaptchaVerifier, trainingEnabled);
     }
 
     private static Settings settingsWithEverythingOn() {

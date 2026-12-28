@@ -13,14 +13,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {AccountPasswordResetModel.class})
-public class AccountPasswordResetStoreIntegrationTests extends BaseTrainingIntegrationTests {
+class AccountPasswordResetStoreIntegrationTests extends BaseTrainingIntegrationTests {
     private static final String USER_JID = "userJid";
 
     private TestClock clock;
     private AccountPasswordResetStore store;
 
     @BeforeEach
-    void setUpSession(SessionFactory sessionFactory) {
+    void before(SessionFactory sessionFactory) {
         clock = new TestClock();
 
         TrainingIntegrationTestComponent component = createComponent(sessionFactory, clock);

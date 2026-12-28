@@ -10,7 +10,7 @@ import judgels.api.submission.bundle.ItemVerdict;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class FixedVerdictItemSubmissionGraderTests {
+class FixedVerdictItemSubmissionGraderTests {
     private Item item;
 
     @BeforeEach

@@ -2,9 +2,6 @@ package judgels.contest.scoreboard.bundle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +24,7 @@ import judgels.contest.scoreboard.ScoreboardProcessResult;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-public class BundleScoreboardProcessorTests {
+class BundleScoreboardProcessorTests {
     private BundleScoreboardProcessor scoreboardProcessor = new BundleScoreboardProcessor();
 
     @Nested
@@ -49,7 +46,7 @@ public class BundleScoreboardProcessorTests {
 
         private StyleModuleConfig styleModuleConfig = new BundleStyleModuleConfig.Builder().build();
 
-        private Set<ContestContestant> contestants = ImmutableSet.of(
+        private Set<ContestContestant> contestants = Set.of(
                 new ContestContestant.Builder().userJid("c1").build(),
                 new ContestContestant.Builder().userJid("c2").build());
 
@@ -61,13 +58,13 @@ public class BundleScoreboardProcessorTests {
 
         private Map<String, Instant> contestFreezeTimesMap = Map.of();
 
-        private Map<String, Profile> profilesMap = ImmutableMap.of(
+        private Map<String, Profile> profilesMap = Map.of(
                 "c1", new Profile.Builder().username("c1").build(),
                 "c2", new Profile.Builder().username("c2").build());
 
         @Test
         void latest_answered_time_calculation() {
-            List<ItemSubmission> submissions = ImmutableList.of(
+            List<ItemSubmission> submissions = List.of(
                     new ItemSubmission.Builder()
                             .containerJid("JIDC")
                             .jid("JIDS-1")
@@ -136,14 +133,14 @@ public class BundleScoreboardProcessorTests {
                     new BundleScoreboardEntry.Builder()
                             .rank(1)
                             .contestantJid("c1")
-                            .scores(ImmutableList.of(-1, 8))
+                            .scores(List.of(-1, 8))
                             .totalScores(7)
                             .lastAnsweredTime(Instant.ofEpochSecond(600))
                             .build(),
                     new BundleScoreboardEntry.Builder()
                             .rank(2)
                             .contestantJid("c2")
-                            .scores(ImmutableList.of(-1, 0))
+                            .scores(List.of(-1, 0))
                             .totalScores(-1)
                             .lastAnsweredTime(Instant.ofEpochSecond(501))
                             .build());
@@ -154,7 +151,7 @@ public class BundleScoreboardProcessorTests {
 
             @Test
             void total_scores_over_last_answered_time() {
-                List<ItemSubmission> submissions = ImmutableList.of(
+                List<ItemSubmission> submissions = List.of(
                         new ItemSubmission.Builder()
                                 .containerJid("JIDC")
                                 .jid("JIDS-1")
@@ -210,14 +207,14 @@ public class BundleScoreboardProcessorTests {
                         new BundleScoreboardEntry.Builder()
                                 .rank(1)
                                 .contestantJid("c1")
-                                .scores(ImmutableList.of(4, 4))
+                                .scores(List.of(4, 4))
                                 .totalScores(8)
                                 .lastAnsweredTime(Instant.ofEpochSecond(300))
                                 .build(),
                         new BundleScoreboardEntry.Builder()
                                 .rank(2)
                                 .contestantJid("c2")
-                                .scores(ImmutableList.of(-1, 0))
+                                .scores(List.of(-1, 0))
                                 .totalScores(-1)
                                 .lastAnsweredTime(Instant.ofEpochSecond(400))
                                 .build());
@@ -225,7 +222,7 @@ public class BundleScoreboardProcessorTests {
 
             @Test
             void last_answered_time_as_tiebreaker() {
-                List<ItemSubmission> submissions = ImmutableList.of(
+                List<ItemSubmission> submissions = List.of(
                         new ItemSubmission.Builder()
                                 .containerJid("JIDC")
                                 .jid("JIDS-1")
@@ -268,14 +265,14 @@ public class BundleScoreboardProcessorTests {
                         new BundleScoreboardEntry.Builder()
                                 .rank(1)
                                 .contestantJid("c2")
-                                .scores(ImmutableList.of(4, 0))
+                                .scores(List.of(4, 0))
                                 .totalScores(4)
                                 .lastAnsweredTime(Instant.ofEpochSecond(400))
                                 .build(),
                         new BundleScoreboardEntry.Builder()
                                 .rank(1)
                                 .contestantJid("c1")
-                                .scores(ImmutableList.of(4, 0))
+                                .scores(List.of(4, 0))
                                 .totalScores(4)
                                 .lastAnsweredTime(Instant.ofEpochSecond(300))
                                 .build());

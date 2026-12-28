@@ -10,7 +10,7 @@ import judgels.grading.api.SubtaskResult;
 import judgels.grading.api.Verdict;
 import org.assertj.core.util.Lists;
 
-public abstract class AbstractProgrammingScoreboardProcessorTests {
+public abstract class BaseProgrammingScoreboardProcessorTests {
     protected Submission createMilliSubmission(
             long id,
             int time,
