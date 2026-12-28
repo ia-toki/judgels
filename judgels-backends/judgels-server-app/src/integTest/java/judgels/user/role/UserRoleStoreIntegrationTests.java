@@ -19,14 +19,14 @@ import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {UserRoleModel.class})
 class UserRoleStoreIntegrationTests extends BaseUserIntegrationTests {
+    private static final Set<UserRole> ADMIN_ROLES = Set.of(SYSTEM_ADMIN, PROBLEM_ADMIN, CONTEST_ADMIN, TRAINING_ADMIN);
+
     private UserRoleStore store;
 
     @BeforeEach
-    void setUpSession(SessionFactory sessionFactory) {
+    void before(SessionFactory sessionFactory) {
         store = createComponent(sessionFactory).userRoleStore();
     }
-
-    private static final Set<UserRole> ADMIN_ROLES = Set.of(SYSTEM_ADMIN, PROBLEM_ADMIN, CONTEST_ADMIN, TRAINING_ADMIN);
 
     @Test
     void set_roles() {

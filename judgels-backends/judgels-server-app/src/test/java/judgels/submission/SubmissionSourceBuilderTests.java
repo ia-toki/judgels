@@ -2,8 +2,8 @@ package judgels.submission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableMap;
 import java.nio.file.Paths;
+import java.util.Map;
 import judgels.core.fs.InMemoryFileSystem;
 import judgels.grading.api.SourceFile;
 import judgels.submission.programming.SubmissionSourceBuilder;
@@ -37,7 +37,7 @@ class SubmissionSourceBuilderTests {
                 .content("the decoder".getBytes())
                 .build();
 
-        assertThat(sourceBuilder.fromPastSubmission(SUBMISSION).getSubmissionFiles()).isEqualTo(ImmutableMap.of(
+        assertThat(sourceBuilder.fromPastSubmission(SUBMISSION).getSubmissionFiles()).isEqualTo(Map.of(
                 "encoder", encoder,
                 "decoder", decoder));
     }

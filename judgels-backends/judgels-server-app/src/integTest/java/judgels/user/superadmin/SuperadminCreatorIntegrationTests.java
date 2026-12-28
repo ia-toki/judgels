@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {UserModel.class, UserRoleModel.class})
-public class SuperadminCreatorIntegrationTests extends BaseUserIntegrationTests {
+class SuperadminCreatorIntegrationTests extends BaseUserIntegrationTests {
     private static final SuperadminConfiguration CONFIG = new SuperadminConfiguration.Builder()
             .initialPassword("superpass")
             .build();
@@ -27,7 +27,7 @@ public class SuperadminCreatorIntegrationTests extends BaseUserIntegrationTests 
     private SuperadminCreator superadminCreator;
 
     @BeforeEach
-    void setUpSession(SessionFactory sessionFactory) {
+    void before(SessionFactory sessionFactory) {
         UserIntegrationTestComponent component = createComponent(sessionFactory);
         userStore = component.userStore();
         userRoleStore = component.userRoleStore();

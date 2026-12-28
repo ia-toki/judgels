@@ -2,7 +2,7 @@ package judgels.session;
 
 import static judgels.session.Actors.GUEST;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
@@ -11,6 +11,7 @@ import java.util.Optional;
 import judgels.api.session.Session;
 import judgels.core.PerRequestActorProvider;
 import judgels.core.api.AuthHeader;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,10 +31,15 @@ class ActorCheckerTests {
         actorChecker = new ActorChecker(sessionStore);
     }
 
+    @AfterEach
+    void after() {
+        PerRequestActorProvider.clearJid();
+    }
+
     @Nested
-    class check {
+    class Check {
         @Nested
-        class when_auth_header_is_valid {
+        class WhenAuthHeaderIsValid {
             private String actorJid;
 
             @BeforeEach
@@ -54,16 +60,16 @@ class ActorCheckerTests {
         }
 
         @Nested
-        class when_auth_header_is_missing {
+        class WhenAuthHeaderIsMissing {
             @Test
             void throws_unauthorized() {
-                assertThatExceptionOfType(NotAuthorizedException.class)
-                        .isThrownBy(() -> actorChecker.check((AuthHeader) null));
+                assertThatThrownBy(() -> actorChecker.check((AuthHeader) null))
+                        .isInstanceOf(NotAuthorizedException.class);
             }
         }
 
         @Nested
-        class when_auth_header_is_invalid {
+        class WhenAuthHeaderIsInvalid {
             @BeforeEach
             void before() {
                 when(sessionStore.getSessionByToken(BEARER_TOKEN)).thenReturn(Optional.empty());
@@ -71,13 +77,13 @@ class ActorCheckerTests {
 
             @Test
             void throws_unauthorized() {
-                assertThatExceptionOfType(NotAuthorizedException.class)
-                        .isThrownBy(() -> actorChecker.check(AUTH_HEADER));
+                assertThatThrownBy(() -> actorChecker.check(AUTH_HEADER))
+                        .isInstanceOf(NotAuthorizedException.class);
             }
         }
 
         @Nested
-        class when_auth_header_is_optional_and_empty {
+        class WhenAuthHeaderIsOptionalAndEmpty {
             @Test
             void returns_guest() {
                 assertThat(actorChecker.check(Optional.empty())).isEqualTo(GUEST);

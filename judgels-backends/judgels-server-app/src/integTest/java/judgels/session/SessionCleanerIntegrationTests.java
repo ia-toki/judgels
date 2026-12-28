@@ -13,13 +13,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {SessionModel.class})
-public class SessionCleanerIntegrationTests extends BaseUserIntegrationTests {
+class SessionCleanerIntegrationTests extends BaseUserIntegrationTests {
     private TestClock clock;
     private SessionStore store;
     private SessionCleaner cleaner;
 
     @BeforeEach
-    void setUpSession(SessionFactory sessionFactory) {
+    void before(SessionFactory sessionFactory) {
         clock = new TestClock();
         UserIntegrationTestComponent component = createComponent(sessionFactory, clock);
         store = component.sessionStore();

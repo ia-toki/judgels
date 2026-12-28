@@ -3,10 +3,10 @@ package judgels.contest.scoreboard;
 import static judgels.api.contest.scoreboard.ContestScoreboardType.OFFICIAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.google.common.collect.ImmutableMap;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import judgels.api.contest.ContestStyle;
 import judgels.api.contest.module.IcpcStyleModuleConfig;
 import judgels.contest.scoreboard.ioi.IoiScoreboardIncrementalContent;
@@ -22,7 +22,7 @@ class ScoreboardIncrementalMarkerTests {
     }
 
     @Test
-    void test() {
+    void sets_and_gets_mark() {
         ScoreboardIncrementalMarkKey key = new ScoreboardIncrementalMarkKey.Builder()
                 .style(ContestStyle.ICPC)
                 .beginTime(Instant.ofEpochSecond(2))
@@ -39,7 +39,7 @@ class ScoreboardIncrementalMarkerTests {
                 .lastSubmissionId(3)
                 .build();
 
-        marker.setMark("contestJid", key, mark.getTimestamp(), ImmutableMap.of(OFFICIAL, content));
+        marker.setMark("contestJid", key, mark.getTimestamp(), Map.of(OFFICIAL, content));
         mark = marker.getMark("contestJid", key);
         assertThat(mark.getKey()).contains(key);
         assertThat(mark.getLastSubmissionId()).isEqualTo(3);
@@ -47,7 +47,7 @@ class ScoreboardIncrementalMarkerTests {
         content = new IoiScoreboardIncrementalContent.Builder()
                 .build();
 
-        marker.setMark("contestJid", key, mark.getTimestamp(), ImmutableMap.of(OFFICIAL, content));
+        marker.setMark("contestJid", key, mark.getTimestamp(), Map.of(OFFICIAL, content));
         mark = marker.getMark("contestJid", key);
         assertThat(mark.getKey()).contains(key);
         assertThat(mark.getLastSubmissionId()).isEqualTo(3);

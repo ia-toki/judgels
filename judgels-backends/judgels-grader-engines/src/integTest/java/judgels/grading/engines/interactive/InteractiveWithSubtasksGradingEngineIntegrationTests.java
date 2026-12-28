@@ -6,33 +6,33 @@ import static judgels.grading.api.Verdict.RUNTIME_ERROR;
 import static judgels.grading.api.Verdict.SKIPPED;
 import static judgels.grading.api.Verdict.WRONG_ANSWER;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.util.List;
 import java.util.Optional;
 import judgels.grading.api.GradingException;
 import judgels.grading.api.TestCase;
 import judgels.grading.api.TestGroup;
-import judgels.grading.engines.BlackboxGradingEngineIntegrationTests;
+import judgels.grading.engines.BaseBlackboxGradingEngineIntegrationTests;
 import org.junit.jupiter.api.Test;
 
-class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradingEngineIntegrationTests {
+class InteractiveWithSubtasksGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegrationTests {
     private static final InteractiveWithSubtasksGradingEngine ENGINE = new InteractiveWithSubtasksGradingEngine();
     private static final InteractiveWithSubtasksGradingConfig CONFIG = new InteractiveWithSubtasksGradingConfig
             .Builder()
             .from(ENGINE.createDefaultConfig())
-            .testData(ImmutableList.of(
-                    TestGroup.of(0, ImmutableList.of(
+            .testData(List.of(
+                    TestGroup.of(0, List.of(
                             TestCase.of("sample_1.in", "sample_1.out", ImmutableSet.of(0, 1, 2)),
                             TestCase.of("sample_2.in", "sample_2.out", ImmutableSet.of(0, 1, 2)),
                             TestCase.of("sample_3.in", "sample_3.out", ImmutableSet.of(0, 2)))),
-                    TestGroup.of(1, ImmutableList.of(
+                    TestGroup.of(1, List.of(
                             TestCase.of("1_1.in", "1_1.out", ImmutableSet.of(1, 2)),
                             TestCase.of("1_2.in", "1_2.out", ImmutableSet.of(1, 2)))),
-                    TestGroup.of(2, ImmutableList.of(
+                    TestGroup.of(2, List.of(
                             TestCase.of("2_1.in", "2_1.out", ImmutableSet.of(2)),
                             TestCase.of("2_2.in", "2_2.out", ImmutableSet.of(2)),
                             TestCase.of("2_3.in", "2_3.out", ImmutableSet.of(2))))))
-            .subtaskPoints(ImmutableList.of(30, 70))
+            .subtaskPoints(List.of(30, 70))
             .build();
 
     InteractiveWithSubtasksGradingEngineIntegrationTests() {
@@ -47,7 +47,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                         .communicator("communicator-binary.cpp").build(),
                 ACCEPTED,
                 100,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "* [8]", 0, 1, 2),
@@ -62,7 +62,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                                 testCaseResult(ACCEPTED, "* [10]", 2),
                                 testCaseResult(ACCEPTED, "* [9]", 2),
                                 testCaseResult(ACCEPTED, "* [1]", 2))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(1, ACCEPTED, 30),
                         subtaskResult(2, ACCEPTED, 70)));
     }
@@ -75,7 +75,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                         .communicator("communicator-binary.cpp").build(),
                 WRONG_ANSWER,
                 30,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "* [3]", 0, 1, 2),
@@ -90,7 +90,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2),
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2),
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(1, ACCEPTED, 30),
                         subtaskResult(2, WRONG_ANSWER, 0)));
     }
@@ -103,7 +103,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                         .communicator("communicator-binary.cpp").build(),
                 RUNTIME_ERROR,
                 30,
-                ImmutableList.of(
+                List.of(
                         testGroupResult(
                                 0,
                                 testCaseResult(ACCEPTED, "* [3]", 0, 1, 2),
@@ -118,7 +118,7 @@ class InteractiveWithSubtasksGradingEngineIntegrationTests extends BlackboxGradi
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2),
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2),
                                 testCaseResult(SKIPPED, "?", Optional.empty(), 2))),
-                ImmutableList.of(
+                List.of(
                         subtaskResult(1, ACCEPTED, 30),
                         subtaskResult(2, RUNTIME_ERROR, 0)));
     }

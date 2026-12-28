@@ -41,14 +41,14 @@ class ContestTimerTests {
      *   B  E
      */
     @Nested
-    class non_virtual_or_not_started {
+    class NonVirtualOrNotStarted {
         @BeforeEach
         void before() {
             contest = mockContest(3, 6);
         }
 
         @Test
-        void test_states() {
+        void states() {
             assertStates(1, false, false);
             assertStates(2, false, false);
             assertStates(3, true, false);
@@ -60,7 +60,7 @@ class ContestTimerTests {
         }
 
         @Test
-        void test_durations() {
+        void durations() {
             assertDurations(1, 2, -1, 5);
             assertDurations(2, 1, -1, 4);
             assertDurations(3, 0, 0, 3);
@@ -109,14 +109,14 @@ class ContestTimerTests {
     }
 
     @Nested
-    class virtual {
+    class Virtual {
         /**
          * 12345678901234
          * --|--|--|--|--
          *   B  S  F  E
          */
         @Nested
-        class finish_before_end {
+        class FinishBeforeEnd {
             @BeforeEach
             void before() {
                 contest = mockContest(3, 12);
@@ -127,7 +127,7 @@ class ContestTimerTests {
             }
 
             @Test
-            void test_states() {
+            void states() {
                 assertStates(1, false, false, false, false);
                 assertStates(2, false, false, false, false);
                 assertStates(3, true, false, false, false);
@@ -145,7 +145,7 @@ class ContestTimerTests {
             }
 
             @Test
-            void test_durations() {
+            void durations() {
                 assertDurations(1, 2, -1, -1, 11);
                 assertDurations(2, 1, -1, -1, 10);
                 assertDurations(3, 0, 0, -1, 9);
@@ -167,7 +167,7 @@ class ContestTimerTests {
          *   B  S  E  F
          */
         @Nested
-        class finish_after_end {
+        class FinishAfterEnd {
             @BeforeEach
             void before() {
                 contest = mockContest(3, 9);
@@ -178,7 +178,7 @@ class ContestTimerTests {
             }
 
             @Test
-            void test() {
+            void states() {
                 assertStates(1, false, false, false, false);
                 assertStates(2, false, false, false, false);
                 assertStates(3, true, false, false, false);
@@ -196,7 +196,7 @@ class ContestTimerTests {
             }
 
             @Test
-            void test_durations() {
+            void durations() {
                 assertDurations(1, 2, -1, -1, 8);
                 assertDurations(2, 1, -1, -1, 7);
                 assertDurations(3, 0, 0, -1, 6);

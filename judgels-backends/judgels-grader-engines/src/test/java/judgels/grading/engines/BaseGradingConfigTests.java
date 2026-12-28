@@ -8,7 +8,7 @@ import java.io.InputStream;
 import judgels.core.JudgelsObjectMappers;
 import judgels.grading.api.GradingConfig;
 
-public abstract class AbstractGradingConfigTests {
+public abstract class BaseGradingConfigTests {
     private static final ObjectMapper MAPPER = JudgelsObjectMappers.OBJECT_MAPPER;
 
     protected void assertConfig(
@@ -16,7 +16,7 @@ public abstract class AbstractGradingConfigTests {
             Class<? extends GradingConfig> clazz,
             GradingConfig config) throws IOException {
 
-        InputStream stream = AbstractGradingConfigTests.class.getClassLoader()
+        InputStream stream = BaseGradingConfigTests.class.getClassLoader()
                 .getResourceAsStream("configs/" + filename + ".json");
 
         GradingConfig config1 = MAPPER.readValue(stream, clazz);

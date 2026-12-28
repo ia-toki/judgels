@@ -3,7 +3,6 @@ package judgels.grading.engines;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import com.google.common.io.Files;
 import com.google.common.io.Resources;
@@ -37,11 +36,10 @@ import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
-public class BlackboxGradingEngineIntegrationTests {
+public abstract class BaseBlackboxGradingEngineIntegrationTests {
     protected static final ObjectMapper MAPPER = JudgelsObjectMappers.OBJECT_MAPPER;
 
     private GradingEngine engine;
-    private GradingOptions options;
     private GradingLanguage language;
 
     private File workerDir;
@@ -56,7 +54,7 @@ public class BlackboxGradingEngineIntegrationTests {
     private final Map<String, File> testDataFiles;
     private final Map<String, File> helperFiles;
 
-    protected BlackboxGradingEngineIntegrationTests(String resourceDirname, GradingEngine engine) {
+    protected BaseBlackboxGradingEngineIntegrationTests(String resourceDirname, GradingEngine engine) {
         URL url = Resources.getResource("engines/" + resourceDirname);
         File resourceDir = new File(url.getPath());
 
@@ -74,7 +72,7 @@ public class BlackboxGradingEngineIntegrationTests {
     }
 
     @BeforeEach
-    public void before() throws IOException {
+    void before() throws IOException {
         workerDir = Files.createTempDir();
 
         gradingDir = new File(workerDir, "grading");
@@ -87,7 +85,7 @@ public class BlackboxGradingEngineIntegrationTests {
     }
 
     @AfterEach
-    public void after() throws IOException {
+    void after() throws IOException {
         FileUtils.forceDelete(workerDir);
     }
 
@@ -171,7 +169,7 @@ public class BlackboxGradingEngineIntegrationTests {
     private Map<String, File> listFilesAsMap(File dir) {
         File[] files = dir.listFiles();
         if (files == null) {
-            return ImmutableMap.of();
+            return Map.of();
         }
         return Arrays.asList(files).stream().collect(Collectors.toMap(e -> e.getName(), e -> e));
     }
