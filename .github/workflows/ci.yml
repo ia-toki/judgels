@@ -103,7 +103,7 @@ jobs:
 
       - name: Install docker for ansible
         run: |
-          ansible-galaxy collection install community.docker:3.10.2
+          ansible-galaxy collection install --no-deps git+https://github.com/ansible-collections/community.docker.git,3.10.2
           pipx inject ansible-core docker six
 
       - id: changed-files
