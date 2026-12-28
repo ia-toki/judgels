@@ -3,6 +3,7 @@ package judgels.persistence;
 import dagger.Module;
 import dagger.Provides;
 import java.time.Clock;
+import java.time.ZoneOffset;
 
 @Module
 public class JudgelsPersistenceModule {
@@ -10,7 +11,7 @@ public class JudgelsPersistenceModule {
     private final ActorProvider actorProvider;
 
     public JudgelsPersistenceModule() {
-        this(Clock.systemUTC(), new JudgelsActorProvider());
+        this(Clock.tickMillis(ZoneOffset.UTC), new JudgelsActorProvider());
     }
 
     public JudgelsPersistenceModule(Clock clock, ActorProvider actorProvider) {
