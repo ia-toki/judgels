@@ -311,7 +311,7 @@ public abstract class BlackboxGradingEngine implements GradingEngine {
                         .verdict(testCaseVerdict.getVerdict())
                         .score(testCaseScore)
                         .executionResult(evaluationResult.getExecutionResult())
-                        .subtaskIds(testCase.getSubtaskIds())
+                        .subtaskIds(testCase.getSubtaskIds().stream().sorted().toList())
                         .revealedInput(evaluationResult.getRevealedInput())
                         .revealedSolutionOutput(evaluationResult.getRevealedSolutionOutput())
                         .build());
