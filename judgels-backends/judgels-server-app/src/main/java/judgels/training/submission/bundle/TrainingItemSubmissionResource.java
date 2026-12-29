@@ -137,6 +137,7 @@ public class TrainingItemSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
 
+        checkProblemInContainer(data.getContainerJid(), data.getProblemJid());
         Item item = checkFound(problemService.getItem(data.getProblemJid(), data.getItemJid()));
 
         if (data.getAnswer().trim().isEmpty()) {
@@ -320,6 +321,14 @@ public class TrainingItemSubmissionResource {
             return problemSetProblemStore.getProblemAliasesByJids(problemJids);
         } else {
             return chapterProblemStore.getProblemAliasesByJids(problemJids);
+        }
+    }
+
+    private void checkProblemInContainer(String containerJid, String problemJid) {
+        if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
+            checkFound(problemSetProblemStore.getProblem(containerJid, problemJid));
+        } else {
+            checkFound(chapterProblemStore.getProblem(containerJid, problemJid));
         }
     }
 }

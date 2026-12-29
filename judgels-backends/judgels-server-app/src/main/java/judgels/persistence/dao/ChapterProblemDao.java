@@ -29,6 +29,13 @@ public class ChapterProblemDao extends Dao<ChapterProblemModel> {
         return select().where(columnEq(ChapterProblemModel_.problemJid, problemJid)).unique();
     }
 
+    public Optional<ChapterProblemModel> selectByChapterJidAndProblemJid(String chapterJid, String problemJid) {
+        return select()
+                .where(columnEq(ChapterProblemModel_.chapterJid, chapterJid))
+                .where(columnEq(ChapterProblemModel_.problemJid, problemJid))
+                .unique();
+    }
+
     public Optional<ChapterProblemModel> selectByChapterJidAndProblemAlias(String chapterJid, String problemAlias) {
         return select()
                 .where(columnEq(ChapterProblemModel_.chapterJid, chapterJid))
