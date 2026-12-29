@@ -40,10 +40,10 @@ export const contestContestantAPI = {
   },
 
   addContestants: (token, contestJid, usernames) => {
-    return post(`${baseURL(contestJid)}/add`, token, usernames);
+    return post(`${baseURL(contestJid)}/add`, token, { usernames });
   },
 
   removeContestants: (token, contestJid, usernames) => {
-    return post(`${baseURL(contestJid)}/remove`, token, usernames);
+    return post(`${baseURL(contestJid)}/remove`, token, { usernames });
   },
 };

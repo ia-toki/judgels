@@ -3,7 +3,6 @@ package judgels.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Set;
 import judgels.api.contest.Contest;
 import judgels.api.contest.manager.ContestManager;
 import org.junit.jupiter.api.Test;
@@ -13,16 +12,21 @@ class ContestManagerApiIntegrationTests extends BaseContestApiIntegrationTests {
     void add_remove_get_managers() {
         Contest contest = createContestWithRoles();
 
-        var addResponse = managerClient.addManagers(adminToken, contest.getJid(), Set.of(USER, USER_A, "bogus"));
-        assertThat(addResponse.getAddedManagerProfilesMap()).containsOnlyKeys(USER, USER_A);
-        assertThat(addResponse.getAlreadyManagerProfilesMap()).isEmpty();
+        var addResponse = managerClient.addManagers(adminToken, contest.getJid(), usersAddData(USER, USER_A, "bogus"));
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER, USER_A);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getUnknownUsernames()).containsExactly("bogus");
 
-        addResponse = managerClient.addManagers(adminToken, contest.getJid(), Set.of(USER_A, USER_B));
-        assertThat(addResponse.getAddedManagerProfilesMap()).containsOnlyKeys(USER_B);
-        assertThat(addResponse.getAlreadyManagerProfilesMap()).containsOnlyKeys(USER_A);
+        addResponse = managerClient.addManagers(adminToken, contest.getJid(), usersAddData(USER_A, USER_B));
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER_B);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).containsOnlyKeys(USER_A);
+        assertThat(addResponse.getUnknownUsernames()).isEmpty();
 
-        var removeResponse = managerClient.removeManagers(adminToken, contest.getJid(), Set.of(USER, USER_B, "bogus"));
-        assertThat(removeResponse.getRemovedManagerProfilesMap()).containsOnlyKeys(USER, USER_B);
+        var removeResponse = managerClient
+                .removeManagers(adminToken, contest.getJid(), usersRemoveData(USER, USER_B, CONTESTANT, "bogus"));
+        assertThat(removeResponse.getRemovedProfilesMap()).containsOnlyKeys(USER, USER_B);
+        assertThat(removeResponse.getNotMemberUsernames()).containsExactly(CONTESTANT);
+        assertThat(removeResponse.getUnknownUsernames()).containsExactly("bogus");
 
         for (String username : List.of(ADMIN, MANAGER)) {
             var response = managerClient.getManagers(tokenOf(username), contest.getJid());
@@ -39,8 +43,8 @@ class ContestManagerApiIntegrationTests extends BaseContestApiIntegrationTests {
         Contest contest = createContestWithRoles();
 
         assertAccess(
-                token -> managerClient.addManagers(token, contest.getJid(), Set.of(USER_A)),
-                token -> managerClient.removeManagers(token, contest.getJid(), Set.of(USER_A)))
+                token -> managerClient.addManagers(token, contest.getJid(), usersAddData(USER_A)),
+                token -> managerClient.removeManagers(token, contest.getJid(), usersRemoveData(USER_A)))
                 .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN);
     }

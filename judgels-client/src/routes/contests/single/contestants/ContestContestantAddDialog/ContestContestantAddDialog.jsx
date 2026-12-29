@@ -41,24 +41,23 @@ export function ContestContestantAddDialog({ contest }) {
       .map(s => s.trim())
       .filter(s => s.length > 0);
     const response = await addContestantsMutation.mutateAsync(usernames);
-    if (usernames.length === Object.keys(response.addedContestantProfilesMap).length) {
+    if (Object.keys(response.alreadyAddedProfilesMap).length === 0 && response.unknownUsernames.length === 0) {
       toastActions.showSuccessToast('Contestants added.');
       setIsDialogOpen(false);
     } else {
-      setSubmitted({ usernames, response });
+      setSubmitted(response);
     }
   };
 
   const renderDialogAddResultTable = () => {
-    const { usernames, response } = submitted;
-    const { addedContestantProfilesMap, alreadyContestantProfilesMap } = response;
+    const { addedProfilesMap, alreadyAddedProfilesMap, unknownUsernames } = submitted;
     return (
       <>
         <div className={classNames(Classes.DIALOG_BODY, 'contest-user-dialog__result-body')}>
           <ContestContestantAddResultTable
-            usernames={usernames}
-            addedContestantProfilesMap={addedContestantProfilesMap}
-            alreadyContestantProfilesMap={alreadyContestantProfilesMap}
+            addedProfilesMap={addedProfilesMap}
+            alreadyAddedProfilesMap={alreadyAddedProfilesMap}
+            unknownUsernames={unknownUsernames}
           />
         </div>
         <div className={Classes.DIALOG_FOOTER}>

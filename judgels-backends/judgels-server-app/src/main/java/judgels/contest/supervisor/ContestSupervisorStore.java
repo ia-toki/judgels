@@ -44,24 +44,23 @@ public class ContestSupervisorStore {
         return supervisorDao.selectByContestJidAndUserJid(contestJid, userJid).map(this::fromModel);
     }
 
-    public ContestSupervisor upsertSupervisor(
+    public boolean upsertSupervisor(
             String contestJid,
             String userJid,
             Set<SupervisorManagementPermission> managementPermissions) {
 
         Optional<ContestSupervisorModel> maybeModel = supervisorDao.selectByContestJidAndUserJid(contestJid, userJid);
 
-        ContestSupervisor supervisor;
         if (maybeModel.isPresent()) {
             ContestSupervisorModel model = maybeModel.get();
             toModel(contestJid, userJid, managementPermissions, model);
-            supervisor = fromModel(supervisorDao.update(model));
+            supervisorDao.update(model);
         } else {
             ContestSupervisorModel model = new ContestSupervisorModel();
             toModel(contestJid, userJid, managementPermissions, model);
-            supervisor = fromModel(supervisorDao.insert(model));
+            supervisorDao.insert(model);
         }
-        return supervisor;
+        return !maybeModel.isPresent();
     }
 
     public boolean deleteSupervisor(String contestJid, String userJid) {

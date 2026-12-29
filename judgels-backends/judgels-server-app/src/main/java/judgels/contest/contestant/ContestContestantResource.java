@@ -7,7 +7,6 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -22,18 +21,18 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 import judgels.api.contest.Contest;
 import judgels.api.contest.contestant.ApprovedContestContestantsResponse;
 import judgels.api.contest.contestant.ContestContestant;
 import judgels.api.contest.contestant.ContestContestantConfig;
 import judgels.api.contest.contestant.ContestContestantState;
-import judgels.api.contest.contestant.ContestContestantsAddResponse;
-import judgels.api.contest.contestant.ContestContestantsRemoveResponse;
 import judgels.api.contest.contestant.ContestContestantsResponse;
 import judgels.api.contest.module.VirtualModuleConfig;
 import judgels.api.profile.Profile;
+import judgels.api.user.UsersAddData;
+import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveData;
+import judgels.api.user.UsersRemoveResponse;
 import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
 import judgels.contest.module.ContestModuleStore;
@@ -41,7 +40,7 @@ import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
-import judgels.user.UserStore;
+import judgels.user.UserBatchEditor;
 
 @Path("/api/v2/contests/{contestJid}/contestants")
 public class ContestContestantResource {
@@ -54,7 +53,7 @@ public class ContestContestantResource {
     @Inject protected ContestContestantStore contestantStore;
     @Inject protected ContestModuleStore moduleStore;
     @Inject protected ProfileStore profileStore;
-    @Inject protected UserStore userStore;
+    @Inject protected UserBatchEditor userBatchEditor;
 
     @Inject public ContestContestantResource() {}
 
@@ -180,43 +179,24 @@ public class ContestContestantResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestContestantsAddResponse addContestants(
+    public UsersAddResponse addContestants(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            Set<String> usernames) {
+            UsersAddData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canManage(actorJid, contest));
 
-        checkArgument(usernames.size() <= 1000, "Cannot add more than 1000 users.");
+        checkArgument(data.getUsernames().size() <= 1000, "Cannot add more than 1000 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
-
-        Set<String> addedContestantUsernames = Sets.newHashSet();
-        Set<String> alreadyContestantUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            if (contestantStore.upsertContestant(contest.getJid(), userJid)) {
-                addedContestantUsernames.add(username);
-            } else {
-                alreadyContestantUsernames.add(username);
-            }
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> addedContestantProfilesMap = addedContestantUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
-        Map<String, Profile> alreadyContestantProfilesMap = alreadyContestantUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersAddResponse response = userBatchEditor.addUsers(
+                data.getUsernames(),
+                userJid -> contestantStore.upsertContestant(contestJid, userJid));
 
         contestLogger.log(contestJid, "ADD_CONTESTANTS");
 
-        return new ContestContestantsAddResponse.Builder()
-                .addedContestantProfilesMap(addedContestantProfilesMap)
-                .alreadyContestantProfilesMap(alreadyContestantProfilesMap)
-                .build();
+        return response;
     }
 
     @POST
@@ -224,35 +204,23 @@ public class ContestContestantResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestContestantsRemoveResponse removeContestants(
+    public UsersRemoveResponse removeContestants(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            Set<String> usernames) {
+            UsersRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canManage(actorJid, contest));
 
-        checkArgument(usernames.size() <= 100, "Cannot remove more than 100 users.");
+        checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
-
-        Set<String> removedContestantUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            if (contestantStore.deleteContestant(contest.getJid(), userJid)) {
-                removedContestantUsernames.add(username);
-            }
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> removedContestantProfilesMap = removedContestantUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersRemoveResponse response = userBatchEditor.removeUsers(
+                data.getUsernames(),
+                userJid -> contestantStore.deleteContestant(contestJid, userJid));
 
         contestLogger.log(contestJid, "REMOVE_CONTESTANTS");
 
-        return new ContestContestantsRemoveResponse.Builder()
-                .removedContestantProfilesMap(removedContestantProfilesMap)
-                .build();
+        return response;
     }
 }

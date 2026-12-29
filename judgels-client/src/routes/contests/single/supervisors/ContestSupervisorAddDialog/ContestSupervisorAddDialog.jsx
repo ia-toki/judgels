@@ -54,23 +54,23 @@ export function ContestSupervisorAddDialog({ contest }) {
       managementPermissions: getPermissionList(dataForm.managementPermissions),
     };
     const response = await addSupervisorsMutation.mutateAsync(data);
-    if (usernames.length === Object.keys(response.addedSupervisorProfilesMap).length) {
+    if (Object.keys(response.alreadyAddedProfilesMap).length === 0 && response.unknownUsernames.length === 0) {
       toastActions.showSuccessToast('Supervisors added.');
       setIsDialogOpen(false);
     } else {
-      setSubmitted({ usernames, response });
+      setSubmitted(response);
     }
   };
 
   const renderDialogAddResultTable = () => {
-    const { usernames, response } = submitted;
-    const { addedSupervisorProfilesMap } = response;
+    const { addedProfilesMap, alreadyAddedProfilesMap, unknownUsernames } = submitted;
     return (
       <>
         <div className={classNames(Classes.DIALOG_BODY, 'contest-user-dialog__result-body')}>
           <ContestSupervisorAddResultTable
-            usernames={usernames}
-            addedSupervisorProfilesMap={addedSupervisorProfilesMap}
+            addedProfilesMap={addedProfilesMap}
+            alreadyAddedProfilesMap={alreadyAddedProfilesMap}
+            unknownUsernames={unknownUsernames}
           />
         </div>
         <div className={Classes.DIALOG_FOOTER}>

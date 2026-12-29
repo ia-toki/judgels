@@ -36,11 +36,15 @@ describe('RoleAddDialog', () => {
 
     const scope = nockApi()
       .post('/v2/user-roles/add', { usernames: ['caca', 'dodi'], roles: ['CONTEST_ADMIN'] })
-      .reply(200, { addedUserProfilesMap: { caca: { username: 'caca' } } });
+      .reply(200, {
+        addedProfilesMap: { caca: { username: 'caca' } },
+        alreadyAddedProfilesMap: {},
+        unknownUsernames: ['dodi'],
+      });
     await user.click(screen.getByRole('button', { name: /^submit$/i }));
     await waitFor(() => expect(scope.isDone()).toBe(true));
 
-    expect(await screen.findByText('User not found: dodi.')).toBeInTheDocument();
+    expect(await screen.findByText('Users not found: dodi')).toBeInTheDocument();
     expect(screen.getByLabelText(/usernames/i)).toHaveValue('dodi');
   });
 
@@ -52,7 +56,11 @@ describe('RoleAddDialog', () => {
 
     nockApi()
       .post('/v2/user-roles/add', { usernames: ['caca'], roles: ['CONTEST_ADMIN'] })
-      .reply(200, { addedUserProfilesMap: { caca: { username: 'caca' } } });
+      .reply(200, {
+        addedProfilesMap: { caca: { username: 'caca' } },
+        alreadyAddedProfilesMap: {},
+        unknownUsernames: [],
+      });
     await user.click(screen.getByRole('button', { name: /^submit$/i }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

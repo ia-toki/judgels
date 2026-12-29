@@ -3,10 +3,11 @@ package judgels.client;
 import feign.Headers;
 import feign.Param;
 import feign.RequestLine;
-import java.util.Set;
-import judgels.api.contest.manager.ContestManagersAddResponse;
-import judgels.api.contest.manager.ContestManagersRemoveResponse;
 import judgels.api.contest.manager.ContestManagersResponse;
+import judgels.api.user.UsersAddData;
+import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveData;
+import judgels.api.user.UsersRemoveResponse;
 
 public interface ContestManagerClient {
     @RequestLine("GET /api/v2/contests/{contestJid}/managers")
@@ -15,15 +16,15 @@ public interface ContestManagerClient {
 
     @RequestLine("POST /api/v2/contests/{contestJid}/managers/add")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
-    ContestManagersAddResponse addManagers(
+    UsersAddResponse addManagers(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            Set<String> usernames);
+            UsersAddData data);
 
     @RequestLine("POST /api/v2/contests/{contestJid}/managers/remove")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
-    ContestManagersRemoveResponse removeManagers(
+    UsersRemoveResponse removeManagers(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            Set<String> usernames);
+            UsersRemoveData data);
 }

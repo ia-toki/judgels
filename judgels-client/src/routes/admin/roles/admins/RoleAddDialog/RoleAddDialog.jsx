@@ -42,17 +42,18 @@ export function RoleAddDialog() {
     const roles = Object.entries(values.roles)
       .filter(([, checked]) => checked)
       .map(([role]) => role);
-    const { addedUserProfilesMap } = await addRolesMutation.mutateAsync({ usernames, roles });
+    const { addedProfilesMap, unknownUsernames } = await addRolesMutation.mutateAsync({ usernames, roles });
 
-    const notFound = usernames.filter(username => !addedUserProfilesMap[username]);
-    if (notFound.length < usernames.length) {
+    if (Object.keys(addedProfilesMap).length > 0) {
       toastActions.showSuccessToast('Admins added.');
+    } else if (unknownUsernames.length < usernames.length) {
+      toastActions.showToast('Users already have the roles.');
     }
-    if (notFound.length === 0) {
+    if (unknownUsernames.length === 0) {
       close();
     } else {
-      form.change('usernames', notFound.join('\n'));
-      setError(`User not found: ${notFound.join(', ')}.`);
+      form.change('usernames', unknownUsernames.join('\n'));
+      setError(`Users not found: ${unknownUsernames.join(', ')}`);
     }
   };
 

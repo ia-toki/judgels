@@ -48,17 +48,30 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 userWithRoles(admin.getJid(), ADMIN_ROLES));
         assertForbidden(() -> getRoles(ADMIN, Set.of(SUPERADMIN)));
 
-        // Unknown usernames are left out of the response.
-        assertThat(roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
+        var addResponse = roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
                 .addUsernames("andi", "budi", "bogus")
                 .addRoles(CONTEST_ADMIN)
-                .build()).getAddedUserProfilesMap()).containsOnlyKeys("andi", "budi");
+                .build());
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys("andi", "budi");
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getUnknownUsernames()).containsExactly("bogus");
 
         // Adding grants roles on top of the ones already held.
-        roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
+        addResponse = roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
+                .addUsernames("budi")
+                .addRoles(CONTEST_ADMIN, TRAINING_ADMIN, PROBLEM_WRITER)
+                .build());
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys("budi");
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).isEmpty();
+
+        // A user is already added only when they hold all the given roles.
+        addResponse = roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
                 .addUsernames("budi")
                 .addRoles(TRAINING_ADMIN, PROBLEM_WRITER)
                 .build());
+        assertThat(addResponse.getAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).containsOnlyKeys("budi");
+        assertThat(addResponse.getUnknownUsernames()).isEmpty();
 
         assertThat(getRoles(ADMIN, andi.getJid(), budi.getJid())).containsExactly(
                 userWithRoles(budi.getJid(), Set.of(CONTEST_ADMIN, TRAINING_ADMIN, PROBLEM_WRITER)),
@@ -207,10 +220,12 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertForbidden(() -> roleClient.setRoles(adminToken, superadminJid, ADMIN_ROLES));
         assertForbidden(() -> roleClient.setRoles(superadminToken, superadminJid, Set.of()));
-        assertThat(roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
+        var addResponse = roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
                 .addUsernames("superadmin")
                 .addRoles(CONTEST_ADMIN, PROBLEM_WRITER)
-                .build()).getAddedUserProfilesMap()).containsOnlyKeys("superadmin");
+                .build());
+        assertThat(addResponse.getAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).containsOnlyKeys("superadmin");
         assertThat(getRoles(ADMIN, Set.of(CONTEST_ADMIN, PROBLEM_WRITER), superadminJid)).isEmpty();
 
         assertForbidden(() -> roleClient.setRoles(adminToken, admin.getJid(), Set.of(PROBLEM_ADMIN)));
