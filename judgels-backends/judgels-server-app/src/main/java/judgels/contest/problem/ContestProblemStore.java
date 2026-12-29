@@ -125,6 +125,7 @@ public class ContestProblemStore {
                 .collect(Collectors.toMap(m -> m.problemJid, m -> m.alias));
         return problemJids
                 .stream()
+                .distinct()
                 .filter(problemAliases::containsKey)
                 .collect(Collectors.toMap(jid -> jid, problemAliases::get));
     }

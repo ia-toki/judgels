@@ -166,8 +166,10 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
     void download_submissions() throws IOException {
         Submission a = submit(CONTESTANT_A, problem1, "wa-40.cpp");
         Submission b = submit(CONTESTANT_B, problem2, "ac.cpp");
+        Submission c = submit(CONTESTANT_B, problem1, "ac.cpp");
         awaitGrading(a);
         awaitGrading(b);
+        awaitGrading(c);
 
         try (var response = submissionClient.downloadSubmission(contestantAToken, a.getJid())) {
             assertThat(getZipEntryNames(response)).containsExactly(a.getId() + "/wa-40.cpp");
@@ -181,13 +183,14 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
         try (var response = submissionClient.downloadSubmissions(supervisorBToken, params)) {
             assertThat(getZipEntryNames(response)).containsExactlyInAnyOrder(
                     "A/" + a.getId() + "_contestantA_40_wa-40.cpp",
-                    "B/" + b.getId() + "_contestantB_100_ac.cpp");
+                    "B/" + b.getId() + "_contestantB_100_ac.cpp",
+                    "A/" + c.getId() + "_contestantB_100_ac.cpp");
         }
         try (var response = submissionClient.downloadSubmissions(contestantAToken, params)) {
             assertThat(response.status()).isEqualTo(403);
         }
 
-        params.lastSubmissionId = b.getId();
+        params.lastSubmissionId = c.getId();
         try (var response = submissionClient.downloadSubmissions(supervisorBToken, params)) {
             assertThat(response.status()).isEqualTo(204);
         }
