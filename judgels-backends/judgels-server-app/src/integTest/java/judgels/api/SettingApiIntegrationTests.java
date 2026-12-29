@@ -2,15 +2,23 @@ package judgels.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
 import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.setting.AppSettings;
+import judgels.api.setting.AppSettingsUpdateData;
 import judgels.api.setting.EmailTemplate;
+import judgels.api.setting.EmailTemplateUpdateData;
 import judgels.api.setting.HomeSettings;
+import judgels.api.setting.HomeSettingsUpdateData;
+import judgels.api.setting.SessionSettings;
+import judgels.api.setting.SessionSettingsUpdateData;
 import judgels.api.setting.SettingUpdateData;
 import judgels.api.setting.Settings;
 import judgels.api.setting.TrainingAccountPasswordResetSettings;
+import judgels.api.setting.TrainingAccountPasswordResetSettingsUpdateData;
 import judgels.api.setting.TrainingAccountRegistrationSettings;
-import judgels.api.setting.TrainingGoogleAnalyticsSettings;
+import judgels.api.setting.TrainingAccountRegistrationSettingsUpdateData;
+import judgels.api.setting.TrainingGoogleAnalyticsSettingsUpdateData;
 import judgels.client.SettingClient;
 import org.junit.jupiter.api.Test;
 
@@ -29,13 +37,13 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(settings.getHome().getBanner()).isEqualTo(HomeSettings.DEFAULT_BANNER);
 
         Settings updated = settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .app(new AppSettings.Builder()
+                .app(new AppSettingsUpdateData.Builder()
                         .name("My Judge")
                         .slogan("Train hard")
                         .announcement("Maintenance tonight")
                         .footer("<a href=\"https://example.com/privacy\">Privacy Policy</a>")
                         .build())
-                .home(new HomeSettings.Builder()
+                .home(new HomeSettingsUpdateData.Builder()
                         .banner("<h1>Hello</h1>")
                         .build())
                 .build());
@@ -47,6 +55,23 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(updated.getHome().getBanner()).isEqualTo("<h1>Hello</h1>");
 
         assertThat(settingClient.getSettings(adminToken)).isEqualTo(updated);
+
+        Settings partiallyUpdated = settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
+                .app(new AppSettingsUpdateData.Builder()
+                        .name("Our Judge")
+                        .announcement("")
+                        .build())
+                .build());
+
+        assertThat(partiallyUpdated).isEqualTo(new Settings.Builder()
+                .from(updated)
+                .app(new AppSettings.Builder()
+                        .from(updated.getApp())
+                        .name("Our Judge")
+                        .announcement(Optional.empty())
+                        .build())
+                .build());
+        assertThat(settingClient.getSettings(adminToken)).isEqualTo(partiallyUpdated);
     }
 
     @Test
@@ -65,23 +90,51 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
                         .build());
 
-        TrainingAccountRegistrationSettings userRegistration = new TrainingAccountRegistrationSettings.Builder()
-                .enabled(true)
-                .recaptchaEnabled(false)
-                .activationEmailTemplate(EmailTemplate.of("Activate", "Code: {{emailCode}}"))
-                .build();
-        TrainingAccountPasswordResetSettings userResetPassword = new TrainingAccountPasswordResetSettings.Builder()
-                .enabled(true)
-                .requestEmailTemplate(EmailTemplate.of("Reset?", "Code: {{emailCode}}"))
-                .resetEmailTemplate(EmailTemplate.of("Reset", "Done, {{username}}"))
-                .build();
         Settings updated = settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountRegistration(userRegistration)
-                .trainingAccountPasswordReset(userResetPassword)
+                .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
+                        .enabled(true)
+                        .activationEmailTemplate(new EmailTemplateUpdateData.Builder()
+                                .subject("Activate")
+                                .build())
+                        .build())
+                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettingsUpdateData.Builder()
+                        .requestEmailTemplate(new EmailTemplateUpdateData.Builder()
+                                .body("Code: {{emailCode}}")
+                                .build())
+                        .build())
                 .build());
 
-        assertThat(updated.getTrainingAccountRegistration()).isEqualTo(userRegistration);
-        assertThat(updated.getTrainingAccountPasswordReset()).isEqualTo(userResetPassword);
+        assertThat(updated.getTrainingAccountRegistration())
+                .isEqualTo(new TrainingAccountRegistrationSettings.Builder()
+                        .from(settings.getTrainingAccountRegistration())
+                        .enabled(true)
+                        .activationEmailTemplate(EmailTemplate.of(
+                                "Activate",
+                                TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE.getBody()))
+                        .build());
+        assertThat(updated.getTrainingAccountPasswordReset())
+                .isEqualTo(new TrainingAccountPasswordResetSettings.Builder()
+                        .from(settings.getTrainingAccountPasswordReset())
+                        .requestEmailTemplate(EmailTemplate.of(
+                                TrainingAccountPasswordResetSettings.DEFAULT_REQUEST_EMAIL_TEMPLATE.getSubject(),
+                                "Code: {{emailCode}}"))
+                        .build());
+        assertThat(settingClient.getSettings(adminToken)).isEqualTo(updated);
+    }
+
+    @Test
+    void update_get_session_settings() {
+        settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
+                .session(new SessionSettingsUpdateData.Builder().maxConcurrentSessionsPerUser(5).build())
+                .build());
+        Settings updated = settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
+                .session(new SessionSettingsUpdateData.Builder().disableLogout(true).build())
+                .build());
+
+        assertThat(updated.getSession()).isEqualTo(new SessionSettings.Builder()
+                .disableLogout(true)
+                .maxConcurrentSessionsPerUser(5)
+                .build());
         assertThat(settingClient.getSettings(adminToken)).isEqualTo(updated);
     }
 
@@ -91,7 +144,7 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(settings.getTrainingGoogleAnalytics().getTrackingId()).isEmpty();
 
         Settings updated = settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingGoogleAnalytics(new TrainingGoogleAnalyticsSettings.Builder()
+                .trainingGoogleAnalytics(new TrainingGoogleAnalyticsSettingsUpdateData.Builder()
                         .trackingId("G-TEST")
                         .build())
                 .build());
@@ -105,28 +158,42 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         Settings before = settingClient.getSettings(adminToken);
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountRegistration(new TrainingAccountRegistrationSettings.Builder()
-                        .enabled(true)
+                .app(new AppSettingsUpdateData.Builder().name("").build())
+                .build()));
+
+        assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
+                .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
                         .recaptchaEnabled(true)
-                        .activationEmailTemplate(TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE)
                         .build())
                 .build()));
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountRegistration(new TrainingAccountRegistrationSettings.Builder()
-                        .enabled(true)
-                        .recaptchaEnabled(false)
-                        .activationEmailTemplate(EmailTemplate.of("Activate", "No code"))
+                .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
+                        .activationEmailTemplate(new EmailTemplateUpdateData.Builder().body("No code").build())
                         .build())
                 .build()));
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettings.Builder()
-                        .enabled(true)
-                        .requestEmailTemplate(EmailTemplate.of("Reset?", "No code"))
-                        .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
+                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettingsUpdateData.Builder()
+                        .requestEmailTemplate(new EmailTemplateUpdateData.Builder().body("No code").build())
                         .build())
                 .build()));
+
+        assertThat(settingClient.getSettings(adminToken)).isEqualTo(before);
+    }
+
+    @Test
+    void update_settings__null() throws Exception {
+        Settings before = settingClient.getSettings(adminToken);
+
+        String path = "/api/v2/settings";
+        assertNullRejected(adminToken, path, "{\"app\": null}", "app");
+        assertNullRejected(adminToken, path, "{\"app\": {\"name\": \"New\", \"footer\": null}}", "app.footer");
+        assertNullRejected(
+                adminToken,
+                path,
+                "{\"trainingAccountRegistration\": {\"activationEmailTemplate\": {\"body\": null}}}",
+                "trainingAccountRegistration.activationEmailTemplate.body");
 
         assertThat(settingClient.getSettings(adminToken)).isEqualTo(before);
     }

@@ -1,5 +1,5 @@
 import { APP_CONFIG } from '../../conf';
-import { get, put } from './http';
+import { get, post } from './http';
 
 const baseURL = `${APP_CONFIG.apiUrl}/v2/settings`;
 
@@ -9,6 +9,6 @@ export const settingAPI = {
   },
 
   updateSettings: (token, data) => {
-    return put(baseURL, token, data);
+    return post(baseURL, token, data);
   },
 };

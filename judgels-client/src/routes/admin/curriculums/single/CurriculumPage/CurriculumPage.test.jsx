@@ -78,4 +78,20 @@ describe('CurriculumPage', () => {
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
   });
+
+  test('general form, clearing the description', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /edit/i }));
+
+    await user.clear(document.querySelector('textarea[name="description"]'));
+
+    nockApi().post('/v2/curriculums/JIDCURRICULUM1', { name: 'Curriculum 1', description: '' }).reply(200);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
 });

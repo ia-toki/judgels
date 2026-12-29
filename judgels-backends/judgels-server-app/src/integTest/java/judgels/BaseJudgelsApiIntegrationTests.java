@@ -1,6 +1,7 @@
 package judgels;
 
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Files;
@@ -495,6 +497,26 @@ public abstract class BaseJudgelsApiIntegrationTests {
     protected static HttpResponse<String> fetch(String url) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).build();
         return HttpClient.newHttpClient().send(request, BodyHandlers.ofString());
+    }
+
+    /** Posts a JSON that a client cannot send, such as one with a null. */
+    protected static HttpResponse<String> postJson(String token, String path, String json)
+            throws IOException, InterruptedException {
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(getLocalUrl() + path))
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(json))
+                .build();
+        return HttpClient.newHttpClient().send(request, BodyHandlers.ofString());
+    }
+
+    protected static void assertNullRejected(String token, String path, String json, String field)
+            throws IOException, InterruptedException {
+
+        HttpResponse<String> response = postJson(token, path, json);
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("Field '" + field + "' cannot be null", "send an empty string");
     }
 
     /** Returns a source file whose name tells the fake grader its verdict; see {@link judgels.grading.FakeGrader}. */

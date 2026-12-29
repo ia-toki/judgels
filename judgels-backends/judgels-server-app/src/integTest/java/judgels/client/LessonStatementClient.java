@@ -17,7 +17,7 @@ public interface LessonStatementClient {
             @Param("lessonJid") String lessonJid,
             @Param("language") String language);
 
-    @RequestLine("POST /api/v4/lessons/{lessonJid}/statement?language={language}")
+    @RequestLine("PUT /api/v4/lessons/{lessonJid}/statement?language={language}")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     void updateStatement(
             @Param("token") String token,

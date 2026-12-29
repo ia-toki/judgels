@@ -50,7 +50,7 @@ export const contestAPI = {
   },
 
   resetVirtualContest: (token, contestJid) => {
-    return put(`${baseContestURL(contestJid)}/virtual/reset`, token);
+    return post(`${baseContestURL(contestJid)}/virtual/reset`, token);
   },
 
   getContestDescription: (token, contestJid) => {
@@ -58,6 +58,6 @@ export const contestAPI = {
   },
 
   updateContestDescription: (token, contestJid, description) => {
-    return post(`${baseContestURL(contestJid)}/description`, token, description);
+    return put(`${baseContestURL(contestJid)}/description`, token, description);
   },
 };

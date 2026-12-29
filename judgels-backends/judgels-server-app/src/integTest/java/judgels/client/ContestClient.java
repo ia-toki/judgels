@@ -36,7 +36,7 @@ public interface ContestClient {
     @Headers("Authorization: Bearer {token}")
     ContestDescription getContestDescription(@Param("token") String token, @Param("contestJid") String contestJid);
 
-    @RequestLine("POST /api/v2/contests/{contestJid}/description")
+    @RequestLine("PUT /api/v2/contests/{contestJid}/description")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     ContestDescription updateContestDescription(
             @Param("token") String token,
@@ -54,7 +54,7 @@ public interface ContestClient {
     @Headers("Authorization: Bearer {token}")
     void startVirtualContest(@Param("token") String token, @Param("contestJid") String contestJid);
 
-    @RequestLine("PUT /api/v2/contests/{contestJid}/virtual/reset")
+    @RequestLine("POST /api/v2/contests/{contestJid}/virtual/reset")
     @Headers("Authorization: Bearer {token}")
     void resetVirtualContest(@Param("token") String token, @Param("contestJid") String contestJid);
 

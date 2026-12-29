@@ -10,6 +10,7 @@ import judgels.contest.rating.ContestRatingModule;
 import judgels.core.JudgelsJerseyFeature;
 import judgels.core.JudgelsObjectMappers;
 import judgels.core.JudgelsSchedulerModule;
+import judgels.core.PartialUpdateDataJacksonModule;
 import judgels.core.auth.AuthModule;
 import judgels.core.mailer.MailerModule;
 import judgels.core.messaging.RabbitMQModule;
@@ -33,7 +34,8 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
 
     @Override
     public void initialize(Bootstrap<JudgelsServerApplicationConfiguration> bootstrap) {
-        JudgelsObjectMappers.configure(bootstrap.getObjectMapper());
+        JudgelsObjectMappers.configure(bootstrap.getObjectMapper())
+                .registerModule(new PartialUpdateDataJacksonModule());
 
         bootstrap.addBundle(hibernateBundle);
         bootstrap.addBundle(new MultiPartBundle());

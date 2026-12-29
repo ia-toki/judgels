@@ -1,5 +1,7 @@
 package judgels.user.info;
 
+import static com.google.common.base.Strings.emptyToNull;
+
 import jakarta.inject.Inject;
 import java.util.Collection;
 import java.util.Map;
@@ -29,6 +31,7 @@ public class UserInfoStore {
                 .collect(Collectors.toMap(m -> m.userJid, UserInfoStore::fromModel));
     }
 
+    /** Keeps the fields that are absent from the profile, and clears those that are empty strings. */
     public UserInfo upsertInfo(String userJid, UserInfo profile) {
         Optional<UserInfoModel> maybeModel = profileDao.selectByUserJid(userJid);
         if (maybeModel.isPresent()) {
@@ -44,15 +47,15 @@ public class UserInfoStore {
 
     private static void toModel(String userJid, UserInfo profile, UserInfoModel model) {
         model.userJid = userJid;
-        model.name = profile.getName().orElse(null);
-        model.gender = profile.getGender().orElse(null);
-        model.country = profile.getCountry().orElse(null);
-        model.homeAddress = profile.getHomeAddress().orElse(null);
-        model.institutionName = profile.getInstitutionName().orElse(null);
-        model.institutionCountry = profile.getInstitutionCountry().orElse(null);
-        model.institutionProvince = profile.getInstitutionProvince().orElse(null);
-        model.institutionCity = profile.getInstitutionCity().orElse(null);
-        model.shirtSize = profile.getShirtSize().orElse(null);
+        profile.getName().ifPresent(name -> model.name = emptyToNull(name));
+        profile.getGender().ifPresent(gender -> model.gender = emptyToNull(gender));
+        profile.getCountry().ifPresent(country -> model.country = emptyToNull(country));
+        profile.getHomeAddress().ifPresent(homeAddress -> model.homeAddress = emptyToNull(homeAddress));
+        profile.getInstitutionName().ifPresent(institutionName -> model.institutionName = emptyToNull(institutionName));
+        profile.getInstitutionCountry().ifPresent(institutionCountry -> model.institutionCountry = emptyToNull(institutionCountry));
+        profile.getInstitutionProvince().ifPresent(institutionProvince -> model.institutionProvince = emptyToNull(institutionProvince));
+        profile.getInstitutionCity().ifPresent(institutionCity -> model.institutionCity = emptyToNull(institutionCity));
+        profile.getShirtSize().ifPresent(shirtSize -> model.shirtSize = emptyToNull(shirtSize));
     }
 
     private static UserInfo fromModel(UserInfoModel model) {

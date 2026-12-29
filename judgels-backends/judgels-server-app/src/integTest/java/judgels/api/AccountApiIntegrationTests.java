@@ -10,8 +10,8 @@ import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.session.Credentials;
 import judgels.api.session.SessionWithRegistrationErrors;
 import judgels.api.setting.SettingUpdateData;
-import judgels.api.setting.TrainingAccountPasswordResetSettings;
-import judgels.api.setting.TrainingAccountRegistrationSettings;
+import judgels.api.setting.TrainingAccountPasswordResetSettingsUpdateData;
+import judgels.api.setting.TrainingAccountRegistrationSettingsUpdateData;
 import judgels.api.training.account.AccountPasswordResetData;
 import judgels.api.training.account.AccountRegistrationData;
 import judgels.api.training.account.AccountRegistrationErrors;
@@ -189,20 +189,16 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     private void setRegistrationEnabled(boolean enabled) {
         settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountRegistration(new TrainingAccountRegistrationSettings.Builder()
+                .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
                         .enabled(enabled)
-                        .recaptchaEnabled(false)
-                        .activationEmailTemplate(TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE)
                         .build())
                 .build());
     }
 
     private void setPasswordResetEnabled(boolean enabled) {
         settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettings.Builder()
+                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettingsUpdateData.Builder()
                         .enabled(enabled)
-                        .requestEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_REQUEST_EMAIL_TEMPLATE)
-                        .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
                         .build())
                 .build());
     }

@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { getCountryName } from '../../../../../assets/data/countries';
 import { FormTable } from '../../../../../components/forms/FormTable/FormTable';
-import { userInfoGender } from '../../../../../modules/api/userInfo';
+import { emptyUserInfo, userInfoGender } from '../../../../../modules/api/userInfo';
 import { updateUserInfoMutationOptions, userInfoQueryOptions } from '../../../../../modules/queries/userInfo';
 import UserInfoEditForm from '../UserInfoEditForm/UserInfoEditForm';
 
@@ -31,9 +31,12 @@ export function UserInfoSection({ user }) {
   ];
 
   const updateUserInfo = async data => {
-    await updateUserInfoMutation.mutateAsync(data, {
-      onSuccess: () => toastActions.showSuccessToast('User info updated.'),
-    });
+    await updateUserInfoMutation.mutateAsync(
+      { ...emptyUserInfo, ...data },
+      {
+        onSuccess: () => toastActions.showSuccessToast('User info updated.'),
+      }
+    );
     setIsEditing(false);
   };
 
@@ -49,20 +52,9 @@ export function UserInfoSection({ user }) {
 
   const renderContent = () => {
     if (isEditing) {
-      const initialValues = {
-        name: userInfo.name || '',
-        gender: userInfo.gender || '',
-        country: userInfo.country || '',
-        homeAddress: userInfo.homeAddress || '',
-        shirtSize: userInfo.shirtSize || '',
-        institutionName: userInfo.institutionName || '',
-        institutionCountry: userInfo.institutionCountry || '',
-        institutionProvince: userInfo.institutionProvince || '',
-        institutionCity: userInfo.institutionCity || '',
-      };
       return (
         <UserInfoEditForm
-          initialValues={initialValues}
+          initialValues={{ ...emptyUserInfo, ...userInfo }}
           onSubmit={updateUserInfo}
           onCancel={() => setIsEditing(false)}
         />

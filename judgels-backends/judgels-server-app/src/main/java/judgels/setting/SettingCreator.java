@@ -2,7 +2,9 @@ package judgels.setting;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import judgels.api.setting.AppSettings;
+import judgels.api.setting.AppSettingsUpdateData;
 import judgels.api.setting.HomeSettings;
+import judgels.api.setting.HomeSettingsUpdateData;
 import judgels.api.setting.SettingUpdateData;
 import judgels.api.setting.Settings;
 
@@ -19,24 +21,22 @@ public class SettingCreator {
         AppSettings app = settings.getApp();
         HomeSettings home = settings.getHome();
 
-        boolean appInitialized = !app.getName().isEmpty() && !app.getSlogan().isEmpty();
-        boolean homeInitialized = !home.getBanner().isEmpty();
-
-        SettingUpdateData.Builder data = new SettingUpdateData.Builder();
-        if (!appInitialized) {
-            data.app(new AppSettings.Builder()
-                    .name(app.getName().isEmpty() ? AppSettings.DEFAULT_NAME : app.getName())
-                    .slogan(app.getSlogan().isEmpty() ? AppSettings.DEFAULT_SLOGAN : app.getSlogan())
-                    .announcement(app.getAnnouncement())
-                    .footer(app.getFooter())
-                    .build());
+        AppSettingsUpdateData.Builder appData = new AppSettingsUpdateData.Builder();
+        if (app.getName().isEmpty()) {
+            appData.name(AppSettings.DEFAULT_NAME);
         }
-        if (!homeInitialized) {
-            data.home(new HomeSettings.Builder()
-                    .banner(HomeSettings.DEFAULT_BANNER)
-                    .build());
+        if (app.getSlogan().isEmpty()) {
+            appData.slogan(AppSettings.DEFAULT_SLOGAN);
         }
 
-        settingStore.updateSettings(data.build());
+        HomeSettingsUpdateData.Builder homeData = new HomeSettingsUpdateData.Builder();
+        if (home.getBanner().isEmpty()) {
+            homeData.banner(HomeSettings.DEFAULT_BANNER);
+        }
+
+        settingStore.updateSettings(new SettingUpdateData.Builder()
+                .app(appData.build())
+                .home(homeData.build())
+                .build());
     }
 }

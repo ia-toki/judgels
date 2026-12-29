@@ -11,7 +11,7 @@ public interface SettingClient {
     @Headers("Authorization: Bearer {token}")
     Settings getSettings(@Param("token") String token);
 
-    @RequestLine("PUT /api/v2/settings")
+    @RequestLine("POST /api/v2/settings")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     Settings updateSettings(@Param("token") String token, SettingUpdateData data);
 }

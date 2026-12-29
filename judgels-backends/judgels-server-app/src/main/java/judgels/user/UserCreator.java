@@ -83,7 +83,6 @@ public class UserCreator {
 
             User user;
             Optional<User> existingUser;
-            UserInfo existingInfo;
             Optional<String> jid = getCsvValue(headerMap, line, "jid");
             Optional<String> username = getCsvValue(headerMap, line, "username");
             Optional<String> password = getCsvValue(headerMap, line, "password");
@@ -109,7 +108,6 @@ public class UserCreator {
                     return result;
                 }
                 result.updatedUsernames.add(user.getUsername());
-                existingInfo = infoStore.getInfo(user.getJid());
             } else {
                 String key = jid.orElse(username.orElse(""));
 
@@ -141,10 +139,9 @@ public class UserCreator {
                     return result;
                 }
                 result.createdUsernames.add(username.get());
-                existingInfo = new UserInfo.Builder().build();
             }
 
-            UserInfo.Builder info = new UserInfo.Builder().from(existingInfo);
+            UserInfo.Builder info = new UserInfo.Builder();
             getCsvValue(headerMap, line, "name").ifPresent(info::name);
             getCsvValue(headerMap, line, "country").ifPresent(info::country);
             getCsvValue(headerMap, line, "institution_name").ifPresent(info::institutionName);

@@ -11,13 +11,15 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
-import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import java.util.Optional;
 import judgels.api.setting.EmailTemplate;
 import judgels.api.setting.SettingUpdateData;
 import judgels.api.setting.Settings;
+import judgels.api.setting.TrainingAccountPasswordResetSettings;
+import judgels.api.setting.TrainingAccountRegistrationSettings;
 import judgels.core.api.AuthHeader;
 import judgels.core.mailer.Mailer;
 import judgels.core.recaptcha.RecaptchaVerifier;
@@ -45,7 +47,7 @@ public class SettingResource {
         return getSettingsWithConfig();
     }
 
-    @PUT
+    @POST
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
@@ -55,9 +57,10 @@ public class SettingResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
-        checkValid(data);
 
+        // The updated settings are checked as a whole, and a failed check rolls the update back.
         store.updateSettings(data);
+        checkValid(data, store.getSettings());
 
         return getSettingsWithConfig();
     }
@@ -70,21 +73,28 @@ public class SettingResource {
                 .build();
     }
 
-    private void checkValid(SettingUpdateData data) {
-        data.getTrainingAccountRegistration().ifPresent(registration -> {
+    private void checkValid(SettingUpdateData data, Settings updatedSettings) {
+        if (data.getApp().isPresent() && updatedSettings.getApp().getName().isEmpty()) {
+            throw new BadRequestException("App name cannot be empty");
+        }
+        if (data.getTrainingAccountRegistration().isPresent()) {
+            TrainingAccountRegistrationSettings registration = updatedSettings.getTrainingAccountRegistration();
             checkTrainingEnabled();
             checkMailerConfigured(registration.getEnabled());
             if (registration.getRecaptchaEnabled() && recaptchaVerifier.isEmpty()) {
                 throw new BadRequestException("reCAPTCHA cannot be enabled without the recaptcha config");
             }
             checkHasEmailCode(registration.getActivationEmailTemplate());
-        });
-        data.getTrainingAccountPasswordReset().ifPresent(passwordReset -> {
+        }
+        if (data.getTrainingAccountPasswordReset().isPresent()) {
+            TrainingAccountPasswordResetSettings passwordReset = updatedSettings.getTrainingAccountPasswordReset();
             checkTrainingEnabled();
             checkMailerConfigured(passwordReset.getEnabled());
             checkHasEmailCode(passwordReset.getRequestEmailTemplate());
-        });
-        data.getTrainingGoogleAnalytics().ifPresent(googleAnalytics -> checkTrainingEnabled());
+        }
+        if (data.getTrainingGoogleAnalytics().isPresent()) {
+            checkTrainingEnabled();
+        }
     }
 
     private void checkTrainingEnabled() {

@@ -50,7 +50,7 @@ describe('ContestDescriptionSection', () => {
     await user.clear(description);
     await user.type(description, 'new description');
 
-    nockApi().post('/v2/contests/contestJid/description', { description: 'new description' }).reply(200);
+    nockApi().put('/v2/contests/contestJid/description', { description: 'new description' }).reply(200);
 
     const submitButton = screen.getByRole('button', { name: /save/i });
     await user.click(submitButton);

@@ -50,6 +50,18 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(lessonClient.getLesson(adminToken, lesson.getJid())).isEqualTo(lesson);
         assertThat(lessonClient.getLessonBySlug(adminToken, "lesson-new")).isEqualTo(lesson);
         assertNotFound(() -> lessonClient.getLessonBySlug(adminToken, "lesson-a"));
+
+        lesson = lessonClient.updateLesson(adminToken, lesson.getJid(), new LessonUpdateData.Builder()
+                .slug("lesson-newer")
+                .build());
+        assertThat(lesson.getSlug()).isEqualTo("lesson-newer");
+        assertThat(lesson.getAdditionalNote()).isEqualTo("This is a new lesson");
+
+        lesson = lessonClient.updateLesson(adminToken, lesson.getJid(), new LessonUpdateData.Builder()
+                .additionalNote("")
+                .build());
+        assertThat(lesson.getSlug()).isEqualTo("lesson-newer");
+        assertThat(lesson.getAdditionalNote()).isEmpty();
     }
 
     @Test

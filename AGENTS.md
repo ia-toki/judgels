@@ -6,6 +6,7 @@ Before changing code in a folder, read its `AGENTS.md` if it has one.
 
 - **Domain language:** `GLOSSARY.md` defines the domain terms. Read it before naming a domain concept in code, an API or the UI.
 - **API naming:** an endpoint has one name on every surface: the resource method, the Feign client method and the client API function are spelled the same. The name is a verb followed by the resource's noun, which is the resource name without its container: `ContestAnnouncementResource.getAnnouncements`, `ContestItemSubmissionResource.getLatestItemSubmissions`, `UserRoleResource.setRoles`. A resource with no container keeps its whole name: `ContestResource.getContestBySlug`.
+- **Updates:** `POST` changes only the fields that are sent, and `PUT` replaces the whole thing. In a `POST`, an empty string clears a text field, and a null is rejected, because it would read the same as a field left out. Its request body extends `PartialUpdateData`, with every field `Optional`. In the client, a form must send `''` for a cleared field, which the form library turns into `undefined`.
 
 ## Testing
 

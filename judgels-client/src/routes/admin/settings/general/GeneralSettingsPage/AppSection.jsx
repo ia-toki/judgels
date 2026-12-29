@@ -11,6 +11,7 @@ import { FormRichTextArea } from '../../../../../components/forms/FormRichTextAr
 import { FormTable } from '../../../../../components/forms/FormTable/FormTable';
 import { FormTableTextInput } from '../../../../../components/forms/FormTableTextInput/FormTableTextInput';
 import { FormUnsavedChangesAlert } from '../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
+import { Required } from '../../../../../components/forms/validations';
 import { updateSettingsMutationOptions } from '../../../../../modules/queries/setting';
 
 import * as toastActions from '../../../../../modules/toast/toastActions';
@@ -32,7 +33,7 @@ export function AppSection({ app }) {
       {
         app: {
           name: values.name,
-          slogan: values.slogan,
+          slogan: values.slogan || '',
           announcement: values.announcement || '',
           footer: values.footer || '',
         },
@@ -70,7 +71,7 @@ export function AppSection({ app }) {
                 <FormUnsavedChangesAlert />
                 <HTMLTable striped>
                   <tbody>
-                    <Field component={FormTableTextInput} fixedKey name="name" label="Name" />
+                    <Field component={FormTableTextInput} fixedKey name="name" label="Name" validate={Required} />
                     <Field component={FormTableTextInput} fixedKey name="slogan" label="Slogan" />
                   </tbody>
                 </HTMLTable>

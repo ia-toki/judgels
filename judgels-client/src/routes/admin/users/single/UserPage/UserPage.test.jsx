@@ -129,7 +129,7 @@ describe('UserPage', () => {
     await user.type(institutionCity, 'London');
 
     nockApi()
-      .put('/v2/users/JIDUSER123/info', {
+      .post('/v2/users/JIDUSER123/info', {
         name: 'Caca',
         gender: 'FEMALE',
         country: 'US',
@@ -151,6 +151,39 @@ describe('UserPage', () => {
         institutionProvince: 'England',
         institutionCity: 'London',
       });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('info form, clearing every field', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /edit/i }));
+
+    for (const input of document.querySelectorAll('form input, form textarea')) {
+      await user.clear(input);
+    }
+    for (const select of screen.getAllByRole('combobox')) {
+      await user.selectOptions(select, '');
+    }
+
+    nockApi()
+      .post('/v2/users/JIDUSER123/info', {
+        name: '',
+        gender: '',
+        country: '',
+        homeAddress: '',
+        shirtSize: '',
+        institutionName: '',
+        institutionCountry: '',
+        institutionProvince: '',
+        institutionCity: '',
+      })
+      .reply(200, {});
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 

@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.setting.AppSettings;
+import judgels.api.setting.AppSettingsUpdateData;
 import judgels.api.setting.HomeSettings;
+import judgels.api.setting.HomeSettingsUpdateData;
 import judgels.api.setting.SettingUpdateData;
-import judgels.api.setting.TrainingAccountPasswordResetSettings;
-import judgels.api.setting.TrainingAccountRegistrationSettings;
-import judgels.api.setting.TrainingGoogleAnalyticsSettings;
+import judgels.api.setting.TrainingAccountPasswordResetSettingsUpdateData;
+import judgels.api.setting.TrainingAccountRegistrationSettingsUpdateData;
+import judgels.api.setting.TrainingGoogleAnalyticsSettingsUpdateData;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.web.UserWebConfig;
 import judgels.client.SettingClient;
@@ -49,26 +51,22 @@ class UserWebApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(superadminConfig.getRoles()).containsExactlyInAnyOrder(UserRole.values());
 
         settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
-                .app(new AppSettings.Builder()
+                .app(new AppSettingsUpdateData.Builder()
                         .name("Updated")
                         .slogan("Updated slogan")
                         .announcement("Hi")
                         .footer("<a href=\"https://example.com/privacy\">Privacy Policy</a>")
                         .build())
-                .home(new HomeSettings.Builder()
+                .home(new HomeSettingsUpdateData.Builder()
                         .banner("<h1>Updated</h1>")
                         .build())
-                .trainingAccountRegistration(new TrainingAccountRegistrationSettings.Builder()
+                .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
                         .enabled(true)
-                        .recaptchaEnabled(false)
-                        .activationEmailTemplate(TrainingAccountRegistrationSettings.DEFAULT_ACTIVATION_EMAIL_TEMPLATE)
                         .build())
-                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettings.Builder()
+                .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettingsUpdateData.Builder()
                         .enabled(true)
-                        .requestEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_REQUEST_EMAIL_TEMPLATE)
-                        .resetEmailTemplate(TrainingAccountPasswordResetSettings.DEFAULT_RESET_EMAIL_TEMPLATE)
                         .build())
-                .trainingGoogleAnalytics(new TrainingGoogleAnalyticsSettings.Builder()
+                .trainingGoogleAnalytics(new TrainingGoogleAnalyticsSettingsUpdateData.Builder()
                         .trackingId("G-TEST")
                         .build())
                 .build());

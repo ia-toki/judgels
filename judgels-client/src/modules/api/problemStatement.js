@@ -1,7 +1,7 @@
 import { stringify } from 'query-string';
 
 import { APP_CONFIG } from '../../conf';
-import { delete_, download, get, post, postMultipart } from './http';
+import { delete_, download, get, post, postMultipart, put } from './http';
 import { baseProblemURL } from './problem';
 
 const baseURL = problemJid => `${baseProblemURL(problemJid)}/statement`;
@@ -24,7 +24,7 @@ export const problemStatementAPI = {
 
   updateStatement: (token, problemJid, language, statement) => {
     const params = stringify({ language });
-    return post(`${baseURL(problemJid)}?${params}`, token, statement);
+    return put(`${baseURL(problemJid)}?${params}`, token, statement);
   },
 
   getStatementLanguages: (token, problemJid) => {

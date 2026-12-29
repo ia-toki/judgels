@@ -1,7 +1,7 @@
 import { stringify } from 'query-string';
 
 import { APP_CONFIG } from '../../conf';
-import { delete_, download, get, post, postMultipart } from './http';
+import { delete_, download, get, post, postMultipart, put } from './http';
 import { baseLessonURL } from './lesson';
 
 const baseURL = lessonJid => `${baseLessonURL(lessonJid)}/statement`;
@@ -24,7 +24,7 @@ export const lessonStatementAPI = {
 
   updateStatement: (token, lessonJid, language, statement) => {
     const params = stringify({ language });
-    return post(`${baseURL(lessonJid)}?${params}`, token, statement);
+    return put(`${baseURL(lessonJid)}?${params}`, token, statement);
   },
 
   getStatementLanguages: (token, lessonJid) => {

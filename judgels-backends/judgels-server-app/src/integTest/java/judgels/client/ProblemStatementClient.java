@@ -17,7 +17,7 @@ public interface ProblemStatementClient {
             @Param("problemJid") String problemJid,
             @Param("language") String language);
 
-    @RequestLine("POST /api/v4/problems/{problemJid}/statement?language={language}")
+    @RequestLine("PUT /api/v4/problems/{problemJid}/statement?language={language}")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     void updateStatement(
             @Param("token") String token,

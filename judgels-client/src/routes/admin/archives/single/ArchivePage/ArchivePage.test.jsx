@@ -102,4 +102,27 @@ describe('ArchivePage', () => {
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
   });
+
+  test('general form, clearing the description', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /edit/i }));
+
+    await user.clear(document.querySelector('textarea[name="description"]'));
+
+    nockApi()
+      .post('/v2/archives/JIDARCHIVE1', {
+        slug: 'archive-1',
+        name: 'Archive 1',
+        category: 'Category 1',
+        description: '',
+      })
+      .reply(200);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
 });
