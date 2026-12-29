@@ -20,6 +20,7 @@ describe('gradingConfigForm', () => {
       sampleTestCases: [],
       testGroups: [{ testCases: [], subtaskIds: [] }],
       customScorer: '',
+      roundingMode: 'ROUND',
     });
     expect(toConfig('Batch', config, values)).toEqual(config);
   });
@@ -35,6 +36,7 @@ describe('gradingConfigForm', () => {
       testGroups: [],
       subtaskPoints: emptyPoints(12),
       customScorer: '',
+      roundingMode: 'ROUND',
     });
     expect(toConfig('BatchWithSubtasks', config, values)).toEqual(config);
   });
@@ -84,6 +86,7 @@ describe('gradingConfigForm', () => {
       ],
       subtaskPoints: ['30', '70', ...emptyPoints(10)],
       customScorer: 'scorer.cpp',
+      roundingMode: 'ROUND',
     });
     expect(toConfig('BatchWithSubtasks', config, values)).toEqual(config);
   });
@@ -152,7 +155,7 @@ describe('gradingConfigForm', () => {
     expect(toConfig('Functional', config, { ...values, sourceFileFieldKeys: 'encoder, decoder' })).toEqual(config);
   });
 
-  test('keeps what the form does not show', () => {
+  test('converts the rounding mode', () => {
     const config = {
       timeLimit: 2000,
       memoryLimit: 65536,
@@ -163,7 +166,16 @@ describe('gradingConfigForm', () => {
       scoringConfig: { roundingMode: 'FLOOR' },
     };
 
-    expect(toConfig('Batch', config, toFormValues('Batch', config)).scoringConfig).toEqual({ roundingMode: 'FLOOR' });
+    const values = toFormValues('Batch', config);
+    expect(values.roundingMode).toEqual('FLOOR');
+    expect(toConfig('Batch', config, values)).toEqual(config);
+    expect(toConfig('Batch', config, { ...values, roundingMode: 'ROUND' }).scoringConfig).toBeUndefined();
+  });
+
+  test('keeps what the form does not show', () => {
+    const config = { timeLimit: 0, memoryLimit: 0, testData: [], other: 'value' };
+
+    expect(toConfig('OutputOnly', config, toFormValues('OutputOnly', config)).other).toEqual('value');
   });
 
   test('validates', () => {

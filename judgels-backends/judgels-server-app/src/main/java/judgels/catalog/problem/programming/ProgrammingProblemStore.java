@@ -14,7 +14,6 @@ import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
 import judgels.grading.api.GradingConfig;
 import judgels.grading.api.LanguageRestriction;
-import judgels.grading.api.Osn2024Hacks;
 import judgels.grading.api.ScoringConfig;
 import judgels.grading.engines.GradingEngineRegistry;
 
@@ -50,9 +49,6 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     public GradingConfig getGradingConfig(String userJid, String problemJid) {
         String gradingEngine = problemFs.readFromFile(getGradingEngineFilePath(userJid, problemJid));
         String gradingConfig = problemFs.readFromFile(getGradingConfigFilePath(userJid, problemJid));
-
-        // HACK for OSN 2024
-        gradingConfig = Osn2024Hacks.checkForHack(problemJid, gradingConfig);
 
         try {
             return GradingEngineRegistry.getInstance().get(gradingEngine).parseConfig(mapper, gradingConfig);

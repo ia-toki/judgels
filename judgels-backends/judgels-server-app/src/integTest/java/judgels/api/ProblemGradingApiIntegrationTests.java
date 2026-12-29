@@ -33,6 +33,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         ObjectNode config = gradingConfig.getConfig().deepCopy();
         config.put("timeLimit", 3000);
+        config.putObject("scoringConfig").put("roundingMode", "FLOOR");
         config.set("testData", MAPPER.readTree("["
                 + "{\"id\":0,\"testCases\":["
                 + "{\"input\":\"sample_1.in\",\"output\":\"sample_1.out\",\"subtaskIds\":[0]}]},"

@@ -26,7 +26,6 @@ import judgels.grading.api.GradingRequest;
 import judgels.grading.api.GradingResponse;
 import judgels.grading.api.GradingResult;
 import judgels.grading.api.GradingSource;
-import judgels.grading.api.Osn2024Hacks;
 import judgels.grading.api.SandboxFactory;
 import judgels.grading.api.SourceFile;
 import judgels.grading.api.SubmissionSource;
@@ -242,10 +241,6 @@ public class GradingWorker {
     private GradingConfig parseGradingConfig(Path problemGradingDir, GradingEngine engine) throws IOException {
         Path gradingConfig = problemGradingDir.resolve("config.json");
         String configAsJson = Files.readString(gradingConfig, StandardCharsets.UTF_8);
-
-        // HACK for OSN 2024
-        configAsJson = Osn2024Hacks.checkForHack(request.getProblemJid(), configAsJson);
-
         return engine.parseConfig(MAPPER, configAsJson);
     }
 

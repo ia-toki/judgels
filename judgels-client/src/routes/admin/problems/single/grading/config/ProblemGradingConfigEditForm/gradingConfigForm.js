@@ -1,4 +1,10 @@
-import { hasSubtasks, isFunctional, isInteractive, isOutputOnly } from '../../../../../../../modules/api/gradingEngine';
+import {
+  ScoringRoundingMode,
+  hasSubtasks,
+  isFunctional,
+  isInteractive,
+  isOutputOnly,
+} from '../../../../../../../modules/api/gradingEngine';
 
 // The fewest subtasks the form offers: as checkboxes to assign, and as rows of points.
 export const MIN_SUBTASK_COUNT = 12;
@@ -61,6 +67,7 @@ export function toFormValues(engine, config) {
   if (fields.communicator) {
     values.communicator = config.communicator || '';
   }
+  values.roundingMode = config.scoringConfig?.roundingMode || ScoringRoundingMode.Round;
   return values;
 }
 
@@ -133,6 +140,8 @@ export function toConfig(engine, config, values) {
   if (fields.communicator) {
     newConfig.communicator = values.communicator || undefined;
   }
+  newConfig.scoringConfig =
+    values.roundingMode === ScoringRoundingMode.Round ? undefined : { roundingMode: values.roundingMode };
   return newConfig;
 }
 

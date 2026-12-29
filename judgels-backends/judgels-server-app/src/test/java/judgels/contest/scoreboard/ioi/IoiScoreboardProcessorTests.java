@@ -21,6 +21,7 @@ import judgels.contest.scoreboard.ScoreboardProcessParams;
 import judgels.contest.scoreboard.ScoreboardProcessResult;
 import judgels.grading.api.LanguageRestriction;
 import judgels.grading.api.ScoringConfig;
+import judgels.grading.api.ScoringRoundingMode;
 import judgels.grading.api.Verdict;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -171,6 +172,31 @@ class IoiScoreboardProcessorTests extends BaseProgrammingScoreboardProcessorTest
                             "p1", Map.of(),
                             "p2", Map.of(1, 80.0, 2, 15.0)))
                     .build());
+        }
+
+        @Test
+        void different_rounding_modes() {
+            ScoreboardProcessResult result = process(params()
+                    .incrementalContent(new IoiScoreboardIncrementalContent.Builder()
+                            .putScoresMapsByContestantJid("c1", Map.of("p1", empty(), "p2", empty()))
+                            .putMaxScorePerSubtaskMapsByContestantJid("c1", Map.of(
+                                    "p1", Map.of(1, 30.7),
+                                    "p2", Map.of(1, 30.7)))
+                            .build())
+                    .styleModuleConfig(styleModuleConfig)
+                    .problemScoringConfigsMap(Map.of(
+                            "p1", ScoringConfig.DEFAULT,
+                            "p2", new ScoringConfig.Builder().roundingMode(ScoringRoundingMode.FLOOR).build()))
+                    .programmingSubmissions(List.of(
+                            createMilliSubmission(1, 20, "c1", "p1", 20, Verdict.OK, 0, 20),
+                            createMilliSubmission(2, 20, "c1", "p2", 20, Verdict.OK, 0, 20))));
+
+            assertThat(result.getEntries()).contains(
+                    entry(1, "c1")
+                            .addScores(of(51), of(50))
+                            .totalScores(101)
+                            .lastAffectingPenalty(15)
+                            .build());
         }
     }
 
