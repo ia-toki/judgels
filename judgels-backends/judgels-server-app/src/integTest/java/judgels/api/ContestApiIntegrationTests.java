@@ -17,6 +17,9 @@ import judgels.api.contest.ContestDescription;
 import judgels.api.contest.ContestRole;
 import judgels.api.contest.ContestStyle;
 import judgels.api.contest.ContestUpdateData;
+import judgels.api.contest.module.ContestModulesConfig;
+import judgels.api.contest.module.IcpcStyleModuleConfig;
+import judgels.api.contest.module.TrocStyleModuleConfig;
 import judgels.client.ContestClient.GetContestsParams;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +33,10 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(contest.getSlug()).isEqualTo("contest-a");
         assertThat(contest.getName()).isEqualTo("contest-a");
         assertThat(contest.getStyle()).isEqualTo(ContestStyle.ICPC);
-        assertThat(contest.getBeginTime()).isAfter(Instant.now());
+        assertThat(contest.getBeginTime()).isEqualTo(Instant.parse("2100-01-01T00:00:00Z"));
+        assertThat(contest.getDuration()).isEqualTo(Duration.ofHours(5));
+        assertThat(moduleClient.getModulesConfig(adminToken, contest.getJid()).getIcpcStyle())
+                .contains(new IcpcStyleModuleConfig.Builder().build());
         assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
         assertThat(contestClient.getContestBySlug(adminToken, "contest-a")).isEqualTo(contest);
 
@@ -50,6 +56,30 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
         assertThat(contestClient.getContestBySlug(adminToken, "contest-new")).isEqualTo(contest);
         assertNotFound(() -> contestClient.getContestBySlug(adminToken, "contest-a"));
+    }
+
+    @Test
+    void create_contest__with_all_fields() {
+        Instant beginTime = Instant.ofEpochSecond(42);
+        Contest contest = contestClient.createContest(adminToken, new ContestCreateData.Builder()
+                .slug("contest-a")
+                .name("Contest A")
+                .style(ContestStyle.TROC)
+                .beginTime(beginTime)
+                .duration(Duration.ofHours(3))
+                .build());
+
+        assertThat(contest.getSlug()).isEqualTo("contest-a");
+        assertThat(contest.getName()).isEqualTo("Contest A");
+        assertThat(contest.getStyle()).isEqualTo(ContestStyle.TROC);
+        assertThat(contest.getBeginTime()).isEqualTo(beginTime);
+        assertThat(contest.getDuration()).isEqualTo(Duration.ofHours(3));
+        assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
+
+        // The default penalty of TROC differs from that of ICPC, so this fails if the ICPC module is set up instead.
+        ContestModulesConfig config = moduleClient.getModulesConfig(adminToken, contest.getJid());
+        assertThat(config.getTrocStyle()).contains(new TrocStyleModuleConfig.Builder().build());
+        assertThat(config.getIcpcStyle()).isEmpty();
     }
 
     @Test
@@ -240,10 +270,10 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     private Contest createContest(String slug, String name) {
-        return contestClient.updateContest(
-                adminToken,
-                createContest(slug).getJid(),
-                new ContestUpdateData.Builder().name(name).build());
+        return contestClient.createContest(adminToken, new ContestCreateData.Builder()
+                .slug(slug)
+                .name(name)
+                .build());
     }
 
     private List<Contest> searchContests(String term) {

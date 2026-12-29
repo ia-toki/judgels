@@ -28,6 +28,10 @@ import judgels.persistence.model.ContestModel_;
 
 @Singleton
 public class ContestStore {
+    // 1 January 2100, far enough that an unfinished contest doesn't start by accident.
+    private static final Instant DEFAULT_BEGIN_TIME = Instant.ofEpochSecond(4102444800L);
+    private static final Duration DEFAULT_DURATION = Duration.ofHours(5);
+
     private final ContestDao contestDao;
 
     @Inject
@@ -119,18 +123,18 @@ public class ContestStore {
                 .all(), ContestStore::fromModel);
     }
 
-    public Contest createContest(ContestCreateData contestCreateData) {
-        if (contestDao.selectBySlug(contestCreateData.getSlug()).isPresent()) {
-            throw ContestErrors.slugAlreadyExists(contestCreateData.getSlug());
+    public Contest createContest(ContestCreateData data) {
+        if (contestDao.selectBySlug(data.getSlug()).isPresent()) {
+            throw ContestErrors.slugAlreadyExists(data.getSlug());
         }
 
         ContestModel model = new ContestModel();
-        model.slug = contestCreateData.getSlug();
-        model.name = contestCreateData.getSlug();
+        model.slug = data.getSlug();
+        model.name = data.getName().orElse(data.getSlug());
         model.description = "";
-        model.style = ContestStyle.ICPC.name();
-        model.beginTime = Instant.ofEpochSecond(4102444800L); // 1 January 2100
-        model.duration = Duration.ofHours(5).toMillis();
+        model.style = data.getStyle().orElse(ContestStyle.ICPC).name();
+        model.beginTime = data.getBeginTime().orElse(DEFAULT_BEGIN_TIME);
+        model.duration = data.getDuration().orElse(DEFAULT_DURATION).toMillis();
 
         return fromModel(contestDao.insert(model));
     }

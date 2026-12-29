@@ -157,6 +157,11 @@ public class ContestModuleStore {
         config.getVirtual().ifPresent(c -> upsertVirtualModule(contestJid, c));
     }
 
+    /** Stores the default config of the style, for a contest that has no style config yet. */
+    public void setUpStyleModule(String contestJid, ContestStyle contestStyle) {
+        upsertStyleConfig(contestJid, getStyleModuleConfig(contestJid, contestStyle));
+    }
+
     public void upsertTrocStyleModule(String contestJid, TrocStyleModuleConfig config) {
         upsertStyleConfig(contestJid, config);
     }
