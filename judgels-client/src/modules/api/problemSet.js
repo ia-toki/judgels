@@ -6,6 +6,7 @@ import { get, post } from './http';
 export const ProblemSetErrors = {
   SlugAlreadyExists: 'ProblemSetSlugAlreadyExists',
   ArchiveSlugNotFound: 'ArchiveSlugNotFound',
+  ProblemSlugsNotAllowed: 'ProblemSetProblemSlugsNotAllowed',
   ContestSlugsNotAllowed: 'ContestSlugsNotAllowed',
 };
 

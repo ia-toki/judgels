@@ -167,13 +167,13 @@ public class ProblemStore extends BaseProblemStore {
         return query.all().stream().collect(toMap(m -> m.slug, m -> m.jid));
     }
 
-    private static ProblemType getProblemType(ProblemModel model) {
-        if (model.jid.startsWith("JIDPROG")) {
+    public static ProblemType getProblemType(String problemJid) {
+        if (problemJid.startsWith("JIDPROG")) {
             return ProblemType.PROGRAMMING;
-        } else if (model.jid.startsWith("JIDBUND")) {
+        } else if (problemJid.startsWith("JIDBUND")) {
             return ProblemType.BUNDLE;
         } else {
-            throw new IllegalStateException("Unknown problem type: " + model.jid);
+            throw new IllegalStateException("Unknown problem type: " + problemJid);
         }
     }
 
@@ -185,7 +185,7 @@ public class ProblemStore extends BaseProblemStore {
                 .additionalNote(model.additionalNote)
                 .authorJid(model.createdBy)
                 .lastUpdateTime(model.updatedAt)
-                .type(getProblemType(model))
+                .type(getProblemType(model.jid))
                 .build();
     }
 }

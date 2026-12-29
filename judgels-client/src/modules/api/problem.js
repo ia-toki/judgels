@@ -22,6 +22,7 @@ export const ProblemSetterRole = {
 
 export const ProblemErrors = {
   SlugAlreadyExists: 'ProblemSlugAlreadyExists',
+  TypesMismatched: 'ProblemTypesMismatched',
   SetterUsernamesNotFound: 'ProblemSetterUsernamesNotFound',
   PartnerUsernamesNotFound: 'ProblemPartnerUsernamesNotFound',
   PartnerUsernamesNotWriters: 'ProblemPartnerUsernamesNotWriters',

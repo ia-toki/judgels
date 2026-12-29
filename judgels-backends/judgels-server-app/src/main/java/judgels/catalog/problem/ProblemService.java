@@ -68,6 +68,10 @@ public class ProblemService {
         }
     }
 
+    public ProblemType getProblemType(String problemJid) {
+        return ProblemStore.getProblemType(problemJid);
+    }
+
     public ProblemInfo getProblem(String problemJid) {
         Problem problem = problemStore.getProblemByJid(problemJid).get();
 

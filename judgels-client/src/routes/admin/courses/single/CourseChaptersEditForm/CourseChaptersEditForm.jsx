@@ -6,6 +6,7 @@ import { ActionButtons } from '../../../../../components/ActionButtons/ActionBut
 import { FormTextArea } from '../../../../../components/forms/FormTextArea/FormTextArea';
 import { FormUnsavedChangesAlert } from '../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
 import { Max100Lines, Required, composeValidators } from '../../../../../components/forms/validations';
+import { withSubmissionError } from '../../../../../modules/form/submissionError';
 
 export default function CourseChaptersEditForm({ onSubmit, initialValues, validator, onCancel }) {
   const chaptersField = {
@@ -19,7 +20,7 @@ export default function CourseChaptersEditForm({ onSubmit, initialValues, valida
   };
 
   return (
-    <Form onSubmit={onSubmit} initialValues={initialValues}>
+    <Form onSubmit={withSubmissionError(onSubmit)} initialValues={initialValues}>
       {({ handleSubmit, submitting }) => (
         <form onSubmit={handleSubmit}>
           <FormUnsavedChangesAlert />
@@ -27,12 +28,12 @@ export default function CourseChaptersEditForm({ onSubmit, initialValues, valida
             <Field component={FormTextArea} {...chaptersField} />
             <Callout icon={null}>
               <p>
-                <strong>Format:</strong> <code>alias,chapterJid</code>
+                <strong>Format:</strong> <code>alias,slug</code>
               </p>
               <p>
                 <strong>Example:</strong>
               </p>
-              <pre>{'A,JIDSESS123\nB,JIDSESS456'}</pre>
+              <pre>{'A,basic\nB,sorting'}</pre>
             </Callout>
             <ActionButtons justifyContent="end">
               <Button text="Cancel" disabled={submitting} onClick={onCancel} />

@@ -18,7 +18,6 @@ import judgels.api.training.chapter.Chapter;
 import judgels.api.training.chapter.ChapterProgress;
 import judgels.api.training.course.Course;
 import judgels.api.training.course.CourseProgress;
-import judgels.api.training.course.chapter.CourseChapter;
 import judgels.api.training.course.chapter.CourseChapterUserProgressesData;
 import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.ProblemSetProgress;
@@ -52,7 +51,7 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
         Course course = createCourse("basic");
         Chapter chapter = createChapter("introduction");
         courseChapterClient.setChapters(adminToken, course.getJid(), List.of(
-                new CourseChapter.Builder().alias("01").chapterJid(chapter.getJid()).build()));
+                courseChapterData("01", chapter.getSlug())));
         chapterLessonClient.setLessons(adminToken, chapter.getJid(), List.of(
                 chapterLessonData("X", LESSON_1_SLUG),
                 chapterLessonData("Y", LESSON_2_SLUG)));

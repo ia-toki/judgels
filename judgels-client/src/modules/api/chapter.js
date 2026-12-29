@@ -3,6 +3,9 @@ import { get, post } from './http';
 
 export const ChapterErrors = {
   SlugAlreadyExists: 'ChapterSlugAlreadyExists',
+  LessonSlugsNotAllowed: 'ChapterLessonSlugsNotAllowed',
+  ProblemSlugsNotAllowed: 'ChapterProblemSlugsNotAllowed',
+  ProblemSlugsAlreadyUsed: 'ChapterProblemSlugsAlreadyUsed',
 };
 
 export const baseChaptersURL = `${APP_CONFIG.apiUrl}/v2/chapters`;

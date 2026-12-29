@@ -1,6 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { ChapterErrors } from '../api/chapter';
 import { chapterLessonAPI } from '../api/chapterLesson';
+import { BadRequestError } from '../api/error';
+import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
@@ -19,7 +22,16 @@ export const chapterLessonStatementQueryOptions = (chapterJid, lessonAlias, para
 };
 
 export const setChapterLessonsMutationOptions = chapterJid => ({
-  mutationFn: data => chapterLessonAPI.setLessons(getToken(), chapterJid, data),
+  mutationFn: async data => {
+    try {
+      return await chapterLessonAPI.setLessons(getToken(), chapterJid, data);
+    } catch (error) {
+      if (error instanceof BadRequestError && error.message === ChapterErrors.LessonSlugsNotAllowed) {
+        throw new SubmissionError({ lessons: 'Lessons not found/allowed: ' + error.args.slugs });
+      }
+      throw error;
+    }
+  },
   onSuccess: () => {
     queryClient.invalidateQueries(chapterLessonsQueryOptions(chapterJid));
   },

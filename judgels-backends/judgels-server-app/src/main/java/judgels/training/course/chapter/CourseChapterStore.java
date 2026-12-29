@@ -44,7 +44,7 @@ public class CourseChapterStore {
     }
 
     private CourseChapter upsertChapter(String courseJid, String alias, String chapterJid) {
-        Optional<CourseChapterModel> maybeModel = chapterDao.selectByChapterJid(chapterJid);
+        Optional<CourseChapterModel> maybeModel = chapterDao.selectByCourseJidAndChapterJid(courseJid, chapterJid);
         if (maybeModel.isPresent()) {
             CourseChapterModel model = maybeModel.get();
             model.alias = alias;

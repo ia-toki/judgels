@@ -16,6 +16,7 @@ import judgels.api.training.chapter.lesson.ChapterLessonData;
 import judgels.api.training.chapter.problem.ChapterProblemData;
 import judgels.api.training.course.Course;
 import judgels.api.training.course.CourseCreateData;
+import judgels.api.training.course.chapter.CourseChapterData;
 import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.ProblemSetCreateData;
 import judgels.api.training.problemset.problem.ProblemSetProblemData;
@@ -133,6 +134,10 @@ public abstract class BaseTrainingApiIntegrationTests extends BaseJudgelsApiInte
 
     protected Chapter createChapter(String slug) {
         return chapterClient.createChapter(adminToken, new ChapterCreateData.Builder().slug(slug).name(slug).build());
+    }
+
+    protected static CourseChapterData courseChapterData(String alias, String slug) {
+        return new CourseChapterData.Builder().alias(alias).slug(slug).build();
     }
 
     protected static ProblemSetProblemData problemSetProblemData(String alias, String slug) {

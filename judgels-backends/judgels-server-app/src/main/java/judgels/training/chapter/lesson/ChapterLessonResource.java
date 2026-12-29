@@ -7,6 +7,7 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import judgels.api.catalog.lesson.LessonInfo;
 import judgels.api.catalog.lesson.LessonStatement;
@@ -34,6 +36,7 @@ import judgels.api.training.chapter.lesson.ChapterLessonsResponse;
 import judgels.catalog.lesson.LessonService;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
+import judgels.training.chapter.ChapterErrors;
 import judgels.training.chapter.ChapterNavigationStore;
 import judgels.training.chapter.ChapterStore;
 import judgels.user.role.TrainingAdminRoleChecker;
@@ -91,7 +94,12 @@ public class ChapterLessonResource {
 
         Map<String, String> slugToJidMap = lessonService.translateAllowedLessonSlugsToJids(actorJid, slugs);
 
-        List<ChapterLesson> setData = data.stream().filter(cp -> slugToJidMap.containsKey(cp.getSlug())).map(lesson ->
+        Set<String> notAllowedSlugs = Sets.difference(slugs, slugToJidMap.keySet());
+        if (!notAllowedSlugs.isEmpty()) {
+            throw ChapterErrors.lessonSlugsNotAllowed(new TreeSet<>(notAllowedSlugs));
+        }
+
+        List<ChapterLesson> setData = data.stream().map(lesson ->
                 new ChapterLesson.Builder()
                         .alias(lesson.getAlias())
                         .lessonJid(slugToJidMap.get(lesson.getSlug()))

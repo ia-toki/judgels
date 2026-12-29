@@ -9,6 +9,7 @@ import static judgels.core.JudgelsRequestChecks.checkFound;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +28,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
+import judgels.api.catalog.problem.ProblemErrors;
 import judgels.api.catalog.problem.ProblemInfo;
 import judgels.api.catalog.problem.ProblemMetadata;
 import judgels.api.catalog.problem.ProblemType;
@@ -244,6 +247,20 @@ public class ProblemSetProblemResource {
 
         Map<String, String> slugToJidMap = problemService.translateAllowedProblemSlugsToJids(actorJid, slugs);
 
+        Set<String> notAllowedSlugs = Sets.difference(slugs, slugToJidMap.keySet());
+        if (!notAllowedSlugs.isEmpty()) {
+            throw ProblemSetErrors.problemSlugsNotAllowed(new TreeSet<>(notAllowedSlugs));
+        }
+
+        Set<String> mismatchedSlugs = data.stream()
+                .filter(p -> p.getType().isPresent())
+                .filter(p -> p.getType().get() != problemService.getProblemType(slugToJidMap.get(p.getSlug())))
+                .map(ProblemSetProblemData::getSlug)
+                .collect(Collectors.toCollection(TreeSet::new));
+        if (!mismatchedSlugs.isEmpty()) {
+            throw ProblemErrors.typesMismatched(mismatchedSlugs);
+        }
+
         Set<String> contestSlugs = data.stream()
                 .map(ProblemSetProblemData::getContestSlugs)
                 .flatMap(List::stream)
@@ -261,11 +278,11 @@ public class ProblemSetProblemResource {
             throw ProblemSetErrors.contestSlugsNotAllowed(notAllowedContestSlugs);
         }
 
-        List<ProblemSetProblem> setData = data.stream().filter(cp -> slugToJidMap.containsKey(cp.getSlug())).map(p ->
+        List<ProblemSetProblem> setData = data.stream().map(p ->
                 new ProblemSetProblem.Builder()
                         .alias(p.getAlias())
                         .problemJid(slugToJidMap.get(p.getSlug()))
-                        .type(p.getType())
+                        .type(problemService.getProblemType(slugToJidMap.get(p.getSlug())))
                         .contestJids(p.getContestSlugs().stream()
                                 .filter(contestSlugToJidMap::containsKey)
                                 .map(contestSlugToJidMap::get)

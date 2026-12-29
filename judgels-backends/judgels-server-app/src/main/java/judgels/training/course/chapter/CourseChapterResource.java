@@ -9,6 +9,7 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -24,11 +25,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import judgels.api.training.chapter.Chapter;
 import judgels.api.training.chapter.ChapterInfo;
 import judgels.api.training.chapter.ChapterProgress;
 import judgels.api.training.chapter.lesson.ChapterLesson;
+import judgels.api.training.course.CourseErrors;
 import judgels.api.training.course.chapter.CourseChapter;
+import judgels.api.training.course.chapter.CourseChapterData;
 import judgels.api.training.course.chapter.CourseChapterResponse;
 import judgels.api.training.course.chapter.CourseChapterUserProgressesData;
 import judgels.api.training.course.chapter.CourseChapterUserProgressesResponse;
@@ -153,18 +157,32 @@ public class CourseChapterResource {
     public void setChapters(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("courseJid") String courseJid,
-            List<CourseChapter> data) {
+            List<CourseChapterData> data) {
 
         String actorJid = actorChecker.check(authHeader);
         checkFound(courseStore.getCourseByJid(courseJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
 
-        Set<String> aliases = data.stream().map(CourseChapter::getAlias).collect(toSet());
-        Set<String> chapterJids = data.stream().map(CourseChapter::getChapterJid).collect(toSet());
+        Set<String> aliases = data.stream().map(CourseChapterData::getAlias).collect(toSet());
+        Set<String> slugs = data.stream().map(CourseChapterData::getSlug).collect(toSet());
 
         checkArgument(aliases.size() == data.size(), "Chapter aliases must be unique");
-        checkArgument(chapterJids.size() == data.size(), "Chapter JIDs must be unique");
+        checkArgument(slugs.size() == data.size(), "Chapter slugs must be unique");
 
-        courseChapterStore.setChapters(courseJid, data);
+        Map<String, String> slugToJidMap = chapterStore.translateSlugsToJids(slugs);
+
+        Set<String> notFoundSlugs = Sets.difference(slugs, slugToJidMap.keySet());
+        if (!notFoundSlugs.isEmpty()) {
+            throw CourseErrors.chapterSlugsNotFound(new TreeSet<>(notFoundSlugs));
+        }
+
+        List<CourseChapter> setData = data.stream().map(chapter ->
+                new CourseChapter.Builder()
+                        .alias(chapter.getAlias())
+                        .chapterJid(slugToJidMap.get(chapter.getSlug()))
+                        .build())
+                .collect(toList());
+
+        courseChapterStore.setChapters(courseJid, setData);
     }
 }

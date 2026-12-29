@@ -3,8 +3,10 @@ package judgels.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import judgels.api.training.chapter.Chapter;
 import judgels.api.training.course.Course;
+import judgels.api.training.course.CourseErrors;
 import judgels.api.training.course.chapter.CourseChapter;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +23,9 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
         CourseChapter courseChapterA = new CourseChapter.Builder().alias("A").chapterJid(chapterA.getJid()).build();
         CourseChapter courseChapterB = new CourseChapter.Builder().alias("B").chapterJid(chapterB.getJid()).build();
-        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterA, courseChapterB));
+        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(
+                courseChapterData("A", "chapter-a"),
+                courseChapterData("B", "chapter-b")));
         assertThat(getChapters(course)).containsExactly(courseChapterA, courseChapterB);
 
         var chapter = courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "A");
@@ -30,10 +34,43 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(chapter.getLessonAliases()).containsExactly("X", "Y");
         assertNotFound(() -> courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "C"));
 
-        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterB));
+        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(
+                courseChapterData("B", "chapter-b")));
         assertThat(getChapters(course)).containsExactly(courseChapterB);
 
         assertThat(getChapters(createCourse("another-course"))).isEmpty();
+    }
+
+    @Test
+    void set_chapters__chapter_in_another_course() {
+        Course courseA = createCourse("course-a");
+        Course courseB = createCourse("course-b");
+        Chapter chapter = createChapter("chapter");
+
+        courseChapterClient.setChapters(adminToken, courseA.getJid(), List.of(courseChapterData("A", "chapter")));
+        courseChapterClient.setChapters(adminToken, courseB.getJid(), List.of(courseChapterData("B", "chapter")));
+
+        assertThat(getChapters(courseA)).containsExactly(
+                new CourseChapter.Builder().alias("A").chapterJid(chapter.getJid()).build());
+        assertThat(getChapters(courseB)).containsExactly(
+                new CourseChapter.Builder().alias("B").chapterJid(chapter.getJid()).build());
+    }
+
+    @Test
+    void set_chapters__unknown_slugs() {
+        Course course = createCourse("course");
+        createChapter("chapter-a");
+        createChapter("chapter-b");
+        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterData("A", "chapter-a")));
+        List<CourseChapter> chapters = getChapters(course);
+
+        assertBadRequest(() -> courseChapterClient.setChapters(adminToken, course.getJid(), List.of(
+                courseChapterData("A", "chapter-b"),
+                courseChapterData("B", "bogus-2"),
+                courseChapterData("C", "bogus-1"))))
+                .hasMessageContaining(CourseErrors.CHAPTER_SLUGS_NOT_FOUND)
+                .hasFieldOrPropertyWithValue("args", Map.of("slugs", "bogus-1, bogus-2"));
+        assertThat(getChapters(course)).isEqualTo(chapters);
     }
 
     @Test

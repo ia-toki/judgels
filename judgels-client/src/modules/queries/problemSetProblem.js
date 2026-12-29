@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { ForbiddenError } from '../api/error';
+import { BadRequestError, ForbiddenError } from '../api/error';
+import { ProblemErrors } from '../api/problem';
 import { ProblemSetErrors } from '../api/problemSet';
 import { problemSetProblemAPI } from '../api/problemSetProblem';
 import { SubmissionError } from '../form/submissionError';
@@ -46,6 +47,12 @@ export const setProblemSetProblemsMutationOptions = problemSetJid => ({
     try {
       await problemSetProblemAPI.setProblems(getToken(), problemSetJid, data);
     } catch (error) {
+      if (error instanceof BadRequestError && error.message === ProblemSetErrors.ProblemSlugsNotAllowed) {
+        throw new SubmissionError({ problems: 'Problems not found/allowed: ' + error.args.slugs });
+      }
+      if (error instanceof BadRequestError && error.message === ProblemErrors.TypesMismatched) {
+        throw new SubmissionError({ problems: 'Wrong type for problems: ' + error.args.slugs });
+      }
       if (error instanceof ForbiddenError && error.message === ProblemSetErrors.ContestSlugsNotAllowed) {
         const unknownSlugs = error.args.contestSlugs;
         throw new SubmissionError({ problems: 'Contests not found/allowed: ' + unknownSlugs });
