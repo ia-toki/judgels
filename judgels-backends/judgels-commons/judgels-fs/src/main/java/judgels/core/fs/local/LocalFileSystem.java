@@ -52,7 +52,7 @@ public final class LocalFileSystem implements FileSystem {
     public void createDirectory(Path dirPath) {
         try {
             Files.createDirectories(
-                    dirPath == null ? baseDir : baseDir.resolve(dirPath),
+                    dirPath == null ? baseDir : resolve(dirPath),
                     PosixFilePermissions.asFileAttribute(PERMISSION_700));
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -61,13 +61,13 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public boolean directoryExists(Path dirPath) {
-        return Files.isDirectory(baseDir.resolve(dirPath));
+        return Files.isDirectory(resolve(dirPath));
     }
 
     @Override
     public void copyDirectory(Path srcPath, Path destPath) {
-        try (Stream<Path> stream = Files.walk(baseDir.resolve(srcPath))) {
-            stream.forEach(src -> copy(src, baseDir.resolve(destPath).resolve(baseDir.resolve(srcPath).relativize(src))));
+        try (Stream<Path> stream = Files.walk(resolve(srcPath))) {
+            stream.forEach(src -> copy(src, resolve(destPath).resolve(resolve(srcPath).relativize(src))));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -81,7 +81,7 @@ public final class LocalFileSystem implements FileSystem {
     @Override
     public void removeFile(Path filePath) {
         try {
-            File file = baseDir.resolve(filePath).toFile();
+            File file = resolve(filePath).toFile();
             if (file.isDirectory()) {
                 FileUtils.deleteDirectory(file);
             } else {
@@ -94,15 +94,15 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public File getFile(Path filePath) {
-        return baseDir.resolve(filePath).toFile();
+        return resolve(filePath).toFile();
     }
 
     @Override
     public void uploadPublicFile(Path filePath, InputStream content) {
         try {
             createDirectory(filePath.getParent());
-            Files.copy(content, baseDir.resolve(filePath), StandardCopyOption.REPLACE_EXISTING);
-            Files.setPosixFilePermissions(baseDir.resolve(filePath), PERMISSION_600);
+            Files.copy(content, resolve(filePath), StandardCopyOption.REPLACE_EXISTING);
+            Files.setPosixFilePermissions(resolve(filePath), PERMISSION_600);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -110,7 +110,7 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public String getPublicFileUrl(Path filePath) {
-        return baseDir.resolve(filePath).toString();
+        return resolve(filePath).toString();
     }
 
     @Override
@@ -126,7 +126,7 @@ public final class LocalFileSystem implements FileSystem {
     @Override
     public void uploadZippedFiles(Path dirPath, InputStream content) {
         try {
-            File destDir = baseDir.resolve(dirPath).toFile();
+            File destDir = resolve(dirPath).toFile();
             byte[] buffer = new byte[4096];
             int entries = 0;
             long total = 0;
@@ -174,7 +174,7 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public List<FileInfo> listDirectoriesInDirectory(Path dirPath) {
-        File[] files = baseDir.resolve(dirPath).toFile().listFiles();
+        File[] files = resolve(dirPath).toFile().listFiles();
         if (files == null) {
             return ImmutableList.of();
         }
@@ -196,7 +196,7 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public List<FileInfo> listFilesInDirectory(Path dirPath) {
-        File[] files = baseDir.resolve(dirPath).toFile().listFiles();
+        File[] files = resolve(dirPath).toFile().listFiles();
         if (files == null) {
             return ImmutableList.of();
         }
@@ -224,11 +224,19 @@ public final class LocalFileSystem implements FileSystem {
 
     @Override
     public byte[] readByteArrayFromFile(Path filePath) {
-        try (InputStream stream = new FileInputStream(baseDir.resolve(filePath).toFile())) {
+        try (InputStream stream = new FileInputStream(resolve(filePath).toFile())) {
             return ByteStreams.toByteArray(stream);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private Path resolve(Path path) {
+        Path resolvedPath = baseDir.resolve(path);
+        if (!resolvedPath.toAbsolutePath().normalize().startsWith(baseDir.toAbsolutePath().normalize())) {
+            throw new IllegalArgumentException("Path is outside the base directory: " + path);
+        }
+        return resolvedPath;
     }
 
     private static void copy(Path src, Path dest) {

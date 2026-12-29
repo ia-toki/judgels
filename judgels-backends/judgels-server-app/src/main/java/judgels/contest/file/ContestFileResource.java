@@ -25,6 +25,7 @@ import judgels.api.contest.Contest;
 import judgels.api.contest.file.ContestFile;
 import judgels.api.contest.file.ContestFileConfig;
 import judgels.api.contest.file.ContestFilesResponse;
+import judgels.catalog.CatalogFiles;
 import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
 import judgels.core.JudgelsResponseBuilders;
@@ -84,6 +85,7 @@ public class ContestFileResource {
             @PathParam("filename") String filename) {
 
         checkFound(contestStore.getContestByJid(contestJid));
+        CatalogFiles.checkFilename(filename);
         Response response =
                 JudgelsResponseBuilders.buildDownloadResponse(fileFs.getPrivateFileUrl(Paths.get(contestJid, filename)));
 
@@ -105,6 +107,7 @@ public class ContestFileResource {
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(fileRoleChecker.canManage(actorJid, contest));
+        CatalogFiles.checkFilename(fileDetails.getFileName());
 
         fileFs.uploadPrivateFile(Paths.get(contestJid, fileDetails.getFileName()), fileStream);
 

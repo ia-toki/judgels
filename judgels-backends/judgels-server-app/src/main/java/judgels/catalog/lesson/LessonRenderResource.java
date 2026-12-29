@@ -10,6 +10,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 import java.util.Optional;
+import judgels.catalog.CatalogFiles;
 import judgels.catalog.lesson.statement.LessonStatementStore;
 import judgels.core.JudgelsResponseBuilders;
 
@@ -33,6 +34,7 @@ public class LessonRenderResource {
             @PathParam("mediaFilename") String mediaFilename) {
 
         checkFound(lessonStore.getLessonByJid(lessonJid));
+        CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(null, lessonJid, mediaFilename);
 
         return JudgelsResponseBuilders.buildMediaResponse(mediaUrl, ifModifiedSince);
