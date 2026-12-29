@@ -29,7 +29,6 @@ import judgels.api.contest.ContestDescription;
 import judgels.api.contest.ContestRole;
 import judgels.api.contest.ContestUpdateData;
 import judgels.api.contest.ContestsResponse;
-import judgels.api.contest.module.IcpcStyleModuleConfig;
 import judgels.contest.contestant.ContestContestantStore;
 import judgels.contest.log.ContestLogger;
 import judgels.contest.module.ContestModuleStore;
@@ -179,7 +178,7 @@ public class ContestResource {
         checkAllowed(contestRoleChecker.canAdminister(actorJid));
 
         Contest contest = contestStore.createContest(data);
-        moduleStore.upsertIcpcStyleModule(contest.getJid(), new IcpcStyleModuleConfig.Builder().build());
+        moduleStore.setUpStyleModule(contest.getJid(), contest.getStyle());
 
         contestLogger.log(contest.getJid(), "CREATE_CONTEST");
 
