@@ -28,6 +28,8 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(chapter.getSlug()).isEqualTo("chapter-new");
         assertThat(chapter.getName()).isEqualTo("New Chapter");
         assertThat(chapterClient.getChapters(adminToken).getData()).containsExactly(chapterB, chapter);
+        assertThat(chapterClient.getChapterBySlug(adminToken, "chapter-new")).isEqualTo(chapter);
+        assertNotFound(() -> chapterClient.getChapterBySlug(adminToken, "chapter-a"));
     }
 
     @Test
@@ -54,7 +56,8 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                         .name("Chapter")
                         .build()),
                 token -> chapterClient.updateChapter(token, chapter.getJid(), new ChapterUpdateData.Builder().build()),
-                token -> chapterClient.getChapters(token))
+                token -> chapterClient.getChapters(token),
+                token -> chapterClient.getChapterBySlug(token, "chapter"))
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

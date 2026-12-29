@@ -43,6 +43,19 @@ public class ArchiveResource {
                 .build();
     }
 
+    @GET
+    @Path("/slug/{archiveSlug}")
+    @Produces(APPLICATION_JSON)
+    @UnitOfWork(readOnly = true)
+    public Archive getArchiveBySlug(
+            @HeaderParam(AUTHORIZATION) Optional<AuthHeader> authHeader,
+            @PathParam("archiveSlug") String archiveSlug) {
+
+        actorChecker.check(authHeader);
+
+        return checkFound(archiveStore.getArchiveBySlug(archiveSlug));
+    }
+
     @POST
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)

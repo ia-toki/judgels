@@ -13,6 +13,10 @@ public interface ChapterClient {
     @Headers("Authorization: Bearer {token}")
     ChaptersResponse getChapters(@Param("token") String token);
 
+    @RequestLine("GET /api/v2/chapters/slug/{chapterSlug}")
+    @Headers("Authorization: Bearer {token}")
+    Chapter getChapterBySlug(@Param("token") String token, @Param("chapterSlug") String chapterSlug);
+
     @RequestLine("POST /api/v2/chapters")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     Chapter createChapter(@Param("token") String token, ChapterCreateData data);
