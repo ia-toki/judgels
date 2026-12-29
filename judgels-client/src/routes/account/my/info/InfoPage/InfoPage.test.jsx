@@ -63,7 +63,40 @@ describe('InfoPage', () => {
     await user.type(name, 'New Andi');
 
     nockApi()
-      .put('/v2/users/JIDUSER1/info', body => body.name === 'New Andi')
+      .post('/v2/users/JIDUSER1/info', body => body.name === 'New Andi')
+      .reply(200, {});
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('info form, clearing every field', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /edit/i }));
+
+    for (const input of document.querySelectorAll('form input, form textarea')) {
+      await user.clear(input);
+    }
+    for (const select of screen.getAllByRole('combobox')) {
+      await user.selectOptions(select, '');
+    }
+
+    nockApi()
+      .post('/v2/users/JIDUSER1/info', {
+        name: '',
+        gender: '',
+        country: '',
+        homeAddress: '',
+        shirtSize: '',
+        institutionName: '',
+        institutionCountry: '',
+        institutionProvince: '',
+        institutionCity: '',
+      })
       .reply(200, {});
 
     await user.click(screen.getByRole('button', { name: /save changes/i }));

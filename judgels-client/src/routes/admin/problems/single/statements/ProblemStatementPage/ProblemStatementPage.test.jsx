@@ -193,7 +193,7 @@ describe('ProblemStatementPage', () => {
     await user.type(text, 'Hitung jeruk.');
 
     nockApi()
-      .post('/v4/problems/JIDPROG1/statement', { title: 'Kotak Jeruk', text: 'Hitung jeruk.' })
+      .put('/v4/problems/JIDPROG1/statement', { title: 'Kotak Jeruk', text: 'Hitung jeruk.' })
       .query({ language: 'id-ID' })
       .reply(200);
 

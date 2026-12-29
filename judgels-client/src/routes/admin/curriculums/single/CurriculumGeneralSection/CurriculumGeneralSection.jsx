@@ -21,9 +21,12 @@ export function CurriculumGeneralSection({ curriculum }) {
   ];
 
   const updateCurriculum = async data => {
-    await updateCurriculumMutation.mutateAsync(data, {
-      onSuccess: () => toastActions.showSuccessToast('Curriculum updated.'),
-    });
+    await updateCurriculumMutation.mutateAsync(
+      { ...data, description: data.description || '' },
+      {
+        onSuccess: () => toastActions.showSuccessToast('Curriculum updated.'),
+      }
+    );
     setIsEditing(false);
   };
 

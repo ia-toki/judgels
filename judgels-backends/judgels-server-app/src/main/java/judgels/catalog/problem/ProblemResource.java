@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -155,12 +156,16 @@ public class ProblemResource {
         String actorJid = actorChecker.check(authHeader);
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
+        checkNotEmpty("slug", data.getSlug());
 
-        if (!problem.getSlug().equals(data.getSlug()) && problemStore.problemExistsBySlug(data.getSlug())) {
-            throw ProblemErrors.slugAlreadyExists(data.getSlug());
+        if (data.getSlug().isPresent()) {
+            String newSlug = data.getSlug().get();
+            if (!problem.getSlug().equals(newSlug) && problemStore.problemExistsBySlug(newSlug)) {
+                throw ProblemErrors.slugAlreadyExists(newSlug);
+            }
         }
 
-        problemStore.updateProblem(problemJid, data.getSlug(), data.getAdditionalNote());
+        problemStore.updateProblem(problemJid, data);
 
         return checkFound(problemStore.getProblemByJid(problemJid));
     }

@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -98,6 +99,8 @@ public class CourseResource {
         String actorJid = actorChecker.check(authHeader);
         checkFound(courseStore.getCourseByJid(courseJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
+        checkNotEmpty("slug", data.getSlug());
+        checkNotEmpty("name", data.getName());
 
         return courseStore.updateCourse(courseJid, data);
     }

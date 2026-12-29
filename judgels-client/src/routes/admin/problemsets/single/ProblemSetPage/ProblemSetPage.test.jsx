@@ -117,6 +117,31 @@ describe('ProblemSetPage', () => {
     await waitFor(() => expect(nock.isDone()).toBe(true));
   });
 
+  test('general form, clearing the description', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[0]);
+
+    await user.clear(document.querySelector('textarea[name="description"]'));
+
+    nockApi()
+      .post('/v2/problemsets/JIDPROBLEMSET1', {
+        slug: 'problemset-1',
+        name: 'Problemset 1',
+        archiveSlug: 'archive-1',
+        description: '',
+        contestTime: 1609459200000,
+      })
+      .reply(200);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
   test('problems form', async () => {
     await renderComponent();
 

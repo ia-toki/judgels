@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import judgels.api.catalog.lesson.Lesson;
+import judgels.api.catalog.lesson.LessonUpdateData;
 import judgels.core.fs.FileSystem;
 import judgels.core.git.Git;
 import judgels.persistence.Model_;
@@ -78,10 +79,10 @@ public final class LessonStore extends BaseLessonStore {
                 .mapPage(p -> Lists.transform(p, LessonStore::fromModel));
     }
 
-    public void updateLesson(String lessonJid, String slug, String additionalNote) {
+    public void updateLesson(String lessonJid, LessonUpdateData data) {
         LessonModel model = lessonDao.findByJid(lessonJid);
-        model.slug = slug;
-        model.additionalNote = additionalNote;
+        data.getSlug().ifPresent(slug -> model.slug = slug);
+        data.getAdditionalNote().ifPresent(additionalNote -> model.additionalNote = additionalNote);
 
         lessonDao.update(model);
     }

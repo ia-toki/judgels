@@ -109,6 +109,23 @@ describe('CoursePage', () => {
     await waitFor(() => expect(nock.isDone()).toBe(true));
   });
 
+  test('general form, clearing the description', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[0]);
+
+    await user.clear(document.querySelector('textarea[name="description"]'));
+
+    nockApi().post('/v2/courses/JIDCOURSE1', { slug: 'course-1', name: 'Course 1', description: '' }).reply(200);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
   test('chapters form', async () => {
     await renderComponent();
 

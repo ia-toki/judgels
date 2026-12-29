@@ -10,7 +10,7 @@ public interface UserInfoClient {
     @Headers("Authorization: Bearer {token}")
     UserInfo getInfo(@Param("token") String token, @Param("userJid") String userJid);
 
-    @RequestLine("PUT /api/v2/users/{userJid}/info")
+    @RequestLine("POST /api/v2/users/{userJid}/info")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     UserInfo updateInfo(@Param("token") String token, @Param("userJid") String userJid, UserInfo userInfo);
 }

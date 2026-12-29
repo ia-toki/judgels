@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -80,6 +81,8 @@ public class ContestResource {
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
+        checkNotEmpty("slug", data.getSlug());
+        checkNotEmpty("name", data.getName());
         contest = contestStore.updateContest(contestJid, data);
 
         contestLogger.log(contestJid, "UPDATE_CONTEST");
@@ -118,7 +121,7 @@ public class ContestResource {
         contestLogger.log(contestJid, "START_VIRTUAL_CONTEST");
     }
 
-    @PUT
+    @POST
     @Path("/{contestJid}/virtual/reset")
     @UnitOfWork
     public void resetVirtualContest(
@@ -231,7 +234,7 @@ public class ContestResource {
                 .build();
     }
 
-    @POST
+    @PUT
     @Path("/{contestJid}/description")
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)

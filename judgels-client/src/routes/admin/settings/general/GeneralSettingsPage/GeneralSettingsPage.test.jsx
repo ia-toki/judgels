@@ -88,7 +88,7 @@ describe('GeneralSettingsPage', () => {
     await user.type(name, 'New Judge');
 
     nockApi()
-      .put('/v2/settings', {
+      .post('/v2/settings', {
         app: {
           name: 'New Judge',
           slogan: 'Programming Contest System',
@@ -101,6 +101,41 @@ describe('GeneralSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('app form, clearing the fields', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[0]);
+
+    for (const name of ['slogan', 'announcement', 'footer']) {
+      await user.clear(document.querySelector(`[name="${name}"]`));
+    }
+
+    nockApi()
+      .post('/v2/settings', { app: { name: 'Judgels', slogan: '', announcement: '', footer: '' } })
+      .reply(200);
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('app form, without a name', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[0]);
+
+    await user.clear(screen.getByRole('textbox', { name: /name/i }));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Required')).toBeInTheDocument();
   });
 
   test('home form', async () => {
@@ -117,7 +152,7 @@ describe('GeneralSettingsPage', () => {
     await user.type(banner, 'New banner');
 
     nockApi()
-      .put('/v2/settings', { home: { banner: 'New banner' } })
+      .post('/v2/settings', { home: { banner: 'New banner' } })
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));
@@ -140,7 +175,7 @@ describe('GeneralSettingsPage', () => {
     await user.click(screen.getByLabelText(/disable logout/i));
 
     nockApi()
-      .put('/v2/settings', { session: { disableLogout: true, maxConcurrentSessionsPerUser: 10 } })
+      .post('/v2/settings', { session: { disableLogout: true, maxConcurrentSessionsPerUser: 10 } })
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));

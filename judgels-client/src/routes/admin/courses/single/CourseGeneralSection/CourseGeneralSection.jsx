@@ -23,9 +23,12 @@ export function CourseGeneralSection({ course }) {
   ];
 
   const updateCourse = async data => {
-    await updateCourseMutation.mutateAsync(data, {
-      onSuccess: () => toastActions.showSuccessToast('Course updated.'),
-    });
+    await updateCourseMutation.mutateAsync(
+      { ...data, description: data.description || '' },
+      {
+        onSuccess: () => toastActions.showSuccessToast('Course updated.'),
+      }
+    );
     setIsEditing(false);
   };
 

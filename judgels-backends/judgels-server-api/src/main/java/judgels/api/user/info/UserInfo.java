@@ -1,14 +1,13 @@
 package judgels.api.user.info;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.util.Optional;
+import judgels.core.api.PartialUpdateData;
 import org.immutables.value.Value;
 
 @Value.Immutable
 @JsonDeserialize(as = ImmutableUserInfo.class)
-@JsonInclude(JsonInclude.Include.NON_ABSENT)
-public interface UserInfo {
+public interface UserInfo extends PartialUpdateData {
     Optional<String> getName();
     Optional<String> getGender();
     Optional<String> getCountry();

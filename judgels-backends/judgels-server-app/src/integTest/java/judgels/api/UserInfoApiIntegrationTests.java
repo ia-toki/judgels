@@ -35,9 +35,36 @@ class UserInfoApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         infoClient.updateInfo(adminToken, andi.getJid(), info);
         assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(info);
 
-        info = new UserInfo.Builder().build();
-        infoClient.updateInfo(adminToken, andi.getJid(), info);
-        assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(info);
+        UserInfo updatedInfo = infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
+                .name("Andi Smith")
+                .build());
+        assertThat(updatedInfo).isEqualTo(new UserInfo.Builder().from(info).name("Andi Smith").build());
+        assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
+
+        updatedInfo = infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
+                .name("")
+                .gender("")
+                .country("")
+                .homeAddress("")
+                .shirtSize("")
+                .institutionName("")
+                .institutionCountry("")
+                .institutionProvince("")
+                .institutionCity("")
+                .build());
+        assertThat(updatedInfo).isEqualTo(new UserInfo.Builder().build());
+        assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
+    }
+
+    @Test
+    void update_info__null() throws Exception {
+        User budi = createUser("budi");
+        UserInfo info = new UserInfo.Builder().name("Budi").country("ID").build();
+        infoClient.updateInfo(adminToken, budi.getJid(), info);
+
+        String path = "/api/v2/users/" + budi.getJid() + "/info";
+        assertNullRejected(adminToken, path, "{\"name\": \"Budi Smith\", \"country\": null}", "country");
+        assertThat(infoClient.getInfo(adminToken, budi.getJid())).isEqualTo(info);
     }
 
     @Test

@@ -30,7 +30,7 @@ export function ProblemSetGeneralSection({ problemSet, archiveSlug }) {
         slug: data.slug,
         name: data.name,
         archiveSlug: data.archiveSlug,
-        description: data.description,
+        description: data.description || '',
         contestTime: new Date(data.contestTime).getTime(),
       },
       {

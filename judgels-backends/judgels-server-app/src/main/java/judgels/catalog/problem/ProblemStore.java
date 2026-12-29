@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemType;
+import judgels.api.catalog.problem.ProblemUpdateData;
 import judgels.api.catalog.problem.setter.ProblemSetterRole;
 import judgels.catalog.problem.tag.ProblemTags;
 import judgels.core.fs.FileSystem;
@@ -123,10 +124,10 @@ public class ProblemStore extends BaseProblemStore {
         return partnerDao.selectByProblemJidAndUserJid(problemJid, userJid).isPresent();
     }
 
-    public void updateProblem(String problemJid, String slug, String additionalNote) {
+    public void updateProblem(String problemJid, ProblemUpdateData data) {
         ProblemModel model = problemDao.findByJid(problemJid);
-        model.slug = slug;
-        model.additionalNote = additionalNote;
+        data.getSlug().ifPresent(slug -> model.slug = slug);
+        data.getAdditionalNote().ifPresent(additionalNote -> model.additionalNote = additionalNote);
 
         problemDao.update(model);
     }

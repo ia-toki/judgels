@@ -75,7 +75,7 @@ describe('TrainingSettingsPage', () => {
     await user.type(subject, 'Welcome');
 
     nockApi()
-      .put('/v2/settings', {
+      .post('/v2/settings', {
         trainingAccountRegistration: {
           enabled: true,
           recaptchaEnabled: false,
@@ -100,7 +100,7 @@ describe('TrainingSettingsPage', () => {
     await user.click(screen.getByLabelText(/^enabled$/i));
 
     nockApi()
-      .put('/v2/settings', {
+      .post('/v2/settings', {
         trainingAccountPasswordReset: {
           enabled: true,
           requestEmailTemplate: { subject: 'Reset?', body: 'Reset code: {{emailCode}}' },
@@ -128,7 +128,7 @@ describe('TrainingSettingsPage', () => {
     await user.type(trackingId, 'G-NEW');
 
     nockApi()
-      .put('/v2/settings', { trainingGoogleAnalytics: { trackingId: 'G-NEW' } })
+      .post('/v2/settings', { trainingGoogleAnalytics: { trackingId: 'G-NEW' } })
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));

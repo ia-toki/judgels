@@ -85,7 +85,7 @@ describe('LessonStatementPage', () => {
     await user.type(text, 'Bacalah itu.');
 
     nockApi()
-      .post('/v4/lessons/JIDLESS1/statement', { title: 'Pendahuluan', text: 'Bacalah itu.' })
+      .put('/v4/lessons/JIDLESS1/statement', { title: 'Pendahuluan', text: 'Bacalah itu.' })
       .query({ language: 'id-ID' })
       .reply(200);
 

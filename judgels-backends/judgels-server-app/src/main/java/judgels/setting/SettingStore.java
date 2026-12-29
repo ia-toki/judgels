@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import judgels.api.setting.AppSettings;
 import judgels.api.setting.EmailTemplate;
+import judgels.api.setting.EmailTemplateUpdateData;
 import judgels.api.setting.HomeSettings;
 import judgels.api.setting.SessionSettings;
 import judgels.api.setting.SettingUpdateData;
@@ -77,36 +78,33 @@ public class SettingStore {
                 .build();
     }
 
+    /** Keeps the fields that are absent from the data. */
     public void updateSettings(SettingUpdateData data) {
         data.getApp().ifPresent(app -> {
             upsertSetting("app_name", app.getName());
             upsertSetting("app_slogan", app.getSlogan());
-            upsertSetting("app_announcement", app.getAnnouncement().orElse(""));
-            upsertSetting("app_footer", app.getFooter().orElse(""));
+            upsertSetting("app_announcement", app.getAnnouncement());
+            upsertSetting("app_footer", app.getFooter());
         });
         data.getHome().ifPresent(home -> {
             upsertSetting("home_banner", home.getBanner());
         });
         data.getSession().ifPresent(session -> {
-            upsertSetting("session_disable_logout", String.valueOf(session.getDisableLogout()));
-            upsertSetting(
-                    "session_max_concurrent_sessions_per_user",
-                    String.valueOf(session.getMaxConcurrentSessionsPerUser()));
+            upsertSetting("session_disable_logout", session.getDisableLogout());
+            upsertSetting("session_max_concurrent_sessions_per_user", session.getMaxConcurrentSessionsPerUser());
         });
         data.getTrainingAccountRegistration().ifPresent(registration -> {
-            upsertSetting(TRAINING_ACCOUNT_REGISTRATION_ENABLED, String.valueOf(registration.getEnabled()));
-            upsertSetting(
-                    "training_account_registration_recaptcha_enabled",
-                    String.valueOf(registration.getRecaptchaEnabled()));
+            upsertSetting(TRAINING_ACCOUNT_REGISTRATION_ENABLED, registration.getEnabled());
+            upsertSetting("training_account_registration_recaptcha_enabled", registration.getRecaptchaEnabled());
             upsertEmailTemplate("training_account_registration_activation_email", registration.getActivationEmailTemplate());
         });
         data.getTrainingAccountPasswordReset().ifPresent(passwordReset -> {
-            upsertSetting(TRAINING_ACCOUNT_PASSWORD_RESET_ENABLED, String.valueOf(passwordReset.getEnabled()));
+            upsertSetting(TRAINING_ACCOUNT_PASSWORD_RESET_ENABLED, passwordReset.getEnabled());
             upsertEmailTemplate("training_account_password_reset_request_email", passwordReset.getRequestEmailTemplate());
             upsertEmailTemplate("training_account_password_reset_reset_email", passwordReset.getResetEmailTemplate());
         });
         data.getTrainingGoogleAnalytics().ifPresent(googleAnalytics -> {
-            upsertSetting(TRAINING_GOOGLE_ANALYTICS_TRACKING_ID, googleAnalytics.getTrackingId().orElse(""));
+            upsertSetting(TRAINING_GOOGLE_ANALYTICS_TRACKING_ID, googleAnalytics.getTrackingId());
         });
     }
 
@@ -117,12 +115,19 @@ public class SettingStore {
                 .build();
     }
 
-    private void upsertEmailTemplate(String keyPrefix, EmailTemplate template) {
-        upsertSetting(keyPrefix + "_subject", template.getSubject());
-        upsertSetting(keyPrefix + "_body", template.getBody());
+    private void upsertEmailTemplate(String keyPrefix, Optional<EmailTemplateUpdateData> maybeTemplate) {
+        maybeTemplate.ifPresent(template -> {
+            upsertSetting(keyPrefix + "_subject", template.getSubject());
+            upsertSetting(keyPrefix + "_body", template.getBody());
+        });
     }
 
-    private void upsertSetting(String key, String value) {
+    private void upsertSetting(String key, Optional<?> maybeValue) {
+        if (maybeValue.isEmpty()) {
+            return;
+        }
+
+        String value = String.valueOf(maybeValue.get());
         Optional<SettingModel> maybeModel = settingDao.selectByKey(key);
         if (maybeModel.isPresent()) {
             SettingModel model = maybeModel.get();

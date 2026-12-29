@@ -24,9 +24,12 @@ export function ArchiveGeneralSection({ archive }) {
   ];
 
   const updateArchive = async data => {
-    await updateArchiveMutation.mutateAsync(data, {
-      onSuccess: () => toastActions.showSuccessToast('Archive updated.'),
-    });
+    await updateArchiveMutation.mutateAsync(
+      { ...data, description: data.description || '' },
+      {
+        onSuccess: () => toastActions.showSuccessToast('Archive updated.'),
+      }
+    );
     setIsEditing(false);
   };
 

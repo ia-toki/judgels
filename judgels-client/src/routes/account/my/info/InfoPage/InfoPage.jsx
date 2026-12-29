@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { LoadingState } from '../../../../../components/LoadingState/LoadingState';
+import { emptyUserInfo } from '../../../../../modules/api/userInfo';
 import { userQueryOptions } from '../../../../../modules/queries/user';
 import { updateUserInfoMutationOptions, userInfoQueryOptions } from '../../../../../modules/queries/userInfo';
 import { useSession } from '../../../../../modules/session';
@@ -18,11 +19,14 @@ export default function InfoPage() {
   const updateInfoMutation = useMutation(updateUserInfoMutationOptions(userJid));
 
   const onUpdateInfo = infoData => {
-    updateInfoMutation.mutate(infoData, {
-      onSuccess: () => {
-        toastActions.showSuccessToast('Info updated.');
-      },
-    });
+    updateInfoMutation.mutate(
+      { ...emptyUserInfo, ...infoData },
+      {
+        onSuccess: () => {
+          toastActions.showSuccessToast('Info updated.');
+        },
+      }
+    );
   };
 
   if (!user || !info) {
