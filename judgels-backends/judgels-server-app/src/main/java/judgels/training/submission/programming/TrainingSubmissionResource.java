@@ -242,6 +242,8 @@ public class TrainingSubmissionResource {
         String problemJid = checkNotNull(parts.getField("problemJid"), "problemJid").getValue();
         String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
 
+        checkProblemInContainer(containerJid, problemJid);
+
         SubmissionData data = new SubmissionData.Builder()
                 .problemJid(problemJid)
                 .containerJid(containerJid)
@@ -330,5 +332,13 @@ public class TrainingSubmissionResource {
             }
         }
         return problemJid;
+    }
+
+    private void checkProblemInContainer(String containerJid, String problemJid) {
+        if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
+            checkFound(problemSetProblemStore.getProblem(containerJid, problemJid));
+        } else {
+            checkFound(chapterProblemStore.getProblem(containerJid, problemJid));
+        }
     }
 }

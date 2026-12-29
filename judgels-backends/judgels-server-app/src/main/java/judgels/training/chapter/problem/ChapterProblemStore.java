@@ -39,6 +39,10 @@ public class ChapterProblemStore {
         return problemDao.selectByProblemJid(problemJid).map(ChapterProblemStore::fromModel);
     }
 
+    public Optional<ChapterProblem> getProblem(String chapterJid, String problemJid) {
+        return problemDao.selectByChapterJidAndProblemJid(chapterJid, problemJid).map(ChapterProblemStore::fromModel);
+    }
+
     public List<String> getBundleProblemJids(String chapterJid) {
         return Lists.transform(problemDao
                 .selectByChapterJid(chapterJid)
