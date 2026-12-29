@@ -1,5 +1,6 @@
 package judgels.catalog.problem.partner;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
@@ -9,7 +10,6 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -79,12 +79,8 @@ public class ProblemPartnerResource {
         checkAllowed(roleChecker.isAuthorOrAbove(actorJid, problem));
 
         Set<String> usernames = data.stream().map(ProblemPartnerData::getUsername).collect(Collectors.toSet());
-        if (usernames.size() != data.size()) {
-            throw new BadRequestException();
-        }
-        if (data.size() > MAX_PARTNERS) {
-            throw new BadRequestException();
-        }
+        checkArgument(data.size() <= MAX_PARTNERS, "Cannot set more than %s partners.", MAX_PARTNERS);
+        checkArgument(usernames.size() == data.size(), "Partner usernames must be unique");
 
         Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
 
