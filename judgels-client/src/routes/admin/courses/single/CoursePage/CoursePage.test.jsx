@@ -135,16 +135,38 @@ describe('CoursePage', () => {
     await user.click(editButtons[1]);
 
     const chapters = document.querySelector('textarea[name="chapters"]');
-    expect(chapters).toHaveValue('A,JIDCHAPTER1');
+    expect(chapters).toHaveValue('A,chapter-1');
     await user.clear(chapters);
-    await user.type(chapters, 'A,JIDCHAPTER2');
+    await user.type(chapters, 'A,chapter-2');
 
     nockApi()
-      .put('/v2/courses/JIDCOURSE1/chapters', [{ alias: 'A', chapterJid: 'JIDCHAPTER2' }])
+      .put('/v2/courses/JIDCOURSE1/chapters', [{ alias: 'A', slug: 'chapter-2' }])
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('chapters form shows the unknown chapters', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[1]);
+
+    const chapters = document.querySelector('textarea[name="chapters"]');
+    await user.clear(chapters);
+    await user.type(chapters, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/courses/JIDCOURSE1/chapters')
+      .reply(400, { message: 'CourseChapterSlugsNotFound', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Chapters not found: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(chapters).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 });

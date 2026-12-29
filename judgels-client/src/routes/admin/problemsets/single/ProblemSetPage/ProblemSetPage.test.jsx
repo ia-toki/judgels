@@ -33,7 +33,7 @@ describe('ProblemSetPage', () => {
       .get('/v2/problemsets/JIDPROBLEMSET1/problems')
       .reply(200, {
         data: [{ alias: 'A', problemJid: 'JIDPROBLEM1', type: 'PROGRAMMING', contestJids: [] }],
-        problemsMap: { JIDPROBLEM1: { slug: 'problem-1' } },
+        problemsMap: { JIDPROBLEM1: { slug: 'problem-1', type: 'PROGRAMMING' } },
         contestsMap: {},
       });
 
@@ -156,13 +156,33 @@ describe('ProblemSetPage', () => {
     await user.type(problems, 'A,new-problem');
 
     nockApi()
-      .put('/v2/problemsets/JIDPROBLEMSET1/problems', [
-        { alias: 'A', slug: 'new-problem', type: 'PROGRAMMING', contestSlugs: [] },
-      ])
+      .put('/v2/problemsets/JIDPROBLEMSET1/problems', [{ alias: 'A', slug: 'new-problem', contestSlugs: [] }])
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('problems form shows the unknown problems', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[1]);
+
+    const problems = document.querySelector('textarea[name="problems"]');
+    await user.clear(problems);
+    await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/problemsets/JIDPROBLEMSET1/problems')
+      .reply(400, { message: 'ProblemSetProblemSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Problems not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 });

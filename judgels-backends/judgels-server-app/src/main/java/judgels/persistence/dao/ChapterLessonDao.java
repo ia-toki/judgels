@@ -18,8 +18,11 @@ public class ChapterLessonDao extends Dao<ChapterLessonModel> {
         return select().where(columnEq(ChapterLessonModel_.chapterJid, chapterJid));
     }
 
-    public Optional<ChapterLessonModel> selectByLessonJid(String lessonJid) {
-        return select().where(columnEq(ChapterLessonModel_.lessonJid, lessonJid)).unique();
+    public Optional<ChapterLessonModel> selectByChapterJidAndLessonJid(String chapterJid, String lessonJid) {
+        return select()
+                .where(columnEq(ChapterLessonModel_.chapterJid, chapterJid))
+                .where(columnEq(ChapterLessonModel_.lessonJid, lessonJid))
+                .unique();
     }
 
     public Optional<ChapterLessonModel> selectByChapterJidAndLessonAlias(String chapterJid, String lessonAlias) {

@@ -9,7 +9,7 @@ import judgels.persistence.Model;
 @SuppressWarnings("checkstyle:visibilitymodifier")
 @Entity(name = "jerahmeel_chapter_problem")
 @Table(indexes = {
-        @Index(columnList = "chapterJid,problemJid", unique = true),
+        @Index(columnList = "problemJid", unique = true),
         @Index(columnList = "chapterJid,alias", unique = true)})
 public final class ChapterProblemModel extends Model {
     @Column(nullable = false)

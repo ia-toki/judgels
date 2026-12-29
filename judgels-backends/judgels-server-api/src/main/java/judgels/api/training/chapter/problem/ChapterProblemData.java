@@ -1,6 +1,7 @@
 package judgels.api.training.chapter.problem;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import java.util.Optional;
 import judgels.api.catalog.problem.ProblemType;
 import org.immutables.value.Value;
 
@@ -9,7 +10,7 @@ import org.immutables.value.Value;
 public interface ChapterProblemData {
     String getAlias();
     String getSlug();
-    ProblemType getType();
+    Optional<ProblemType> getType();
 
     class Builder extends ImmutableChapterProblemData.Builder {}
 }

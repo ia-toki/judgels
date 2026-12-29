@@ -56,7 +56,7 @@ public class ChapterLessonStore {
     }
 
     public ChapterLesson upsertLesson(String chapterJid, String alias, String lessonJid) {
-        Optional<ChapterLessonModel> maybeModel = lessonDao.selectByLessonJid(lessonJid);
+        Optional<ChapterLessonModel> maybeModel = lessonDao.selectByChapterJidAndLessonJid(chapterJid, lessonJid);
         if (maybeModel.isPresent()) {
             ChapterLessonModel model = maybeModel.get();
             model.alias = alias;

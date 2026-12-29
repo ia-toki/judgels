@@ -1,6 +1,7 @@
 package judgels.training.chapter.problem;
 
 import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toSet;
 import static judgels.api.catalog.problem.ProblemType.BUNDLE;
 import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 
@@ -70,6 +71,14 @@ public class ChapterProblemStore {
                 .collect(toMap(m -> m.chapterJid + "-" + m.problemJid, m -> m.alias));
     }
 
+    public Set<String> getProblemJidsInOtherChapters(String chapterJid, Collection<String> problemJids) {
+        return problemDao.selectAllByProblemJids(problemJids)
+                .stream()
+                .filter(m -> !m.chapterJid.equals(chapterJid))
+                .map(m -> m.problemJid)
+                .collect(toSet());
+    }
+
     public Set<ChapterProblem> setProblems(String chapterJid, List<ChapterProblem> data) {
         Map<String, ChapterProblem> setProblems = data.stream().collect(
                 toMap(ChapterProblem::getProblemJid, Function.identity()));
@@ -92,10 +101,11 @@ public class ChapterProblemStore {
     }
 
     public ChapterProblem upsertProblem(String chapterJid, String alias, String problemJid, ProblemType type) {
-        Optional<ChapterProblemModel> maybeModel = problemDao.selectByProblemJid(problemJid);
+        Optional<ChapterProblemModel> maybeModel = problemDao.selectByChapterJidAndProblemJid(chapterJid, problemJid);
         if (maybeModel.isPresent()) {
             ChapterProblemModel model = maybeModel.get();
             model.alias = alias;
+            model.type = type.name();
             return fromModel(problemDao.update(model));
         } else {
             ChapterProblemModel model = new ChapterProblemModel();

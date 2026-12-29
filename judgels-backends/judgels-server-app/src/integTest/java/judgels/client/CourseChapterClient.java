@@ -4,7 +4,7 @@ import feign.Headers;
 import feign.Param;
 import feign.RequestLine;
 import java.util.List;
-import judgels.api.training.course.chapter.CourseChapter;
+import judgels.api.training.course.chapter.CourseChapterData;
 import judgels.api.training.course.chapter.CourseChapterResponse;
 import judgels.api.training.course.chapter.CourseChapterUserProgressesData;
 import judgels.api.training.course.chapter.CourseChapterUserProgressesResponse;
@@ -34,5 +34,5 @@ public interface CourseChapterClient {
     void setChapters(
             @Param("token") String token,
             @Param("courseJid") String courseJid,
-            List<CourseChapter> data);
+            List<CourseChapterData> data);
 }

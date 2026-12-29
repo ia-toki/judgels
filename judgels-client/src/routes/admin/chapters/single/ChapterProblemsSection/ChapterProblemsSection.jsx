@@ -4,8 +4,8 @@ import { Flex } from '@blueprintjs/labs';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 
 import { useEditableSection } from '../../../../../components/EditableSections/EditableSections';
-import { Alias } from '../../../../../components/forms/validations';
 import { ProblemType } from '../../../../../modules/api/problem';
+import { parseAliasedLines, validateAliasedLines } from '../../../../../modules/form/aliasedLines';
 import {
   chapterProblemsQueryOptions,
   setChapterProblemsMutationOptions,
@@ -86,64 +86,32 @@ export function ChapterProblemsSection({ chapter }) {
 }
 
 function serializeProblems(problems, problemsMap) {
+  // The type comes from the problem itself, so that saving corrects a wrong type that is already saved.
   return problems
     .map(p => {
-      if (p.type !== ProblemType.Programming) {
-        return `${p.alias},${problemsMap[p.problemJid].slug},${p.type}`;
+      const { slug, type } = problemsMap[p.problemJid];
+      if (type !== ProblemType.Programming) {
+        return `${p.alias},${slug},${type}`;
       } else {
-        return `${p.alias},${problemsMap[p.problemJid].slug}`;
+        return `${p.alias},${slug}`;
       }
     })
     .join('\n');
 }
 
 function deserializeProblems(problems) {
-  return problems
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()))
-    .map(s => ({
-      alias: s[0],
-      slug: s[1],
-      type: s[2] || ProblemType.Programming,
-    }));
+  return parseAliasedLines(problems).map(({ elements: s }) => ({
+    alias: s[0],
+    slug: s[1],
+    type: s[2] || undefined,
+  }));
 }
 
 function validateProblems(value) {
-  const problems = value
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()));
+  return validateAliasedLines(value, { maxElements: 3, validateElements: validateType });
+}
 
-  const aliases = [];
-  const slugs = [];
-
-  for (const p of problems) {
-    if (p.length < 2 || p.length > 3) {
-      return 'Each line must contain 2-3 comma-separated elements';
-    }
-    const alias = p[0];
-    const aliasValidation = Alias(alias);
-    if (aliasValidation) {
-      return 'Problem aliases: ' + aliasValidation;
-    }
-
-    const slug = p[1];
-
-    aliases.push(alias);
-    slugs.push(slug);
-  }
-
-  if (new Set(aliases).size !== aliases.length) {
-    return 'Problem aliases must be unique';
-  }
-  if (new Set(slugs).size !== slugs.length) {
-    return 'Problem slugs must be unique';
-  }
-
-  return undefined;
+function validateType([, , type]) {
+  const types = Object.values(ProblemType);
+  return !type || types.includes(type) ? undefined : `Type must be either ${types.join(' or ')}`;
 }

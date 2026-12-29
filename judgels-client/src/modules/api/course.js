@@ -3,6 +3,7 @@ import { get, post } from './http';
 
 export const CourseErrors = {
   SlugAlreadyExists: 'CourseSlugAlreadyExists',
+  ChapterSlugsNotFound: 'CourseChapterSlugsNotFound',
 };
 
 export const baseCoursesURL = `${APP_CONFIG.apiUrl}/v2/courses`;

@@ -2,6 +2,7 @@ package judgels.api.training.problemset.problem;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import java.util.List;
+import java.util.Optional;
 import judgels.api.catalog.problem.ProblemType;
 import org.immutables.value.Value;
 
@@ -10,7 +11,7 @@ import org.immutables.value.Value;
 public interface ProblemSetProblemData {
     String getAlias();
     String getSlug();
-    ProblemType getType();
+    Optional<ProblemType> getType();
     List<String> getContestSlugs();
 
     class Builder extends ImmutableProblemSetProblemData.Builder {}

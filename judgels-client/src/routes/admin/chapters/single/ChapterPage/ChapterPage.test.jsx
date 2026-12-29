@@ -38,7 +38,7 @@ describe('ChapterPage', () => {
       .get('/v2/chapters/JIDCHAPTER1/problems')
       .reply(200, {
         data: [{ alias: 'A', problemJid: 'JIDPROBLEM1', type: 'PROGRAMMING' }],
-        problemsMap: { JIDPROBLEM1: { slug: 'problem-1' } },
+        problemsMap: { JIDPROBLEM1: { slug: 'problem-1', type: 'PROGRAMMING' } },
       });
 
     await act(async () =>
@@ -176,11 +176,99 @@ describe('ChapterPage', () => {
     await user.type(problems, 'A,new-problem');
 
     nockApi()
-      .put('/v2/chapters/JIDCHAPTER1/problems', [{ alias: 'A', slug: 'new-problem', type: 'PROGRAMMING' }])
+      .put('/v2/chapters/JIDCHAPTER1/problems', [{ alias: 'A', slug: 'new-problem' }])
       .reply(200);
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+  });
+
+  test('lessons form shows the unknown lessons', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[1]);
+
+    const lessons = document.querySelector('textarea[name="lessons"]');
+    await user.clear(lessons);
+    await user.type(lessons, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/chapters/JIDCHAPTER1/lessons')
+      .reply(400, { message: 'ChapterLessonSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Lessons not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(lessons).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
+  });
+
+  test('problems form shows the unknown problems', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[2]);
+
+    const problems = document.querySelector('textarea[name="problems"]');
+    await user.clear(problems);
+    await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/chapters/JIDCHAPTER1/problems')
+      .reply(400, { message: 'ChapterProblemSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Problems not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
+  });
+
+  test('problems form shows the problems with a wrong type', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[2]);
+
+    const problems = document.querySelector('textarea[name="problems"]');
+    await user.clear(problems);
+    await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/chapters/JIDCHAPTER1/problems')
+      .reply(400, { message: 'ProblemTypesMismatched', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Wrong type for problems: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
+  });
+
+  test('problems form shows the problems in another chapter', async () => {
+    await renderComponent();
+
+    const user = userEvent.setup();
+
+    const editButtons = await screen.findAllByRole('button', { name: /edit/i });
+    await user.click(editButtons[2]);
+
+    const problems = document.querySelector('textarea[name="problems"]');
+    await user.clear(problems);
+    await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
+
+    nockApi()
+      .put('/v2/chapters/JIDCHAPTER1/problems')
+      .reply(400, { message: 'ChapterProblemSlugsAlreadyUsed', args: { slugs: 'bogus-1, bogus-2' } });
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Problems already in another chapter: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 });

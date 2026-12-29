@@ -4,7 +4,7 @@ import { Flex } from '@blueprintjs/labs';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 
 import { useEditableSection } from '../../../../../components/EditableSections/EditableSections';
-import { Alias } from '../../../../../components/forms/validations';
+import { parseAliasedLines, validateAliasedLines } from '../../../../../modules/form/aliasedLines';
 import {
   courseChaptersQueryOptions,
   setCourseChaptersMutationOptions,
@@ -39,7 +39,7 @@ export function CourseChaptersSection({ course }) {
 
   const renderContent = () => {
     if (isEditing) {
-      const initialValues = { chapters: serializeChapters(chaptersResponse.data) };
+      const initialValues = { chapters: serializeChapters(chaptersResponse.data, chaptersResponse.chaptersMap) };
       return (
         <CourseChaptersEditForm
           initialValues={initialValues}
@@ -82,56 +82,17 @@ export function CourseChaptersSection({ course }) {
   );
 }
 
-function serializeChapters(chapters) {
-  return chapters.map(c => `${c.alias},${c.chapterJid}`).join('\n');
+function serializeChapters(chapters, chaptersMap) {
+  return chapters.map(c => `${c.alias},${chaptersMap[c.chapterJid].slug}`).join('\n');
 }
 
 function deserializeChapters(chapters) {
-  return chapters
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()))
-    .map(s => ({
-      alias: s[0],
-      chapterJid: s[1],
-    }));
+  return parseAliasedLines(chapters).map(({ elements: s }) => ({
+    alias: s[0],
+    slug: s[1],
+  }));
 }
 
 function validateChapters(value) {
-  const chapters = value
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()));
-
-  const aliases = [];
-  const chapterJids = [];
-
-  for (const c of chapters) {
-    if (c.length !== 2) {
-      return 'Each line must contain 2 comma-separated elements';
-    }
-    const alias = c[0];
-    const aliasValidation = Alias(alias);
-    if (aliasValidation) {
-      return 'Chapter aliases: ' + aliasValidation;
-    }
-
-    const chapterJid = c[1];
-
-    aliases.push(alias);
-    chapterJids.push(chapterJid);
-  }
-
-  if (new Set(aliases).size !== aliases.length) {
-    return 'Chapter aliases must be unique';
-  }
-  if (new Set(chapterJids).size !== chapterJids.length) {
-    return 'Chapter JIDs must be unique';
-  }
-
-  return undefined;
+  return validateAliasedLines(value, {});
 }

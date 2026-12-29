@@ -10,6 +10,7 @@ public class ProblemErrors {
     private ProblemErrors() {}
 
     public static final String SLUG_ALREADY_EXISTS = "ProblemSlugAlreadyExists";
+    public static final String TYPES_MISMATCHED = "ProblemTypesMismatched";
     public static final String SETTER_USERNAMES_NOT_FOUND = "ProblemSetterUsernamesNotFound";
     public static final String PARTNER_USERNAMES_NOT_FOUND = "ProblemPartnerUsernamesNotFound";
     public static final String PARTNER_USERNAMES_NOT_WRITERS = "ProblemPartnerUsernamesNotWriters";
@@ -20,6 +21,12 @@ public class ProblemErrors {
         Map<String, Object> args = new HashMap<>();
         args.put("slug", slug);
         return new JudgelsApiException(Status.BAD_REQUEST, SLUG_ALREADY_EXISTS, args);
+    }
+
+    public static JudgelsApiException typesMismatched(Collection<String> slugs) {
+        Map<String, Object> args = new HashMap<>();
+        args.put("slugs", String.join(", ", slugs));
+        return new JudgelsApiException(Status.BAD_REQUEST, TYPES_MISMATCHED, args);
     }
 
     public static JudgelsApiException setterUsernamesNotFound(Collection<String> usernames) {

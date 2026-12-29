@@ -4,7 +4,7 @@ import { Flex } from '@blueprintjs/labs';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 
 import { useEditableSection } from '../../../../../components/EditableSections/EditableSections';
-import { Alias } from '../../../../../components/forms/validations';
+import { parseAliasedLines, validateAliasedLines } from '../../../../../modules/form/aliasedLines';
 import {
   chapterLessonsQueryOptions,
   setChapterLessonsMutationOptions,
@@ -87,51 +87,12 @@ function serializeLessons(lessons, lessonsMap) {
 }
 
 function deserializeLessons(lessons) {
-  return lessons
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()))
-    .map(s => ({
-      alias: s[0],
-      slug: s[1],
-    }));
+  return parseAliasedLines(lessons).map(({ elements: s }) => ({
+    alias: s[0],
+    slug: s[1],
+  }));
 }
 
 function validateLessons(value) {
-  const lessons = value
-    .split('\n')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .map(s => s.split(','))
-    .map(s => s.map(t => t.trim()));
-
-  const aliases = [];
-  const slugs = [];
-
-  for (const c of lessons) {
-    if (c.length !== 2) {
-      return 'Each line must contain 2 comma-separated elements';
-    }
-    const alias = c[0];
-    const aliasValidation = Alias(alias);
-    if (aliasValidation) {
-      return 'Lesson aliases: ' + aliasValidation;
-    }
-
-    const slug = c[1];
-
-    aliases.push(alias);
-    slugs.push(slug);
-  }
-
-  if (new Set(aliases).size !== aliases.length) {
-    return 'Lesson aliases must be unique';
-  }
-  if (new Set(slugs).size !== slugs.length) {
-    return 'Lesson slugs must be unique';
-  }
-
-  return undefined;
+  return validateAliasedLines(value, {});
 }

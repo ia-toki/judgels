@@ -23,8 +23,11 @@ public class CourseChapterDao extends Dao<CourseChapterModel> {
                 .unique();
     }
 
-    public Optional<CourseChapterModel> selectByChapterJid(String chapterJid) {
-        return select().where(columnEq(CourseChapterModel_.chapterJid, chapterJid)).unique();
+    public Optional<CourseChapterModel> selectByCourseJidAndChapterJid(String courseJid, String chapterJid) {
+        return select()
+                .where(columnEq(CourseChapterModel_.courseJid, courseJid))
+                .where(columnEq(CourseChapterModel_.chapterJid, chapterJid))
+                .unique();
     }
 
     public QueryBuilder<CourseChapterModel> selectByCourseJid(String courseJid) {

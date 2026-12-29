@@ -7,6 +7,7 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,7 +25,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
+import judgels.api.catalog.problem.ProblemErrors;
 import judgels.api.catalog.problem.ProblemInfo;
 import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.editorial.ProblemEditorialInfo;
@@ -41,6 +44,7 @@ import judgels.grading.api.Verdict;
 import judgels.session.ActorChecker;
 import judgels.submission.programming.SubmissionSourceBuilder;
 import judgels.submission.programming.SubmissionStore;
+import judgels.training.chapter.ChapterErrors;
 import judgels.training.chapter.ChapterNavigationStore;
 import judgels.training.chapter.ChapterStore;
 import judgels.training.problemset.problem.ProblemSetProblemStore;
@@ -85,11 +89,34 @@ public class ChapterProblemResource {
 
         Map<String, String> slugToJidMap = problemService.translateAllowedProblemSlugsToJids(actorJid, slugs);
 
-        List<ChapterProblem> setData = data.stream().filter(cp -> slugToJidMap.containsKey(cp.getSlug())).map(problem ->
+        Set<String> notAllowedSlugs = Sets.difference(slugs, slugToJidMap.keySet());
+        if (!notAllowedSlugs.isEmpty()) {
+            throw ChapterErrors.problemSlugsNotAllowed(new TreeSet<>(notAllowedSlugs));
+        }
+
+        // A problem can be in one chapter only.
+        Set<String> usedProblemJids =
+                chapterProblemStore.getProblemJidsInOtherChapters(chapterJid, slugToJidMap.values());
+        if (!usedProblemJids.isEmpty()) {
+            throw ChapterErrors.problemSlugsAlreadyUsed(slugs.stream()
+                    .filter(slug -> usedProblemJids.contains(slugToJidMap.get(slug)))
+                    .collect(Collectors.toCollection(TreeSet::new)));
+        }
+
+        Set<String> mismatchedSlugs = data.stream()
+                .filter(p -> p.getType().isPresent())
+                .filter(p -> p.getType().get() != problemService.getProblemType(slugToJidMap.get(p.getSlug())))
+                .map(ChapterProblemData::getSlug)
+                .collect(Collectors.toCollection(TreeSet::new));
+        if (!mismatchedSlugs.isEmpty()) {
+            throw ProblemErrors.typesMismatched(mismatchedSlugs);
+        }
+
+        List<ChapterProblem> setData = data.stream().map(problem ->
                 new ChapterProblem.Builder()
                         .alias(problem.getAlias())
                         .problemJid(slugToJidMap.get(problem.getSlug()))
-                        .type(problem.getType())
+                        .type(problemService.getProblemType(slugToJidMap.get(problem.getSlug())))
                         .build())
                 .collect(Collectors.toList());
 

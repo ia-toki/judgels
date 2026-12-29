@@ -6,6 +6,7 @@ import { ActionButtons } from '../../../../../components/ActionButtons/ActionBut
 import { FormTextArea } from '../../../../../components/forms/FormTextArea/FormTextArea';
 import { FormUnsavedChangesAlert } from '../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
 import { Max100Lines, Required, composeValidators } from '../../../../../components/forms/validations';
+import { withSubmissionError } from '../../../../../modules/form/submissionError';
 
 export default function ChapterLessonsEditForm({ onSubmit, initialValues, validator, onCancel }) {
   const lessonsField = {
@@ -19,7 +20,7 @@ export default function ChapterLessonsEditForm({ onSubmit, initialValues, valida
   };
 
   return (
-    <Form onSubmit={onSubmit} initialValues={initialValues}>
+    <Form onSubmit={withSubmissionError(onSubmit)} initialValues={initialValues}>
       {({ handleSubmit, submitting }) => (
         <form onSubmit={handleSubmit}>
           <FormUnsavedChangesAlert />
