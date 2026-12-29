@@ -12,6 +12,8 @@ describe('UsersPage', () => {
   });
 
   const renderComponent = async ({
+    initialEntry = '/admin/users',
+    usersQuery = true,
     users = [
       { jid: 'userJid1', username: 'andi', email: 'andi@example.com' },
       { jid: 'userJid2', username: 'budi', email: 'budi@example.com' },
@@ -22,7 +24,7 @@ describe('UsersPage', () => {
   } = {}) => {
     nockApi()
       .get('/v2/users')
-      .query(true)
+      .query(usersQuery)
       .reply(200, {
         data: {
           page: users,
@@ -34,7 +36,7 @@ describe('UsersPage', () => {
     await act(async () =>
       render(
         <QueryClientProviderWrapper>
-          <TestRouter initialEntries={['/admin/users']}>
+          <TestRouter initialEntries={[initialEntry]}>
             <UsersPage />
           </TestRouter>
         </QueryClientProviderWrapper>
@@ -61,6 +63,16 @@ describe('UsersPage', () => {
           .map(cell => cell.textContent)
       )
     ).toEqual([[], ['andi', 'andi@example.com', expect.any(String)], ['budi', 'budi@example.com', '-']]);
+  });
+
+  test('passes the search term to the query', async () => {
+    await renderComponent({
+      initialEntry: '/admin/users?term=and&page=2',
+      usersQuery: { term: 'and', page: '2' },
+    });
+
+    expect(await screen.findByText('andi')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('and');
   });
 
   test('links to the import page', async () => {

@@ -140,14 +140,14 @@ public class ContestResource {
     @UnitOfWork(readOnly = true)
     public ContestsResponse getContests(
             @HeaderParam(AUTHORIZATION) Optional<AuthHeader> authHeader,
-            @QueryParam("name") Optional<String> name,
+            @QueryParam("term") Optional<String> term,
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
         boolean isAdmin = contestRoleChecker.canAdminister(actorJid);
 
         Optional<String> userJid = isAdmin ? Optional.empty() : Optional.of(actorJid);
-        Page<Contest> contests = contestStore.getContests(userJid, name, pageNumber, PAGE_SIZE);
+        Page<Contest> contests = contestStore.getContests(userJid, term, pageNumber, PAGE_SIZE);
 
         Map<String, ContestRole> rolesMap = contests.getPage()
                 .stream()

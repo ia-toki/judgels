@@ -50,7 +50,7 @@ export const createContestsRoutes = appRoute => {
     path: '/',
     component: lazyRouteComponent(retryImport(() => import('./ContestsIndexPage'))),
     loader: ({ search = {} }) => {
-      queryClient.prefetchQuery(contestsQueryOptions({ name: search.name, page: search.page }));
+      queryClient.prefetchQuery(contestsQueryOptions({ term: search.term, page: search.page }));
     },
   });
 

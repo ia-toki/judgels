@@ -17,10 +17,10 @@ export const userByUsernameQueryOptions = username =>
   });
 
 export const usersQueryOptions = params => {
-  const { page, orderBy, orderDir } = params || {};
+  const { term, page, orderBy, orderDir } = params || {};
   return queryOptions({
     queryKey: ['users', ...(params ? [params] : [])],
-    queryFn: () => userAPI.getUsers(getToken(), page, orderBy, orderDir),
+    queryFn: () => userAPI.getUsers(getToken(), term, page, orderBy, orderDir),
   });
 };
 

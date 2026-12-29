@@ -32,8 +32,8 @@ export const contestAPI = {
     return post(`${baseContestURL(contestJid)}`, token, data);
   },
 
-  getContests: (token, name, page) => {
-    const params = stringify({ name, page });
+  getContests: (token, term, page) => {
+    const params = stringify({ term, page });
     return get(`${baseContestsURL}?${params}`, token);
   },
 

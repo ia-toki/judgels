@@ -73,17 +73,17 @@ public class ProblemSetStore {
         return Optional.empty();
     }
 
-    public Page<ProblemSet> getProblemSets(Optional<String> archiveJid, Optional<String> nameFilter, int pageNumber, int pageSize) {
+    public Page<ProblemSet> getProblemSets(Optional<String> archiveJid, Optional<String> termFilter, int pageNumber, int pageSize) {
         ProblemSetQueryBuilder query = problemSetDao.select();
 
         if (archiveJid.isPresent()) {
             query.whereArchiveIs(archiveJid.get());
         }
-        if (nameFilter.isPresent()) {
-            query.whereNameLike(nameFilter.get());
+        if (termFilter.isPresent()) {
+            query.whereTermsMatch(termFilter.get());
         }
 
-        if (!nameFilter.orElse("").isEmpty() || archiveJid.isPresent()) {
+        if (!termFilter.orElse("").isEmpty() || archiveJid.isPresent()) {
             query.orderBy(ProblemSetModel_.CONTEST_TIME, OrderDir.DESC);
             query.orderBy(ProblemSetModel_.NAME, OrderDir.DESC);
         }

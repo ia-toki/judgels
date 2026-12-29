@@ -12,8 +12,8 @@ describe('ProblemSetsPage', () => {
     setSession('token', { jid: 'userJid' });
   });
 
-  const renderComponent = async (response, initialEntries = ['/']) => {
-    nockApi().get('/v2/problemsets').query(true).reply(200, response);
+  const renderComponent = async (response, initialEntries = ['/'], query = true) => {
+    nockApi().get('/v2/problemsets').query(query).reply(200, response);
 
     await act(async () =>
       render(
@@ -86,7 +86,8 @@ describe('ProblemSetsPage', () => {
         problemSetProgressesMap: {},
         profilesMap: {},
       },
-      ['/problemsets?name=foo&archive=archive-1']
+      ['/problemsets?term=foo&archive=archive-1'],
+      { archiveSlug: 'archive-1', term: 'foo' }
     );
 
     expect(await screen.findByText('Problemset One')).toBeInTheDocument();

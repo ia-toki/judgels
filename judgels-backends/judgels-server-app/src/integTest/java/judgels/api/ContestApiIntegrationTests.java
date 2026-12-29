@@ -17,6 +17,7 @@ import judgels.api.contest.ContestDescription;
 import judgels.api.contest.ContestRole;
 import judgels.api.contest.ContestStyle;
 import judgels.api.contest.ContestUpdateData;
+import judgels.client.ContestClient.GetContestsParams;
 import org.junit.jupiter.api.Test;
 
 class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
@@ -120,8 +121,8 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertContests(CONTESTANT_B, contestB, publicContest);
         assertContests(GUEST, publicContest);
 
-        assertThat(contestClient.getContests(adminToken).getConfig().getCanAdminister()).isTrue();
-        assertThat(contestClient.getContests(managerToken).getConfig().getCanAdminister()).isFalse();
+        assertThat(contestClient.getContests(adminToken, null).getConfig().getCanAdminister()).isTrue();
+        assertThat(contestClient.getContests(managerToken, null).getConfig().getCanAdminister()).isFalse();
 
         assertRoles(USER, Map.of(
                 contestA.getJid(), ContestRole.CONTESTANT,
@@ -137,6 +138,17 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
+    void get_contests__with_term_filter() {
+        Contest contestA = createContest("osn-2025", "National Olympiad");
+        Contest contestB = createContest("final-round", "Final of osn");
+        createContest("weekly", "Weekly Contest");
+
+        assertThat(searchContests("osn")).containsExactlyInAnyOrder(contestA, contestB);
+        assertThat(searchContests("Olympiad")).containsExactly(contestA);
+        assertThat(searchContests("bogus")).isEmpty();
+    }
+
+    @Test
     void get_active_contests() {
         Contest contest = buildContest()
                 .beginTime(Instant.now().plus(Duration.ofHours(1)))
@@ -149,7 +161,7 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         endContest(contest);
         assertThat(contestClient.getActiveContests(userToken).getData()).isEmpty();
-        assertThat(contestClient.getContests(userToken).getData().getPage()).hasSize(1);
+        assertThat(contestClient.getContests(userToken, null).getData().getPage()).hasSize(1);
     }
 
     @Test
@@ -227,9 +239,22 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         startVirtualContest.forbidden(CONTESTANT);
     }
 
+    private Contest createContest(String slug, String name) {
+        return contestClient.updateContest(
+                adminToken,
+                createContest(slug).getJid(),
+                new ContestUpdateData.Builder().name(name).build());
+    }
+
+    private List<Contest> searchContests(String term) {
+        var params = new GetContestsParams();
+        params.term = term;
+        return contestClient.getContests(adminToken, params).getData().getPage();
+    }
+
     /** Checks the contests that the user sees, which are all active. Active contests are listed soonest first. */
     private void assertContests(String username, Contest... contests) {
-        assertThat(contestClient.getContests(tokenOf(username)).getData().getPage())
+        assertThat(contestClient.getContests(tokenOf(username), null).getData().getPage())
                 .as(username)
                 .containsExactly(contests);
         assertThat(contestClient.getActiveContests(tokenOf(username)).getData())
@@ -238,7 +263,7 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     private void assertRoles(String username, Map<String, ContestRole> rolesMap) {
-        assertThat(contestClient.getContests(tokenOf(username)).getRolesMap()).isEqualTo(rolesMap);
+        assertThat(contestClient.getContests(tokenOf(username), null).getRolesMap()).isEqualTo(rolesMap);
         assertThat(contestClient.getActiveContests(tokenOf(username)).getRolesMap()).isEqualTo(rolesMap);
     }
 

@@ -15,6 +15,7 @@ import judgels.persistence.api.OrderDir;
 import judgels.persistence.api.Page;
 import judgels.persistence.dao.AccountRegistrationEmailDao;
 import judgels.persistence.dao.UserDao;
+import judgels.persistence.dao.UserDao.UserQueryBuilder;
 import judgels.persistence.model.UserModel;
 import judgels.persistence.model.UserModel_;
 
@@ -90,8 +91,20 @@ public class UserStore {
                 .orElse(true);
     }
 
-    public Page<User> getUsers(int pageNumber, int pageSize, Optional<String> orderBy, Optional<OrderDir> orderDir) {
-        return userDao.select()
+    public Page<User> getUsers(
+            Optional<String> termFilter,
+            int pageNumber,
+            int pageSize,
+            Optional<String> orderBy,
+            Optional<OrderDir> orderDir) {
+
+        UserQueryBuilder query = userDao.select();
+
+        if (termFilter.isPresent()) {
+            query.whereTermsMatch(termFilter.get());
+        }
+
+        return query
                 .orderBy(orderBy.orElse(UserModel_.USERNAME), orderDir.orElse(OrderDir.ASC))
                 .paged(pageNumber, pageSize)
                 .mapPage(p -> Lists.transform(p, UserStore::fromModel));

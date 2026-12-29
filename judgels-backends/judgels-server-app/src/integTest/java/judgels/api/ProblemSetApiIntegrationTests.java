@@ -107,6 +107,18 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
+    void get_problem_sets__with_term_filter() {
+        ProblemSet problemSet1 = createProblemSet(archiveA, "osn-2025", "National Olympiad", 1);
+        ProblemSet problemSet2 = createProblemSet(archiveB, "final-round", "Final of osn", 2);
+        createProblemSet(archiveA, "weekly", "Weekly Contest", 3);
+
+        assertThat(getProblemSets(null, "osn")).containsExactly(problemSet2, problemSet1);
+        assertThat(getProblemSets(null, "Olympiad")).containsExactly(problemSet1);
+        assertThat(getProblemSets("archive-b", "osn")).containsExactly(problemSet2);
+        assertThat(getProblemSets(null, "bogus")).isEmpty();
+    }
+
+    @Test
     void search_problem_set() {
         Contest contest = createContest(CONTEST_1_SLUG);
         Contest otherContest = createContest(CONTEST_2_SLUG);
@@ -142,18 +154,22 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     private ProblemSet createProblemSet(Archive archive, String name, long contestTime) {
+        return createProblemSet(archive, name.toLowerCase().replace(' ', '-'), name, contestTime);
+    }
+
+    private ProblemSet createProblemSet(Archive archive, String slug, String name, long contestTime) {
         return problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug(name.toLowerCase().replace(' ', '-'))
+                .slug(slug)
                 .name(name)
                 .archiveSlug(archive.getSlug())
                 .contestTime(Instant.ofEpochSecond(contestTime))
                 .build());
     }
 
-    private List<ProblemSet> getProblemSets(String archiveSlug, String name) {
+    private List<ProblemSet> getProblemSets(String archiveSlug, String term) {
         var params = new ProblemSetClient.GetProblemSetsParams();
         params.archiveSlug = archiveSlug;
-        params.name = name;
+        params.term = term;
         return problemSetClient.getProblemSets(userToken, params).getData().getPage();
     }
 }

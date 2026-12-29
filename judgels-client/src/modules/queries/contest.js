@@ -9,10 +9,10 @@ import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
 export const contestsQueryOptions = params => {
-  const { name, page } = params || {};
+  const { term, page } = params || {};
   return queryOptions({
     queryKey: ['contests', ...(params ? [params] : [])],
-    queryFn: () => contestAPI.getContests(getToken(), name, page),
+    queryFn: () => contestAPI.getContests(getToken(), term, page),
   });
 };
 

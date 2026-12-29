@@ -61,14 +61,14 @@ public class ContestStore {
                 .collect(toMap(m -> m.slug, m -> m.jid));
     }
 
-    public Page<Contest> getContests(Optional<String> userJid, Optional<String> nameFilter, int pageNumber, int pageSize) {
+    public Page<Contest> getContests(Optional<String> userJid, Optional<String> termFilter, int pageNumber, int pageSize) {
         ContestQueryBuilder query = contestDao.select();
 
         if (userJid.isPresent()) {
             query.whereUserCanView(userJid.get());
         }
-        if (nameFilter.isPresent()) {
-            query.whereNameLike(nameFilter.get());
+        if (termFilter.isPresent()) {
+            query.whereTermsMatch(termFilter.get());
         }
 
         return query

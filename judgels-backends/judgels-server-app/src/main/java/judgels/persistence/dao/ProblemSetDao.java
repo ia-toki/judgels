@@ -1,5 +1,7 @@
 package judgels.persistence.dao;
 
+import static judgels.persistence.CriteriaPredicate.or;
+
 import jakarta.inject.Inject;
 import java.util.Collection;
 import java.util.List;
@@ -47,8 +49,10 @@ public class ProblemSetDao extends JudgelsDao<ProblemSetModel> {
             return this;
         }
 
-        public ProblemSetQueryBuilder whereNameLike(String name) {
-            where(columnLike(ProblemSetModel_.name, name));
+        public ProblemSetQueryBuilder whereTermsMatch(String term) {
+            where(or(
+                    columnLike(ProblemSetModel_.name, term),
+                    columnLike(ProblemSetModel_.slug, term)));
             return this;
         }
     }

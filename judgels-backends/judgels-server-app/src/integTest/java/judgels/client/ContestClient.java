@@ -2,6 +2,7 @@ package judgels.client;
 
 import feign.Headers;
 import feign.Param;
+import feign.QueryMap;
 import feign.RequestLine;
 import judgels.api.contest.ActiveContestsResponse;
 import judgels.api.contest.Contest;
@@ -11,9 +12,13 @@ import judgels.api.contest.ContestUpdateData;
 import judgels.api.contest.ContestsResponse;
 
 public interface ContestClient {
+    class GetContestsParams {
+        public String term;
+    }
+
     @RequestLine("GET /api/v2/contests")
     @Headers("Authorization: Bearer {token}")
-    ContestsResponse getContests(@Param("token") String token);
+    ContestsResponse getContests(@Param("token") String token, @QueryMap GetContestsParams params);
 
     @RequestLine("GET /api/v2/contests/active")
     @Headers("Authorization: Bearer {token}")

@@ -18,8 +18,8 @@ export const userAPI = {
     return get(`${baseUsersURL}/me`, token);
   },
 
-  getUsers: (token, page, orderBy, orderDir) => {
-    const params = stringify({ page, orderBy, orderDir });
+  getUsers: (token, term, page, orderBy, orderDir) => {
+    const params = stringify({ term, page, orderBy, orderDir });
     return get(`${baseUsersURL}?${params}`, token);
   },
 

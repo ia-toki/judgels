@@ -6,9 +6,10 @@ import { nockApi } from '../../../utils/nock';
 import ContestsPage from './ContestsPage';
 
 describe('ContestsPage', () => {
-  const renderComponent = async contests => {
+  const renderComponent = async (contests, { initialEntry = '/contests', query = {} } = {}) => {
     nockApi()
       .get('/v2/contests')
+      .query(query)
       .reply(200, {
         data: {
           page: contests,
@@ -26,7 +27,7 @@ describe('ContestsPage', () => {
     await act(async () => {
       return render(
         <QueryClientProviderWrapper>
-          <TestRouter initialEntries={['/contests']}>
+          <TestRouter initialEntries={[initialEntry]}>
             <ContestsPage />
           </TestRouter>
         </QueryClientProviderWrapper>
@@ -64,5 +65,16 @@ describe('ContestsPage', () => {
 
     expect(links[1]).toHaveTextContent('Contest 2');
     expect(links[1]).toHaveAttribute('href', '/contests/contest-2');
+  });
+
+  test('passes the search term to the query', async () => {
+    await renderComponent([{ jid: 'contestJid1', slug: 'contest-1', name: 'Contest 1' }], {
+      initialEntry: '/contests?term=osn&page=2',
+      query: { term: 'osn', page: '2' },
+    });
+
+    expect(await screen.findByText('Contest 1')).toBeInTheDocument();
+    expect(screen.getByText(/search results for:/i)).toHaveTextContent('osn');
+    expect(screen.getByRole('textbox')).toHaveValue('osn');
   });
 });

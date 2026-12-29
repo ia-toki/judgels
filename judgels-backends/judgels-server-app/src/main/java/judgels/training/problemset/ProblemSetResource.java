@@ -68,7 +68,7 @@ public class ProblemSetResource {
     public ProblemSetsResponse getProblemSets(
             @HeaderParam(AUTHORIZATION) Optional<AuthHeader> authHeader,
             @QueryParam("archiveSlug") Optional<String> archiveSlug,
-            @QueryParam("name") Optional<String> name,
+            @QueryParam("term") Optional<String> term,
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
@@ -78,7 +78,7 @@ public class ProblemSetResource {
                 ? Optional.of(archive.map(Archive::getJid).orElse(""))
                 : Optional.empty();
 
-        Page<ProblemSet> problemSets = problemSetStore.getProblemSets(archiveJid, name, pageNumber, PAGE_SIZE);
+        Page<ProblemSet> problemSets = problemSetStore.getProblemSets(archiveJid, term, pageNumber, PAGE_SIZE);
 
         var archiveJids = Lists.transform(problemSets.getPage(), ProblemSet::getArchiveJid);
         Map<String, Archive> archivesMap = archiveStore.getArchivesByJids(archiveJids);

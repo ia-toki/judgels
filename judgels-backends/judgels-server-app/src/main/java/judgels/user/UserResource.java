@@ -123,6 +123,7 @@ public class UserResource {
     @UnitOfWork(readOnly = true)
     public UsersResponse getUsers(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
+            @QueryParam("term") Optional<String> term,
             @QueryParam("orderBy") Optional<String> orderBy,
             @QueryParam("orderDir") Optional<OrderDir> orderDir,
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
@@ -130,7 +131,7 @@ public class UserResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
 
-        Page<User> users = userStore.getUsers(pageNumber, PAGE_SIZE, orderBy, orderDir);
+        Page<User> users = userStore.getUsers(term, pageNumber, PAGE_SIZE, orderBy, orderDir);
 
         var userJids = Lists.transform(users.getPage(), User::getJid);
         Map<String, Instant> lastSessionTimesMap = sessionStore.getLatestSessionTimeByUserJids(userJids);
