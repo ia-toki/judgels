@@ -139,6 +139,11 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 .containsExactly(contestantA.getJid(), contestant.getJid());
         assertThat(response.getConfig().getCanSupervise()).isTrue();
         assertThat(response.getConfig().getCanManage()).isFalse();
+
+        submit(CONTESTANT, shortAnswerJid, "42");
+        response = submissionClient.getItemSubmissions(contestantToken, contest.getJid(), null);
+        assertThat(response.getData().getPage()).hasSize(2);
+        assertThat(response.getProblemAliasesMap()).isEqualTo(Map.of(problem.getJid(), "B"));
     }
 
     @Test
