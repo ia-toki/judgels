@@ -221,24 +221,24 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     void access() {
         User target = createUser("target");
 
-        User problemAdmin = createUser("problem-admin");
+        User problemAdmin = createUser("problem_admin");
         getToken(problemAdmin);
         roleClient.setRoles(superadminToken, problemAdmin.getJid(), Set.of(UserRole.PROBLEM_ADMIN));
 
-        User problemWriter = createUser("problem-writer");
+        User problemWriter = createUser("problem_writer");
         getToken(problemWriter);
         grantProblemWriter(problemWriter);
 
         assertAccess(token -> roleClient.getRoles(token, new GetRolesParams()))
-                .forbidden("problem-writer", USER)
-                .permitted(ADMIN, "problem-admin");
+                .forbidden("problem_writer", USER)
+                .permitted(ADMIN, "problem_admin");
 
         assertAccessToAddAndSetRole(target, UserRole.CONTEST_ADMIN)
-                .forbidden("problem-admin", "problem-writer", USER)
+                .forbidden("problem_admin", "problem_writer", USER)
                 .permitted(ADMIN);
         assertAccessToAddAndSetRole(target, UserRole.PROBLEM_WRITER)
-                .forbidden("problem-writer", USER)
-                .permitted(ADMIN, "problem-admin");
+                .forbidden("problem_writer", USER)
+                .permitted(ADMIN, "problem_admin");
     }
 
     @Test

@@ -8,9 +8,11 @@ import java.security.spec.InvalidKeySpecException;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import judgels.api.user.User;
 import judgels.api.user.UserData;
+import judgels.api.user.UserUpdateData;
 import judgels.persistence.api.OrderDir;
 import judgels.persistence.api.Page;
 import judgels.persistence.dao.AccountRegistrationEmailDao;
@@ -20,6 +22,9 @@ import judgels.persistence.model.UserModel;
 import judgels.persistence.model.UserModel_;
 
 public class UserStore {
+    // Keep in sync with the Username validation of the registration form in judgels-client.
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("[a-zA-Z0-9._]{3,20}");
+
     private final UserDao userDao;
     private final AccountRegistrationEmailDao accountRegistrationEmailDao;
 
@@ -30,12 +35,16 @@ public class UserStore {
     }
 
     public User createUser(UserData userData) {
+        checkNewUser(userData);
+
         UserModel model = new UserModel();
         toModel(userData, model);
         return fromModel(userDao.insert(model));
     }
 
     public User createUserWithJid(String jid, UserData userData) {
+        checkNewUser(userData);
+
         UserModel model = new UserModel();
         toModel(userData, model);
         return fromModel(userDao.insertWithJid(jid, model));
@@ -112,6 +121,16 @@ public class UserStore {
 
     public User updateUser(String userJid, UserUpdateData data) {
         UserModel model = userDao.findByJid(userJid);
+
+        // An unchanged username is not checked, because older users may have one that is no longer valid.
+        if (data.getUsername().isPresent() && !data.getUsername().get().equals(model.username)) {
+            checkUsernameValid(data.getUsername().get());
+            checkUsernameAvailable(data.getUsername().get(), Optional.of(userJid));
+        }
+        if (data.getEmail().isPresent()) {
+            checkEmailAvailable(data.getEmail().get(), Optional.of(userJid));
+        }
+
         toModel(data, model);
         return fromModel(userDao.updateByJid(userJid, model));
     }
@@ -140,6 +159,32 @@ public class UserStore {
     public Map<String, String> translateUsernamesToJids(Collection<String> usernames) {
         return userDao.selectAllByUsernames(usernames).stream()
                 .collect(Collectors.toMap(m -> m.username, m -> m.jid));
+    }
+
+    private void checkNewUser(UserData data) {
+        checkUsernameValid(data.getUsername());
+        checkUsernameAvailable(data.getUsername(), Optional.empty());
+        checkEmailAvailable(data.getEmail(), Optional.empty());
+    }
+
+    private static void checkUsernameValid(String username) {
+        if (!USERNAME_PATTERN.matcher(username).matches()) {
+            throw UserErrors.invalidUsername(username);
+        }
+    }
+
+    private void checkUsernameAvailable(String username, Optional<String> ownerJid) {
+        Optional<String> existingJid = userDao.selectByUsername(username).map(m -> m.jid);
+        if (existingJid.isPresent() && !existingJid.equals(ownerJid)) {
+            throw UserErrors.usernameAlreadyExists(username);
+        }
+    }
+
+    private void checkEmailAvailable(String email, Optional<String> ownerJid) {
+        Optional<String> existingJid = userDao.selectByEmail(email).map(m -> m.jid);
+        if (existingJid.isPresent() && !existingJid.equals(ownerJid)) {
+            throw UserErrors.emailAlreadyExists(email);
+        }
     }
 
     private static User fromModel(UserModel model) {

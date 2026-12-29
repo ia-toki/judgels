@@ -1,7 +1,6 @@
 package judgels.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import judgels.BaseJudgelsApiIntegrationTests;
@@ -9,11 +8,13 @@ import judgels.api.session.Credentials;
 import judgels.api.session.Session;
 import judgels.api.user.User;
 import judgels.api.user.UserData;
+import judgels.api.user.UserUpdateData;
 import judgels.api.user.info.UserInfo;
 import judgels.client.SessionClient;
 import judgels.client.UserClient;
 import judgels.client.UserClient.GetUsersParams;
 import judgels.client.UserInfoClient;
+import judgels.user.UserErrors;
 import org.junit.jupiter.api.Test;
 
 class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
@@ -77,25 +78,86 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void create_user__bad_request() {
-        userClient.createUser(adminToken, new UserData.Builder()
-                .username("gita")
-                .password("pass")
-                .email("gita@domain.com")
-                .build());
+        createUser("gita");
 
-        assertThatThrownBy(() -> userClient.createUser(adminToken, new UserData.Builder()
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("gita")
                 .password("pass")
                 .email("other@domain2.com")
                 .build()))
-                .hasFieldOrPropertyWithValue("code", 500); // TODO(fushar): should be 400
+                .hasMessageContaining(UserErrors.USERNAME_ALREADY_EXISTS);
 
-        assertThatThrownBy(() -> userClient.createUser(adminToken, new UserData.Builder()
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("hani")
                 .password("pass")
                 .email("gita@domain.com")
                 .build()))
-                .hasFieldOrPropertyWithValue("code", 500); // TODO(fushar): should be 400
+                .hasMessageContaining(UserErrors.EMAIL_ALREADY_EXISTS);
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("bad user!")
+                .password("pass")
+                .email("bad@domain.com")
+                .build()))
+                .hasMessageContaining(UserErrors.INVALID_USERNAME);
+    }
+
+    @Test
+    void update_user() {
+        User indra = createUser("indra");
+        Session session = sessionClient.logIn(Credentials.of("indra", "pass"));
+
+        User updated = userClient.updateUser(adminToken, indra.getJid(), new UserUpdateData.Builder()
+                .username("indra2")
+                .build());
+        assertThat(updated).isEqualTo(new User.Builder().from(indra).username("indra2").build());
+        assertThat(userClient.getUser(adminToken, indra.getJid())).isEqualTo(updated);
+
+        updated = userClient.updateUser(adminToken, indra.getJid(), new UserUpdateData.Builder()
+                .email("indra2@domain.com")
+                .build());
+        assertThat(updated).isEqualTo(
+                new User.Builder().from(indra).username("indra2").email("indra2@domain.com").build());
+        assertThat(userClient.getUser(adminToken, indra.getJid())).isEqualTo(updated);
+
+        // Users stay logged in unless their password changes.
+        assertPermitted(() -> userClient.getMyself(session.getToken()));
+
+        assertThat(userClient.updateUser(adminToken, indra.getJid(), new UserUpdateData.Builder()
+                .password("newpass")
+                .build())).isEqualTo(updated);
+        assertUnauthorized(() -> userClient.getMyself(session.getToken()));
+        assertForbidden(() -> sessionClient.logIn(Credentials.of("indra2", "pass")));
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("indra2", "newpass")));
+
+        // Sending the current username and email is not a conflict.
+        assertThat(userClient.updateUser(adminToken, indra.getJid(), new UserUpdateData.Builder()
+                .username("indra2")
+                .email("indra2@domain.com")
+                .build())).isEqualTo(updated);
+
+        assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()));
+    }
+
+    @Test
+    void update_user__bad_request() {
+        createUser("kiki");
+        User lala = createUser("lala");
+
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .username("kiki")
+                .build()))
+                .hasMessageContaining(UserErrors.USERNAME_ALREADY_EXISTS);
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .email("kiki@domain.com")
+                .build()))
+                .hasMessageContaining(UserErrors.EMAIL_ALREADY_EXISTS);
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .username("bad user!")
+                .build()))
+                .hasMessageContaining(UserErrors.INVALID_USERNAME);
+
+        assertThat(userClient.getUser(adminToken, lala.getJid())).isEqualTo(lala);
     }
 
     @Test
@@ -177,6 +239,38 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
+    void import_users__bad_request() {
+        createUser("mimi");
+        User nana = createUser("nana");
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
+                + "oki,123,oki@domain.com\n"
+                + "putu,123\n"))
+                .hasMessageContaining("Row 3: expected 3 columns but found 2.");
+        // Nothing is imported when a row is bad.
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "oki"));
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
+                + "oki,123,mimi@domain.com\n"))
+                .hasMessageContaining("Row 2: email 'mimi@domain.com' already exists.");
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
+                + "oki,123,same@domain.com\n"
+                + "putu,123,same@domain.com\n"))
+                .hasMessageContaining("Row 3: email 'same@domain.com' already exists.");
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,email\n"
+                + "nana,mimi@domain.com\n"))
+                .hasMessageContaining("Row 2: email 'mimi@domain.com' already exists.");
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "jid,username\n"
+                + nana.getJid() + ",mimi\n"))
+                .hasMessageContaining("Row 2: username 'mimi' already exists.");
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
+                + "bad user!,123,bad@domain.com\n"))
+                .hasMessageContaining("Row 2: username 'bad user!' is invalid");
+    }
+
+    @Test
     void get_myself() {
         assertThat(userClient.getMyself(adminToken).getUsername()).isEqualTo("admin");
     }
@@ -188,10 +282,11 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertAccess(
                 token -> userClient.createUser(token, new UserData.Builder()
-                        .username(randomString())
+                        .username(randomString().substring(0, 15))
                         .password(randomString())
                         .email(randomString() + "@domain.com")
                         .build()),
+                token -> userClient.updateUser(token, owner.getJid(), new UserUpdateData.Builder().build()),
                 token -> userClient.getUsers(token, null),
                 token -> userClient.getUserByUsername(token, USER),
                 token -> userClient.importUsers(token, "country,name,email,username,password\n"))

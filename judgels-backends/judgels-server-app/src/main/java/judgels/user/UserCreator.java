@@ -11,7 +11,9 @@ import java.util.Optional;
 import java.util.Set;
 import judgels.api.user.User;
 import judgels.api.user.UserData;
+import judgels.api.user.UserUpdateData;
 import judgels.api.user.info.UserInfo;
+import judgels.core.api.JudgelsApiException;
 import judgels.session.SessionStore;
 import judgels.user.info.UserInfoStore;
 import liquibase.util.csv.CSVReader;
@@ -65,10 +67,18 @@ public class UserCreator {
         result.createdUsernames = new ArrayList<>();
         result.updatedUsernames = new ArrayList<>();
 
+        // Rows are numbered as in a spreadsheet, where the header is row 1.
+        int row = 1;
         while (true) {
             String[] line = reader.readNext();
             if (line == null) {
                 break;
+            }
+            row++;
+
+            if (line.length < header.length) {
+                result.errorMessage = Optional.of("Row " + row + ": expected " + header.length + " columns but found " + line.length + ".");
+                return result;
             }
 
             User user;
@@ -92,7 +102,12 @@ public class UserCreator {
                         .email(email)
                         .build();
 
-                user = userStore.updateUser(existingUser.get().getJid(), data);
+                try {
+                    user = userStore.updateUser(existingUser.get().getJid(), data);
+                } catch (JudgelsApiException e) {
+                    result.errorMessage = Optional.of(getRowErrorMessage(row, e));
+                    return result;
+                }
                 result.updatedUsernames.add(user.getUsername());
                 existingInfo = infoStore.getInfo(user.getJid());
             } else {
@@ -117,9 +132,14 @@ public class UserCreator {
                         .email(email.get())
                         .build();
 
-                user = jid.isPresent()
-                        ? userStore.createUserWithJid(jid.get(), data)
-                        : userStore.createUser(data);
+                try {
+                    user = jid.isPresent()
+                            ? userStore.createUserWithJid(jid.get(), data)
+                            : userStore.createUser(data);
+                } catch (JudgelsApiException e) {
+                    result.errorMessage = Optional.of(getRowErrorMessage(row, e));
+                    return result;
+                }
                 result.createdUsernames.add(username.get());
                 existingInfo = new UserInfo.Builder().build();
             }
@@ -137,6 +157,19 @@ public class UserCreator {
             }
         }
         return result;
+    }
+
+    private static String getRowErrorMessage(int row, JudgelsApiException e) {
+        String reason = switch (e.getMessage()) {
+            case UserErrors.INVALID_USERNAME ->
+                    "username '" + e.getArgs().get("username") + "' is invalid; it must contain between 3 and 20 alphanumeric characters, dots, or underscores.";
+            case UserErrors.USERNAME_ALREADY_EXISTS ->
+                    "username '" + e.getArgs().get("username") + "' already exists.";
+            case UserErrors.EMAIL_ALREADY_EXISTS ->
+                    "email '" + e.getArgs().get("email") + "' already exists.";
+            default -> e.getMessage();
+        };
+        return "Row " + row + ": " + reason;
     }
 
     private static Optional<String> getCsvValue(Map<String, Integer> headerMap, String[] line, String key) {

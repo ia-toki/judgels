@@ -127,10 +127,10 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(problemClient.getProblemPermissions(adminToken, problem.getJid()).getCanManage()).isTrue();
         assertThat(problemClient.getProblemPermissions(tokenOf(AUTHOR), problem.getJid()).getCanManage()).isTrue();
 
-        User formerWriter = createUser("former-writer");
+        User formerWriter = createUser("former_writer");
         String formerWriterToken = getToken(formerWriter);
         grantProblemWriter(formerWriter);
-        Problem formerWriterProblem = createProblem("former-writer", "other-problem");
+        Problem formerWriterProblem = createProblem("former_writer", "other-problem");
         roleClient.setRoles(adminToken, formerWriter.getJid(), Set.of());
         assertForbidden(() -> problemClient.getProblem(formerWriterToken, formerWriterProblem.getJid()));
     }

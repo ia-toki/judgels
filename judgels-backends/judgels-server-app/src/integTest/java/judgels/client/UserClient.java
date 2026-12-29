@@ -7,6 +7,7 @@ import feign.RequestLine;
 import java.util.List;
 import judgels.api.user.User;
 import judgels.api.user.UserData;
+import judgels.api.user.UserUpdateData;
 import judgels.api.user.UsersImportResponse;
 import judgels.api.user.UsersResponse;
 
@@ -22,6 +23,10 @@ public interface UserClient {
     @RequestLine("POST /api/v2/users")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
     User createUser(@Param("token") String token, UserData data);
+
+    @RequestLine("POST /api/v2/users/{userJid}")
+    @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
+    User updateUser(@Param("token") String token, @Param("userJid") String userJid, UserUpdateData data);
 
     @RequestLine("POST /api/v2/users/import")
     @Headers({"Authorization: Bearer {token}", "Content-Type: text/plain"})
