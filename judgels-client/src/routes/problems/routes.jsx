@@ -56,7 +56,7 @@ export const createProblemsRoutes = appRoute => {
     component: lazyRouteComponent(retryImport(() => import('./problemsets/ProblemSetsPage/ProblemSetsPage'))),
     loader: ({ search = {} }) => {
       queryClient.prefetchQuery(
-        problemSetsQueryOptions({ archiveSlug: search.archive, name: search.name, page: search.page })
+        problemSetsQueryOptions({ archiveSlug: search.archive, term: search.term, page: search.page })
       );
       queryClient.prefetchQuery(archivesQueryOptions());
     },

@@ -16,10 +16,10 @@ export default function ProblemSetsPage() {
   const location = useLocation();
 
   const archiveSlug = location.search.archive;
-  const name = location.search.name;
+  const term = location.search.term;
   const page = location.search.page;
 
-  const { data: response, isFetching } = useQuery(problemSetsQueryOptions({ archiveSlug, name, page }));
+  const { data: response, isFetching } = useQuery(problemSetsQueryOptions({ archiveSlug, term, page }));
 
   const renderHeader = () => {
     return (
@@ -31,20 +31,20 @@ export default function ProblemSetsPage() {
   };
 
   const renderFilterResultsBanner = () => {
-    if (!archiveSlug && !name) {
+    if (!archiveSlug && !term) {
       return <>Most recently added problemsets:</>;
     }
 
     const archiveName = response && response.archiveName;
 
-    if (archiveName && !name) {
+    if (archiveName && !term) {
       return (
         <>
           Problemsets in archive <b>{archiveName}</b>:
         </>
       );
     }
-    if (!name) {
+    if (!term) {
       return null;
     }
 
@@ -59,14 +59,14 @@ export default function ProblemSetsPage() {
 
     return (
       <>
-        Search results for: <b>{name}</b>
+        Search results for: <b>{term}</b>
         {archiveNameResult}
       </>
     );
   };
 
   const renderFilter = () => {
-    return <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={name || ''} isLoading={isFetching} />;
+    return <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={term || ''} isLoading={isFetching} />;
   };
 
   const renderProblemSets = () => {
@@ -101,8 +101,8 @@ export default function ProblemSetsPage() {
     );
   };
 
-  const searchBoxUpdateQueries = (name, queries) => {
-    return { ...queries, page: undefined, name };
+  const searchBoxUpdateQueries = (term, queries) => {
+    return { ...queries, page: undefined, term };
   };
 
   return (

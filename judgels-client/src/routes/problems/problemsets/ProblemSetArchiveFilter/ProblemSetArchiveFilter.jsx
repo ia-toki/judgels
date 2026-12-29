@@ -58,7 +58,7 @@ export default function ProblemSetArchiveFilter() {
     navigate({
       search: {
         ...location.search,
-        name: undefined,
+        term: undefined,
         page: undefined,
         archive: archiveSlug === '' ? undefined : archiveSlug,
       },

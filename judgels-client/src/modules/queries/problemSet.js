@@ -8,10 +8,10 @@ import { getToken } from '../session';
 import { isTrainingEnabled } from '../webConfig';
 
 export const problemSetsQueryOptions = params => {
-  const { archiveSlug, name, page } = params || {};
+  const { archiveSlug, term, page } = params || {};
   return queryOptions({
     queryKey: ['problem-sets', ...(params ? [params] : [])],
-    queryFn: () => problemSetAPI.getProblemSets(getToken(), archiveSlug, name, page),
+    queryFn: () => problemSetAPI.getProblemSets(getToken(), archiveSlug, term, page),
   });
 };
 

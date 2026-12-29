@@ -24,8 +24,8 @@ export const problemSetAPI = {
     return post(`${baseProblemSetURL(problemSetJid)}`, token, data);
   },
 
-  getProblemSets: (token, archiveSlug, name, page) => {
-    const params = stringify({ archiveSlug, name, page });
+  getProblemSets: (token, archiveSlug, term, page) => {
+    const params = stringify({ archiveSlug, term, page });
     return get(`${baseProblemSetsURL}?${params}`, token);
   },
 

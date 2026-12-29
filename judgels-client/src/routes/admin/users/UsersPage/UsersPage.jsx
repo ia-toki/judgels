@@ -8,15 +8,21 @@ import { ContentCard } from '../../../../components/ContentCard/ContentCard';
 import { FormattedDate } from '../../../../components/FormattedDate/FormattedDate';
 import { LoadingState } from '../../../../components/LoadingState/LoadingState';
 import Pagination from '../../../../components/Pagination/Pagination';
+import SearchBox from '../../../../components/SearchBox/SearchBox';
 import { usersQueryOptions } from '../../../../modules/queries/user';
 
 const PAGE_SIZE = 250;
 
 export default function UsersPage() {
   const location = useLocation();
+  const term = location.search.term;
   const page = +(location.search.page || 1);
 
-  const { data: response } = useQuery(usersQueryOptions({ page }));
+  const { data: response, isFetching } = useQuery(usersQueryOptions({ term, page }));
+
+  const searchBoxUpdateQueries = (term, queries) => {
+    return { ...queries, page: undefined, term };
+  };
 
   const renderAction = () => {
     return (
@@ -25,6 +31,10 @@ export default function UsersPage() {
         <span>Import users</span>
       </ButtonLink>
     );
+  };
+
+  const renderSearchBox = () => {
+    return <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={term || ''} isLoading={isFetching} />;
   };
 
   const renderUsers = () => {
@@ -67,6 +77,7 @@ export default function UsersPage() {
 
   return (
     <ContentCard title="Users" action={renderAction()}>
+      {renderSearchBox()}
       {renderUsers()}
       {response && <Pagination pageSize={PAGE_SIZE} totalCount={response.data.totalCount} />}
     </ContentCard>

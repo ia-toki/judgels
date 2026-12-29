@@ -12,6 +12,7 @@ import judgels.api.user.UserData;
 import judgels.api.user.info.UserInfo;
 import judgels.client.SessionClient;
 import judgels.client.UserClient;
+import judgels.client.UserClient.GetUsersParams;
 import judgels.client.UserInfoClient;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         sessionClient.logIn(Credentials.of("fani", "pass")).getToken();
 
-        var response = userClient.getUsers(adminToken);
+        var response = userClient.getUsers(adminToken, null);
         assertThat(response.getData().getPage()).contains(eka, fani);
         assertThat(response.getLastSessionTimesMap()).containsKeys(fani.getJid());
         assertThat(response.getLastSessionTimesMap()).doesNotContainKeys(eka.getJid());
@@ -58,6 +59,20 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(exportedCsv).isEqualTo(String.format("username,jid\n"
                 + "eka,%s\n"
                 + "fani,%s\n", eka.getJid(), fani.getJid()));
+    }
+
+    @Test
+    void get_users__with_term_filter() {
+        User hana = createUser("hana");
+        User johan = createUser("johan");
+        createUser("joko");
+
+        var params = new GetUsersParams();
+        params.term = "han";
+        var users = userClient.getUsers(adminToken, params).getData();
+
+        assertThat(users.getTotalCount()).isEqualTo(2);
+        assertThat(users.getPage()).extracting(User::getJid).containsExactly(hana.getJid(), johan.getJid());
     }
 
     @Test
@@ -177,7 +192,7 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .password(randomString())
                         .email(randomString() + "@domain.com")
                         .build()),
-                token -> userClient.getUsers(token),
+                token -> userClient.getUsers(token, null),
                 token -> userClient.getUserByUsername(token, USER),
                 token -> userClient.importUsers(token, "country,name,email,username,password\n"))
                 .forbidden(USER)

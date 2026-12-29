@@ -1,5 +1,6 @@
 package judgels.persistence.dao;
 
+import static judgels.persistence.CriteriaPredicate.or;
 import static judgels.persistence.dao.ContestRoleDao.isPublic;
 import static judgels.persistence.dao.ContestRoleDao.userCanView;
 import static judgels.persistence.dao.ContestRoleDao.userParticipated;
@@ -116,8 +117,10 @@ public class ContestDao extends JudgelsDao<ContestModel> {
             return this;
         }
 
-        public ContestQueryBuilder whereNameLike(String name) {
-            where(columnLike(ContestModel_.name, name));
+        public ContestQueryBuilder whereTermsMatch(String term) {
+            where(or(
+                    columnLike(ContestModel_.name, term),
+                    columnLike(ContestModel_.slug, term)));
             return this;
         }
     }

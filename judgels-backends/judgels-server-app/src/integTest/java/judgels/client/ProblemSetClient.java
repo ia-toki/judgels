@@ -15,7 +15,7 @@ import judgels.api.training.problemset.ProblemSetsResponse;
 public interface ProblemSetClient {
     class GetProblemSetsParams {
         public String archiveSlug;
-        public String name;
+        public String term;
     }
 
     @RequestLine("GET /api/v2/problemsets")

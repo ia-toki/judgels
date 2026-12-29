@@ -14,10 +14,10 @@ const PAGE_SIZE = 20;
 export default function ContestsPage() {
   const location = useLocation();
 
-  const name = location.search.name;
+  const term = location.search.term;
   const page = location.search.page;
 
-  const { data: response, isLoading } = useQuery(contestsQueryOptions({ name, page }));
+  const { data: response, isLoading } = useQuery(contestsQueryOptions({ term, page }));
 
   const renderHeader = () => {
     return (
@@ -29,13 +29,13 @@ export default function ContestsPage() {
   };
 
   const renderFilterResultsBanner = () => {
-    if (!name) {
+    if (!term) {
       return null;
     }
 
     return (
       <div>
-        Search results for: <b>{name}</b>
+        Search results for: <b>{term}</b>
         <hr />
       </div>
     );
@@ -43,7 +43,7 @@ export default function ContestsPage() {
 
   const renderFilter = () => {
     return (
-      <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={name || ''} isLoading={isLoading && !!name} />
+      <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={term || ''} isLoading={isLoading && !!term} />
     );
   };
 
@@ -82,8 +82,8 @@ export default function ContestsPage() {
     return <Pagination pageSize={PAGE_SIZE} totalCount={response.data.totalCount} />;
   };
 
-  const searchBoxUpdateQueries = (name, queries) => {
-    return { ...queries, page: undefined, name };
+  const searchBoxUpdateQueries = (term, queries) => {
+    return { ...queries, page: undefined, term };
   };
 
   return (

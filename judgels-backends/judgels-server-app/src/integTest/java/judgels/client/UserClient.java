@@ -2,6 +2,7 @@ package judgels.client;
 
 import feign.Headers;
 import feign.Param;
+import feign.QueryMap;
 import feign.RequestLine;
 import java.util.List;
 import judgels.api.user.User;
@@ -10,9 +11,13 @@ import judgels.api.user.UsersImportResponse;
 import judgels.api.user.UsersResponse;
 
 public interface UserClient {
+    class GetUsersParams {
+        public String term;
+    }
+
     @RequestLine("GET /api/v2/users")
     @Headers("Authorization: Bearer {token}")
-    UsersResponse getUsers(@Param("token") String token);
+    UsersResponse getUsers(@Param("token") String token, @QueryMap GetUsersParams params);
 
     @RequestLine("POST /api/v2/users")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
