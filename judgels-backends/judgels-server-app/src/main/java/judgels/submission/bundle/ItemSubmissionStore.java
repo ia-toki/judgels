@@ -36,7 +36,7 @@ public interface ItemSubmissionStore {
     List<ItemSubmission> getSubmissionsForScoreboard(String containerJid);
 
     List<ItemSubmission> getSubmissionsForRegrade(
-            Optional<String> containerJid,
+            String containerJid,
             Optional<String> userJid,
             Optional<String> problemJid);
 

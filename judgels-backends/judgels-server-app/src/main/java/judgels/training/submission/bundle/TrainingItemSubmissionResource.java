@@ -10,6 +10,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -85,15 +86,13 @@ public class TrainingItemSubmissionResource {
         String actorJid = actorChecker.check(authHeader);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
-        Optional<String> userJid = username.map(
-                u -> userStore.translateUsernamesToJids(ImmutableSet.of(u)).getOrDefault(u, ""));
 
-        Optional<String> problemJid = Optional.empty();
-        if (problemAlias.isPresent()) {
-            problemJid = Optional.of(getProblemJidByAlias(containerJid, problemAlias.get()).orElse(""));
-        }
-
-        Page<ItemSubmission> submissions = submissionStore.getSubmissions(containerJid, userJid, problemJid, pageNumber, PAGE_SIZE);
+        Page<ItemSubmission> submissions = submissionStore.getSubmissions(
+                containerJid,
+                byUserJid(username),
+                byProblemJid(containerJid, problemAlias),
+                pageNumber,
+                PAGE_SIZE);
 
         var userJids = Lists.transform(submissions.getPage(), ItemSubmission::getUserJid);
         var problemJids = Lists.transform(submissions.getPage(), ItemSubmission::getProblemJid);
@@ -137,12 +136,12 @@ public class TrainingItemSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
 
-        checkProblemInContainer(data.getContainerJid(), data.getProblemJid());
-        Item item = checkFound(problemService.getItem(data.getProblemJid(), data.getItemJid()));
+        String problemJid = checkFound(getProblemJidByAlias(data.getContainerJid(), data.getProblemAlias()));
+        Item item = checkFound(problemService.getItem(problemJid, data.getItemJid()));
 
         if (data.getAnswer().trim().isEmpty()) {
             submissionStore.deleteSubmission(
-                    data.getContainerJid(), data.getProblemJid(), data.getItemJid(), actorJid);
+                    data.getContainerJid(), problemJid, data.getItemJid(), actorJid);
         } else {
             Grading grading = itemSubmissionGraderRegistry
                     .get(item.getType())
@@ -150,7 +149,7 @@ public class TrainingItemSubmissionResource {
 
             ItemSubmission submission = submissionStore.upsertSubmission(
                     data.getContainerJid(),
-                    data.getProblemJid(),
+                    problemJid,
                     data.getItemJid(),
                     data.getAnswer(),
                     grading,
@@ -158,11 +157,11 @@ public class TrainingItemSubmissionResource {
 
             List<ItemSubmission> submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(
                     data.getContainerJid(),
-                    data.getProblemJid(),
+                    problemJid,
                     actorJid);
 
             Map<String, Optional<Grading>> itemGradingsMap = new HashMap<>();
-            for (BundleItem bundleItem : problemService.getItems(data.getProblemJid())) {
+            for (BundleItem bundleItem : problemService.getItems(problemJid)) {
                 if (bundleItem.getNumber().isPresent()) {
                     itemGradingsMap.put(bundleItem.getJid(), Optional.empty());
                 }
@@ -213,7 +212,6 @@ public class TrainingItemSubmissionResource {
     public TrainingSubmissionSummaryResponse getItemSubmissionSummary(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @QueryParam("containerJid") String containerJid,
-            @QueryParam("problemJid") Optional<String> problemJid,
             @QueryParam("username") Optional<String> username,
             @QueryParam("problemAlias") Optional<String> problemAlias,
             @QueryParam("language") Optional<String> language) {
@@ -230,13 +228,10 @@ public class TrainingItemSubmissionResource {
 
         List<? extends ItemSubmission> submissions;
         List<String> problemJids;
-        if (problemJid.isPresent()) {
-            problemJids = ImmutableList.of(problemJid.get());
-            submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(containerJid, problemJid.get(), userJid);
-        } else if (problemAlias.isPresent()) {
-            String problemJidFromAlias = getProblemJidByAlias(containerJid, problemAlias.get()).orElse("");
-            problemJids = List.of(problemJidFromAlias);
-            submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(containerJid, problemJidFromAlias, userJid);
+        if (problemAlias.isPresent()) {
+            String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias.get()));
+            problemJids = List.of(problemJid);
+            submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(containerJid, problemJid, userJid);
         } else {
             problemJids = chapterProblemStore.getBundleProblemJids(containerJid);
             submissions = submissionStore.getLatestSubmissionsByUserInContainer(containerJid, userJid);
@@ -297,13 +292,28 @@ public class TrainingItemSubmissionResource {
     @UnitOfWork
     public void regradeItemSubmissions(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
-            @QueryParam("containerJid") Optional<String> containerJid,
-            @QueryParam("userJid") Optional<String> userJid,
-            @QueryParam("problemJid") Optional<String> problemJid) {
+            @QueryParam("containerJid") String containerJid,
+            @QueryParam("username") Optional<String> username,
+            @QueryParam("problemAlias") Optional<String> problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(submissionRoleChecker.canManage(actorJid));
-        itemSubmissionRegrader.regradeSubmissions(containerJid, userJid, problemJid);
+        if (containerJid == null) {
+            throw new BadRequestException("containerJid is required");
+        }
+
+        itemSubmissionRegrader.regradeSubmissions(
+                containerJid,
+                byUserJid(username),
+                byProblemJid(containerJid, problemAlias));
+    }
+
+    private Optional<String> byUserJid(Optional<String> username) {
+        return username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
+    }
+
+    private Optional<String> byProblemJid(String containerJid, Optional<String> problemAlias) {
+        return problemAlias.map(alias -> getProblemJidByAlias(containerJid, alias).orElse(""));
     }
 
     private Optional<String> getProblemJidByAlias(String containerJid, String problemAlias) {
@@ -321,14 +331,6 @@ public class TrainingItemSubmissionResource {
             return problemSetProblemStore.getProblemAliasesByJids(problemJids);
         } else {
             return chapterProblemStore.getProblemAliasesByJids(problemJids);
-        }
-    }
-
-    private void checkProblemInContainer(String containerJid, String problemJid) {
-        if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
-            checkFound(problemSetProblemStore.getProblem(containerJid, problemJid));
-        } else {
-            checkFound(chapterProblemStore.getProblem(containerJid, problemJid));
         }
     }
 }

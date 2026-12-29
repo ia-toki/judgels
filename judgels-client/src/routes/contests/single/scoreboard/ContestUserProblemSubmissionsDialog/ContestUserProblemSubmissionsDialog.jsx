@@ -17,12 +17,12 @@ import { useWebPrefs } from '../../../../../modules/webPrefs';
 
 import './ContestUserProblemSubmissionsDialog.scss';
 
-export default function ContestUserProblemSubmissionsDialog({ userJid, problemJid, title, onClose }) {
+export default function ContestUserProblemSubmissionsDialog({ username, problemAlias, title, onClose }) {
   const { contestSlug } = useParams({ strict: false });
   const { data: contest } = useSuspenseQuery(contestBySlugQueryOptions(contestSlug));
   const { statementLanguage } = useWebPrefs();
 
-  const { data: response } = useQuery(contestUserProblemSubmissionsQueryOptions(contest.jid, userJid, problemJid));
+  const { data: response } = useQuery(contestUserProblemSubmissionsQueryOptions(contest.jid, username, problemAlias));
 
   const [submissionSourcesById, setSubmissionSourcesById] = useState({});
 

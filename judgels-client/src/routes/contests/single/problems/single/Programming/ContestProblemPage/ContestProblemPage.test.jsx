@@ -75,7 +75,7 @@ describe('ProgrammingContestProblemPage', () => {
         '/v2/contests/submissions/programming',
         body =>
           body.includes('name="contestJid"\r\n\r\ncontestJid\r\n') &&
-          body.includes('name="problemJid"\r\n\r\nproblemJid\r\n') &&
+          body.includes('name="problemAlias"\r\n\r\nC\r\n') &&
           body.includes('name="gradingLanguage"\r\n\r\nCpp11\r\n') &&
           body.includes('name="sourceFiles.encoder"') &&
           body.includes('Content-Type: text/plain\r\n\r\nencoder content\r\n') &&

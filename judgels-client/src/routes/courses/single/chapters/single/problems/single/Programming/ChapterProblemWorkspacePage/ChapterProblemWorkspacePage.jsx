@@ -31,7 +31,7 @@ export default function ChapterProblemWorkspacePage() {
   }, [shouldResetEditor]);
 
   const createSubmissionMutation = useMutation(
-    createChapterSubmissionMutationOptions(chapter.jid, worksheet?.problem?.problemJid)
+    createChapterSubmissionMutationOptions(chapter.jid, worksheet?.problem?.alias)
   );
 
   const createSubmission = async data => {

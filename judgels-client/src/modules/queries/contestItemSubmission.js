@@ -31,10 +31,10 @@ export const contestLatestItemSubmissionsQueryOptions = (contestJid, problemAlia
 };
 
 export const createContestItemSubmissionMutationOptions = (contestJid, problemAlias) => ({
-  mutationFn: async ({ problemJid, itemJid, answer }) => {
+  mutationFn: async ({ itemJid, answer }) => {
     await contestItemSubmissionAPI.createItemSubmission(getToken(), {
       containerJid: contestJid,
-      problemJid,
+      problemAlias,
       itemJid,
       answer,
     });
@@ -46,7 +46,7 @@ export const createContestItemSubmissionMutationOptions = (contestJid, problemAl
 
 export const regradeContestItemSubmissionsMutationOptions = contestJid => ({
   mutationFn: ({ username, problemAlias } = {}) =>
-    contestItemSubmissionAPI.regradeItemSubmissions(getToken(), contestJid, username, undefined, problemAlias),
+    contestItemSubmissionAPI.regradeItemSubmissions(getToken(), contestJid, username, problemAlias),
   onSuccess: () => {
     queryClient.invalidateQueries(contestItemSubmissionsQueryOptions(contestJid));
     queryClient.invalidateQueries(contestItemSubmissionSummaryQueryOptions(contestJid));

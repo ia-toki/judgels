@@ -7,7 +7,7 @@ import org.immutables.value.Value;
 @JsonDeserialize(as = ImmutableItemSubmissionData.class)
 public interface ItemSubmissionData {
     String getContainerJid();
-    String getProblemJid();
+    String getProblemAlias();
     String getItemJid();
     String getAnswer();
 

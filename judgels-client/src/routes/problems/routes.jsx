@@ -198,7 +198,7 @@ export const createProblemsRoutes = appRoute => {
       const language = getWebPrefs().statementLanguage;
       queryClient.prefetchQuery(problemSetProblemReportQueryOptions(problemSet.jid, problemAlias));
       queryClient.prefetchQuery(
-        problemSetItemSubmissionSummaryQueryOptions(problemSet.jid, { problemJid: problem.problemJid, language })
+        problemSetItemSubmissionSummaryQueryOptions(problemSet.jid, { problemAlias: problem.alias, language })
       );
     },
   });
@@ -236,7 +236,7 @@ export const createProblemsRoutes = appRoute => {
       const language = getWebPrefs().statementLanguage;
       queryClient.prefetchQuery(
         problemSetItemSubmissionSummaryQueryOptions(problemSet.jid, {
-          problemJid: problem.problemJid,
+          problemAlias: problem.alias,
           username,
           language,
         })

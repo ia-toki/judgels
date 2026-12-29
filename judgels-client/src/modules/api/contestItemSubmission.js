@@ -25,8 +25,8 @@ export const contestItemSubmissionAPI = {
     return get(`${baseURL}/answers?${params}`, token);
   },
 
-  regradeItemSubmissions: (token, contestJid, username, problemJid, problemAlias) => {
-    const params = stringify({ contestJid, username, problemJid, problemAlias });
+  regradeItemSubmissions: (token, contestJid, username, problemAlias) => {
+    const params = stringify({ contestJid, username, problemAlias });
     return post(`${baseURL}/regrade?${params}`, token);
   },
 };

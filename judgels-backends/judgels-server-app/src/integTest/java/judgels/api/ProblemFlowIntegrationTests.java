@@ -118,7 +118,7 @@ class ProblemFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(fetch(imageUrl.group(1)).body()).isEqualTo("GRAPH");
 
         Submission submission = trainingSubmissionClient.createSubmission(
-                userAToken, problemSet.getJid(), problemJid, "Cpp11", sourceFile("ac.cpp"));
+                userAToken, problemSet.getJid(), "A", "Cpp11", sourceFile("ac.cpp"));
         await().untilAsserted(() -> assertThat(trainingSubmissionClient
                 .getSubmission(userAToken, submission.getJid())
                 .getLatestGrading().get().getVerdict())

@@ -3,6 +3,7 @@ package judgels.user.rating;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
+import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -19,12 +20,14 @@ import judgels.api.user.rating.UserRatingUpdateData;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 import judgels.user.UserRoleChecker;
+import judgels.user.UserStore;
 
 @Path("/api/v2/user-rating")
 public class UserRatingResource {
     @Inject protected ActorChecker actorChecker;
     @Inject protected UserRoleChecker roleChecker;
     @Inject protected UserRatingStore ratingStore;
+    @Inject protected UserStore userStore;
 
     @Inject public UserRatingResource() {}
 
@@ -43,7 +46,8 @@ public class UserRatingResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
-    public List<UserRatingEvent> getRatingHistory(@QueryParam("userJid") String userJid) {
+    public List<UserRatingEvent> getRatingHistory(@QueryParam("username") String username) {
+        String userJid = checkFound(userStore.translateUsernameToJid(username));
         return ratingStore.getUserRatingEvents(userJid);
     }
 }

@@ -20,8 +20,8 @@ export const trainingSubmissionAPI = {
     return get(`${baseSubmissionsURL}/id/${submissionId}?${params}`, token);
   },
 
-  createSubmission: (token, containerJid, problemJid, gradingLanguage, sourceFiles) => {
-    const parts = { containerJid, problemJid, gradingLanguage, ...sourceFiles };
+  createSubmission: (token, containerJid, problemAlias, gradingLanguage, sourceFiles) => {
+    const parts = { containerJid, problemAlias, gradingLanguage, ...sourceFiles };
     return postMultipart(baseSubmissionsURL, token, parts);
   },
 

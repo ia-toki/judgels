@@ -25,9 +25,7 @@ export default function ContestProblemPage() {
     contestProgrammingProblemWorksheetQueryOptions(contest.jid, problemAlias, { language: statementLanguage })
   );
 
-  const createSubmissionMutation = useMutation(
-    createContestSubmissionMutationOptions(contest.jid, response?.problem?.problemJid)
-  );
+  const createSubmissionMutation = useMutation(createContestSubmissionMutationOptions(contest.jid, problemAlias));
 
   useEffect(() => {
     if (response) {

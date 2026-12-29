@@ -53,7 +53,7 @@ export default function ProblemItemSubmissionsPage() {
   const onRegradeAll = () => {
     if (reallyConfirm('Regrade all submissions in all pages?')) {
       regradeSubmissionsMutation.mutate(
-        { problemJid: problem.problemJid },
+        { problemAlias: problem.alias },
         {
           onSuccess: () => {
             toastActions.showSuccessToast('Regrade in progress.');

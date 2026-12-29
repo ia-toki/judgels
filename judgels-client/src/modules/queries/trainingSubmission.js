@@ -51,7 +51,7 @@ export const chapterSubmissionsQueryOptions = (chapterJid, params) => {
   });
 };
 
-export const createChapterSubmissionMutationOptions = (chapterJid, problemJid) => ({
+export const createChapterSubmissionMutationOptions = (chapterJid, problemAlias) => ({
   mutationFn: async data => {
     let sourceFiles = {};
     Object.keys(data.sourceFiles).forEach(key => {
@@ -61,7 +61,7 @@ export const createChapterSubmissionMutationOptions = (chapterJid, problemJid) =
     return await trainingSubmissionAPI.createSubmission(
       getToken(),
       chapterJid,
-      problemJid,
+      problemAlias,
       data.gradingLanguage,
       sourceFiles
     );
@@ -86,7 +86,7 @@ export const problemSetSubmissionsQueryOptions = (problemJid, params) => {
   });
 };
 
-export const createProblemSetSubmissionMutationOptions = (problemSetJid, problemJid) => ({
+export const createProblemSetSubmissionMutationOptions = (problemSetJid, problemAlias) => ({
   mutationFn: async data => {
     let sources = {};
     Object.keys(data.sourceTexts ?? []).forEach(key => {
@@ -100,7 +100,13 @@ export const createProblemSetSubmissionMutationOptions = (problemSetJid, problem
       sources['sourceFiles.' + key] = data.sourceFiles[key];
     });
 
-    await trainingSubmissionAPI.createSubmission(getToken(), problemSetJid, problemJid, data.gradingLanguage, sources);
+    await trainingSubmissionAPI.createSubmission(
+      getToken(),
+      problemSetJid,
+      problemAlias,
+      data.gradingLanguage,
+      sources
+    );
   },
 });
 

@@ -9,7 +9,6 @@ import java.util.Map;
 import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.lesson.LessonStatement;
 import judgels.api.catalog.lesson.version.LessonVersionCommitData;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestInfo;
 import judgels.api.submission.programming.Submission;
@@ -75,9 +74,9 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
 
         // User A gets the problem wrong. The editorial and the solutions of others stay hidden.
 
-        Submission solutionB = submit(USER_B, chapter.getJid(), problem1, "ac.cpp");
+        Submission solutionB = submit(USER_B, chapter.getJid(), "A", "ac.cpp");
         awaitVerdict(solutionB, Verdict.ACCEPTED);
-        awaitVerdict(submit(USER_A, chapter.getJid(), problem1, "wa-40.cpp"), Verdict.WRONG_ANSWER);
+        awaitVerdict(submit(USER_A, chapter.getJid(), "A", "wa-40.cpp"), Verdict.WRONG_ANSWER);
 
         worksheet = chapterProblemClient.getProblemWorksheet(userAToken, chapter.getJid(), "A");
         assertThat(worksheet.getWorksheet().getReasonNotAllowedToSubmit()).isEmpty();
@@ -92,7 +91,7 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
 
         // Solving the problem reveals both.
 
-        awaitVerdict(submit(USER_A, chapter.getJid(), problem1, "ac.cpp"), Verdict.ACCEPTED);
+        awaitVerdict(submit(USER_A, chapter.getJid(), "A", "ac.cpp"), Verdict.ACCEPTED);
 
         worksheet = chapterProblemClient.getProblemWorksheet(userAToken, chapter.getJid(), "A");
         assertThat(worksheet.getProgress()).isEqualTo(progress(Verdict.ACCEPTED, 100));
@@ -146,9 +145,9 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(worksheet.getWorksheet().getStatement().getTitle()).isEqualTo("Sort Numbers");
         assertThat(worksheet.getWorksheet().getReasonNotAllowedToSubmit()).isEmpty();
 
-        awaitVerdict(submit(USER_A, problemSet.getJid(), problem1, "ac.cpp"), Verdict.ACCEPTED);
-        awaitVerdict(submit(USER_A, problemSet.getJid(), problem2, "wa-30.cpp"), Verdict.WRONG_ANSWER);
-        awaitVerdict(submit(USER_B, problemSet.getJid(), problem2, "ac.cpp"), Verdict.ACCEPTED);
+        awaitVerdict(submit(USER_A, problemSet.getJid(), "A", "ac.cpp"), Verdict.ACCEPTED);
+        awaitVerdict(submit(USER_A, problemSet.getJid(), "B", "wa-30.cpp"), Verdict.WRONG_ANSWER);
+        awaitVerdict(submit(USER_B, problemSet.getJid(), "B", "ac.cpp"), Verdict.ACCEPTED);
 
         // The report of the problem shows who solved it, and how the user themself did.
 
@@ -203,11 +202,11 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
                 .containsExactly(tuple(userA.getJid(), 130), tuple(userB.getJid(), 100));
     }
 
-    private Submission submit(String username, String containerJid, Problem problem, String filename) {
+    private Submission submit(String username, String containerJid, String problemAlias, String filename) {
         return submissionClient.createSubmission(
                 tokenOf(username),
                 containerJid,
-                problem.getJid(),
+                problemAlias,
                 "Cpp11",
                 sourceFile(filename));
     }

@@ -15,8 +15,8 @@ export const trainingItemSubmissionAPI = {
     return post(`${baseSubmissionsURL}/`, token, data);
   },
 
-  getItemSubmissionSummary: (token, containerJid, problemJid, username, problemAlias, language) => {
-    const params = stringify({ containerJid, problemJid, username, problemAlias, language });
+  getItemSubmissionSummary: (token, containerJid, username, problemAlias, language) => {
+    const params = stringify({ containerJid, username, problemAlias, language });
     return get(`${baseSubmissionsURL}/summary?${params}`, token);
   },
 
@@ -29,8 +29,8 @@ export const trainingItemSubmissionAPI = {
     return post(`${baseSubmissionsURL}/${submissionJid}/regrade`, token);
   },
 
-  regradeItemSubmissions: (token, containerJid, userJid, problemJid) => {
-    const params = stringify({ containerJid, userJid, problemJid });
+  regradeItemSubmissions: (token, containerJid, username, problemAlias) => {
+    const params = stringify({ containerJid, username, problemAlias });
     return post(`${baseSubmissionsURL}/regrade?${params}`, token);
   },
 };

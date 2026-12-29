@@ -200,7 +200,14 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
+        assertNotFound(() -> submissionClient.regradeItemSubmissions(adminToken, params));
+
         params.contestJid = contest.getJid();
+        params.problemAlias = "bogus";
+        submissionClient.regradeItemSubmissions(managerToken, params);
+        assertThat(getGradings()).containsEntry(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1));
+
+        params.problemAlias = "B";
         submissionClient.regradeItemSubmissions(managerToken, params);
         assertThat(getGradings()).isEqualTo(Map.of(
                 choice1Jid, grading(ItemVerdict.ACCEPTED, 1),
@@ -216,19 +223,22 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
     @Test
     void create_submission__access() {
-        assertAccess(token -> submissionClient.createItemSubmission(token, submissionData(essayJid, "hello")))
+        assertAccess(token -> submissionClient.createItemSubmission(token, submissionData("B", essayJid, "hello")))
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
         assertForbidden(() -> submit(USER, essayJid, "hello"))
                 .hasMessageContaining("You are not a contestant");
+
+        assertNotFound(() -> submissionClient.createItemSubmission(
+                contestantToken, submissionData("bogus", essayJid, "hello")));
     }
 
     @Test
     void regrade_submissions__access() {
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
         params.contestJid = contest.getJid();
-        params.problemJid = problem.getJid();
+        params.problemAlias = "B";
 
         submit(CONTESTANT, essayJid, "hello");
         String submissionJid = submissionClient.getItemSubmissions(contestantToken, contest.getJid(), null)
@@ -242,13 +252,13 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
     }
 
     private void submit(String username, String itemJid, String answer) {
-        submissionClient.createItemSubmission(tokenOf(username), submissionData(itemJid, answer));
+        submissionClient.createItemSubmission(tokenOf(username), submissionData("B", itemJid, answer));
     }
 
-    private ItemSubmissionData submissionData(String itemJid, String answer) {
+    private ItemSubmissionData submissionData(String problemAlias, String itemJid, String answer) {
         return new ItemSubmissionData.Builder()
                 .containerJid(contest.getJid())
-                .problemJid(problem.getJid())
+                .problemAlias(problemAlias)
                 .itemJid(itemJid)
                 .answer(answer)
                 .build();

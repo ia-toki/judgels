@@ -34,7 +34,7 @@ class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .putRatingsMap(andi.getJid(), UserRating.of(3000, 1500))
                 .build());
 
-        assertThat(ratingClient.getRatingHistory(andi.getJid())).containsExactly(
+        assertThat(ratingClient.getRatingHistory("andi")).containsExactly(
                 new UserRatingEvent.Builder()
                         .time(secondTime)
                         .eventJid("open-contest-2-jid")
@@ -46,12 +46,14 @@ class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .rating(UserRating.of(2000, 1000))
                         .build());
 
-        assertThat(ratingClient.getRatingHistory(budi.getJid())).containsExactly(
+        assertThat(ratingClient.getRatingHistory("budi")).containsExactly(
                 new UserRatingEvent.Builder()
                         .time(firstTime)
                         .eventJid("open-contest-1-jid")
                         .rating(UserRating.of(10, 20))
                         .build());
+
+        assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
     }
 
     @Test

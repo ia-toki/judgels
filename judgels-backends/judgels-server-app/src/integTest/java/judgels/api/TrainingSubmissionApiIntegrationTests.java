@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.submission.programming.Grading;
 import judgels.api.submission.programming.Submission;
 import judgels.api.submission.programming.SubmissionWithSource;
@@ -31,7 +30,9 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
 
     @Test
     void submit_get_graded_regrade_submission() {
-        Submission submission = submit(USER_A, problem1, "wa-40.cpp");
+        assertNotFound(() -> submit(USER_A, "bogus", "ac.cpp"));
+
+        Submission submission = submit(USER_A, "A", "wa-40.cpp");
         assertThat(submission.getUserJid()).isEqualTo(userA.getJid());
         assertThat(submission.getProblemJid()).isEqualTo(problem1.getJid());
         assertThat(submission.getContainerJid()).isEqualTo(problemSet.getJid());
@@ -68,8 +69,8 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
 
     @Test
     void get_submissions() {
-        Submission submissionA = submit(USER_A, problem1, "ac.cpp");
-        Submission submissionB = submit(USER_B, problem2, "ac.cpp");
+        Submission submissionA = submit(USER_A, "A", "ac.cpp");
+        Submission submissionB = submit(USER_B, "B", "ac.cpp");
 
         var response = submissionClient.getSubmissions(userAToken, params(null, null));
         assertThat(response.getData().getPage())
@@ -93,7 +94,7 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
 
     @Test
     void get_submissions__in_all_containers() {
-        Submission submission = submit(USER_A, problem1, "ac.cpp");
+        Submission submission = submit(USER_A, "A", "ac.cpp");
 
         var response = submissionClient.getSubmissions(userAToken, new TrainingSubmissionClient.GetSubmissionsParams());
         assertThat(response.getData().getPage())
@@ -106,7 +107,7 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
 
     @Test
     void access() {
-        String submissionJid = submit(USER_A, problem1, "ac.cpp").getJid();
+        String submissionJid = submit(USER_A, "A", "ac.cpp").getJid();
 
         assertAccess(token -> submissionClient.getSubmission(token, submissionJid))
                 .permitted(ADMIN, USER_A, USER_B, GUEST);
@@ -117,11 +118,11 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
                 .permitted(ADMIN);
     }
 
-    private Submission submit(String username, Problem problem, String filename) {
+    private Submission submit(String username, String problemAlias, String filename) {
         return submissionClient.createSubmission(
                 tokenOf(username),
                 problemSet.getJid(),
-                problem.getJid(),
+                problemAlias,
                 "Cpp11",
                 sourceFile(filename));
     }
