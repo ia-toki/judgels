@@ -31,6 +31,10 @@ public class CourseChapterDao extends Dao<CourseChapterModel> {
         return select().where(columnEq(CourseChapterModel_.courseJid, courseJid));
     }
 
+    public List<CourseChapterModel> selectAllByCourseJids(Collection<String> courseJids) {
+        return select().where(columnIn(CourseChapterModel_.courseJid, courseJids)).all();
+    }
+
     public List<CourseChapterModel> selectAllByChapterJids(Collection<String> chapterJids) {
         return select().where(columnIn(CourseChapterModel_.chapterJid, chapterJids)).all();
     }
