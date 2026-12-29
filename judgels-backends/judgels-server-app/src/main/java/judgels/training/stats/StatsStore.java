@@ -63,28 +63,38 @@ public class StatsStore {
     }
 
     public Map<String, CourseProgress> getCourseProgressesMap(String userJid, Collection<String> courseJids) {
+        Map<String, Set<String>> courseChapterJidsMap = new HashMap<>();
+        Set<String> chapterJids = new HashSet<>();
+        for (CourseChapterModel model : courseChapterDao.selectAllByCourseJids(courseJids)) {
+            courseChapterJidsMap.computeIfAbsent(model.courseJid, k -> new HashSet<>()).add(model.chapterJid);
+            chapterJids.add(model.chapterJid);
+        }
+
+        Map<String, Set<String>> chapterProblemJidsMap = new HashMap<>();
+        Set<String> problemJids = new HashSet<>();
+        for (ChapterProblemModel model : chapterProblemDao.selectByChapterJids(chapterJids).all()) {
+            chapterProblemJidsMap.computeIfAbsent(model.chapterJid, k -> new HashSet<>()).add(model.problemJid);
+            problemJids.add(model.problemJid);
+        }
+
+        Set<String> solvedProblemJids = new HashSet<>();
+        for (StatsUserProblemModel model : statsUserProblemDao.selectAllByUserJidAndProblemJids(userJid, problemJids)) {
+            if (model.verdict.equals(Verdict.ACCEPTED.getCode())) {
+                solvedProblemJids.add(model.problemJid);
+            }
+        }
+
         Map<String, CourseProgress> progressesMap = new HashMap<>();
         for (String courseJid : courseJids) {
-            Set<String> chapterJids = new HashSet<>();
-            for (CourseChapterModel model : courseChapterDao.selectByCourseJid(courseJid).all()) {
-                chapterJids.add(model.chapterJid);
-            }
-
-            Set<String> problemJids = new HashSet<>();
-            for (ChapterProblemModel model : chapterProblemDao.selectByChapterJids(chapterJids).all()) {
-                problemJids.add(model.problemJid);
-            }
-
-            int solvedProblems = 0;
-            for (StatsUserProblemModel model : statsUserProblemDao.selectAllByUserJidAndProblemJids(userJid, problemJids)) {
-                if (model.verdict.equals(Verdict.ACCEPTED.getCode())) {
-                    solvedProblems++;
-                }
+            // A problem in several chapters of the same course is counted once.
+            Set<String> courseProblemJids = new HashSet<>();
+            for (String chapterJid : courseChapterJidsMap.getOrDefault(courseJid, emptySet())) {
+                courseProblemJids.addAll(chapterProblemJidsMap.getOrDefault(chapterJid, emptySet()));
             }
 
             progressesMap.put(courseJid, new CourseProgress.Builder()
-                    .solvedProblems(solvedProblems)
-                    .totalProblems(problemJids.size())
+                    .solvedProblems(Sets.intersection(courseProblemJids, solvedProblemJids).size())
+                    .totalProblems(courseProblemJids.size())
                     .build());
         }
         return ImmutableMap.copyOf(progressesMap);

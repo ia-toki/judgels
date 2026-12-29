@@ -118,7 +118,7 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
 
     @Test
     void chapter_flow() {
-        Course course = courseStore.createCourse(new CourseCreateData.Builder().slug("course").name("Course").build());
+        Course course = createCourse("course");
 
         Chapter chapter1 = createChapter("chapter1");
         Chapter chapter2 = createChapter("chapter2");
@@ -180,6 +180,44 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
 
         assertCourseProgress(course.getJid(), 4, 4);
         assertChapterProgresses(chapter1.getJid(), 1, 1, chapter2.getJid(), 3, 3);
+    }
+
+    @Test
+    void course_progresses_of_multiple_courses() {
+        Course course1 = createCourse("course1");
+        Course course2 = createCourse("course2");
+        Course emptyCourse = createCourse("empty-course");
+
+        Chapter chapter1 = createChapter("chapter1");
+        Chapter chapter2 = createChapter("chapter2");
+        Chapter chapter3 = createChapter("chapter3");
+
+        courseChapterStore.setChapters(course1.getJid(), List.of(
+                courseChapter("01", chapter1),
+                courseChapter("02", chapter2)));
+        courseChapterStore.setChapters(course2.getJid(), List.of(
+                courseChapter("01", chapter3)));
+
+        chapterProblemStore.setProblems(chapter1.getJid(), List.of(
+                chapterProblem("A", PROGRAMMING, PROBLEM_JID_1)));
+        chapterProblemStore.setProblems(chapter2.getJid(), List.of(
+                chapterProblem("A", PROGRAMMING, PROBLEM_JID_2),
+                chapterProblem("B", BUNDLE, PROBLEM_JID_4)));
+        chapterProblemStore.setProblems(chapter3.getJid(), List.of(
+                chapterProblem("A", PROGRAMMING, PROBLEM_JID_3)));
+
+        submit(USER_JID_1, chapter1.getJid(), PROBLEM_JID_1, ACCEPTED, 100, 100, 32000);
+        submit(USER_JID_1, chapter2.getJid(), PROBLEM_JID_2, ACCEPTED, 100, 100, 32000);
+        submit(USER_JID_1, chapter3.getJid(), PROBLEM_JID_3, WRONG_ANSWER, 50, 100, 32000);
+        submit(USER_JID_2, chapter3.getJid(), PROBLEM_JID_3, ACCEPTED, 100, 100, 32000);
+
+        assertThat(statsStore.getCourseProgressesMap(
+                USER_JID_1, Set.of(course1.getJid(), course2.getJid(), emptyCourse.getJid())))
+                .isEqualTo(Map.of(
+                        course1.getJid(), courseProgress(2, 3),
+                        course2.getJid(), courseProgress(0, 1),
+                        emptyCourse.getJid(), courseProgress(0, 0)));
+        assertThat(statsStore.getCourseProgressesMap(USER_JID_1, Set.of())).isEmpty();
     }
 
     @Test
@@ -305,6 +343,10 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
         assertUserTopStats(USER_JID_1, 140, USER_JID_2, 140);
     }
 
+    private Course createCourse(String slug) {
+        return courseStore.createCourse(new CourseCreateData.Builder().slug(slug).name(slug).build());
+    }
+
     private Chapter createChapter(String slug) {
         return chapterStore.createChapter(new ChapterCreateData.Builder().slug(slug).name(slug).build());
     }
@@ -315,6 +357,10 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
                 .name(name)
                 .archiveSlug(archive.getSlug())
                 .build());
+    }
+
+    private static CourseProgress courseProgress(int solvedProblems, int totalProblems) {
+        return new CourseProgress.Builder().solvedProblems(solvedProblems).totalProblems(totalProblems).build();
     }
 
     private static CourseChapter courseChapter(String alias, Chapter chapter) {
@@ -386,11 +432,7 @@ class StatsIntegrationTests extends BaseTrainingIntegrationTests {
 
     private void assertCourseProgress(String courseJid, int solvedProblems, int totalProblems) {
         assertThat(statsStore.getCourseProgressesMap(USER_JID_1, Set.of(courseJid)))
-                .isEqualTo(Map.of(
-                        courseJid, new CourseProgress.Builder()
-                                .solvedProblems(solvedProblems)
-                                .totalProblems(totalProblems)
-                                .build()));
+                .isEqualTo(Map.of(courseJid, courseProgress(solvedProblems, totalProblems)));
     }
 
     private void assertChapterProgresses(
