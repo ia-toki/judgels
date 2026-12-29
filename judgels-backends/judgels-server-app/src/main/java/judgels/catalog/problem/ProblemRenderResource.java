@@ -10,6 +10,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 import java.util.Optional;
+import judgels.catalog.CatalogFiles;
 import judgels.catalog.problem.editorial.ProblemEditorialStore;
 import judgels.catalog.problem.statement.ProblemStatementStore;
 import judgels.core.JudgelsResponseBuilders;
@@ -36,6 +37,7 @@ public class ProblemRenderResource {
             @PathParam("mediaFilename") String mediaFilename) {
 
         checkFound(problemStore.getProblemByJid(problemJid));
+        CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(null, problemJid, mediaFilename);
 
         return JudgelsResponseBuilders.buildMediaResponse(mediaUrl, ifModifiedSince);
@@ -50,6 +52,7 @@ public class ProblemRenderResource {
             @PathParam("mediaFilename") String mediaFilename) {
 
         checkFound(problemStore.getProblemByJid(problemJid));
+        CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = editorialStore.getEditorialMediaFileURL(null, problemJid, mediaFilename);
 
         return JudgelsResponseBuilders.buildMediaResponse(mediaUrl, ifModifiedSince);

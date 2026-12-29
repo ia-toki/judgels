@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import judgels.catalog.CatalogFiles;
 import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
 import judgels.grading.api.SourceFile;
@@ -36,6 +37,11 @@ public class SubmissionSourceBuilder {
             }
             FormDataBodyPart value = entry.getValue().get(0);
 
+            String sourceKey = key.substring(SOURCE_FILES_PART_PREFIX.length());
+            String filename = value.getContentDisposition().getFileName();
+            CatalogFiles.checkFilename(sourceKey);
+            CatalogFiles.checkFilename(filename);
+
             byte[] content;
             try {
                 if (value.getEntity() instanceof byte[]) {
@@ -47,11 +53,11 @@ public class SubmissionSourceBuilder {
                 throw new IllegalArgumentException(e);
             }
             SourceFile sourceFile = new SourceFile.Builder()
-                    .name(value.getContentDisposition().getFileName())
+                    .name(filename)
                     .content(content)
                     .build();
 
-            submissionFiles.put(key.substring(SOURCE_FILES_PART_PREFIX.length()), sourceFile);
+            submissionFiles.put(sourceKey, sourceFile);
         }
         return new SubmissionSource.Builder().putAllSubmissionFiles(submissionFiles).build();
     }
