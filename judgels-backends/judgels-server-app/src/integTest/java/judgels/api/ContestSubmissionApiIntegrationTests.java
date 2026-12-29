@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.module.ContestModulesConfig;
 import judgels.api.contest.module.VirtualModuleConfig;
@@ -55,7 +54,7 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void submit_get_graded_regrade_submission() {
-        Submission submission = submit(CONTESTANT_A, problem1, "wa-40.cpp");
+        Submission submission = submit(CONTESTANT_A, "A", "wa-40.cpp");
         assertThat(submission.getUserJid()).isEqualTo(contestantA.getJid());
         assertThat(submission.getProblemJid()).isEqualTo(problem1.getJid());
         assertThat(submission.getContainerJid()).isEqualTo(contest.getJid());
@@ -88,8 +87,8 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void get_submissions__as_supervisor() {
-        submit(CONTESTANT_A, problem1, "ac.cpp");
-        submit(CONTESTANT_B, problem2, "ac.cpp");
+        submit(CONTESTANT_A, "A", "ac.cpp");
+        submit(CONTESTANT_B, "B", "ac.cpp");
 
         List<String> participantJids =
                 List.of(contestantA.getJid(), contestantB.getJid(), supervisorA.getJid(), supervisorB.getJid());
@@ -114,8 +113,8 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void get_submissions__as_contestant() {
-        submit(CONTESTANT_A, problem1, "ac.cpp");
-        submit(CONTESTANT_B, problem2, "ac.cpp");
+        submit(CONTESTANT_A, "A", "ac.cpp");
+        submit(CONTESTANT_B, "B", "ac.cpp");
 
         var response = submissionClient.getSubmissions(contestantAToken, contest.getJid(), null);
         assertThat(response.getData().getPage())
@@ -131,10 +130,10 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void get_submissions__with_filters() {
-        Submission a1 = submit(CONTESTANT_A, problem1, "ac.cpp");
-        Submission b2 = submit(CONTESTANT_B, problem2, "ac.cpp");
-        Submission a2 = submit(CONTESTANT_A, problem2, "ac.cpp");
-        Submission b1 = submit(CONTESTANT_B, problem1, "ac.cpp");
+        Submission a1 = submit(CONTESTANT_A, "A", "ac.cpp");
+        Submission b2 = submit(CONTESTANT_B, "B", "ac.cpp");
+        Submission a2 = submit(CONTESTANT_A, "B", "ac.cpp");
+        Submission b1 = submit(CONTESTANT_B, "A", "ac.cpp");
 
         assertThat(getSubmissionJids(CONTESTANT_A, null)).containsExactly(a2.getJid(), a1.getJid());
         assertThat(getSubmissionJids(null, "A")).containsExactly(b1.getJid(), a1.getJid());
@@ -143,8 +142,8 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void get_other_user_submissions() {
-        submit(CONTESTANT_A, problem1, "wa.cpp");
-        Submission latest = submit(CONTESTANT_A, problem1, "ac.cpp");
+        submit(CONTESTANT_A, "A", "wa.cpp");
+        Submission latest = submit(CONTESTANT_A, "A", "ac.cpp");
         awaitGrading(latest);
 
 
@@ -160,13 +159,18 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
 
         assertThat(getUserProblemSubmissions(SUPERVISOR_A).getData()).hasSize(2);
+
+        assertNotFound(() -> submissionClient.getUserProblemSubmissions(
+                supervisorAToken, contest.getJid(), "bogus", "A"));
+        assertNotFound(() -> submissionClient.getUserProblemSubmissions(
+                supervisorAToken, contest.getJid(), CONTESTANT_A, "bogus"));
     }
 
     @Test
     void download_submissions() throws IOException {
-        Submission a = submit(CONTESTANT_A, problem1, "wa-40.cpp");
-        Submission b = submit(CONTESTANT_B, problem2, "ac.cpp");
-        Submission c = submit(CONTESTANT_B, problem1, "ac.cpp");
+        Submission a = submit(CONTESTANT_A, "A", "wa-40.cpp");
+        Submission b = submit(CONTESTANT_B, "B", "ac.cpp");
+        Submission c = submit(CONTESTANT_B, "A", "ac.cpp");
         awaitGrading(a);
         awaitGrading(b);
         awaitGrading(c);
@@ -190,6 +194,19 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
             assertThat(response.status()).isEqualTo(403);
         }
 
+        try (var response = downloadSubmissions(CONTESTANT_A, null)) {
+            assertThat(getZipEntryNames(response)).containsExactly("A/" + a.getId() + "_contestantA_40_wa-40.cpp");
+        }
+        try (var response = downloadSubmissions(null, "B")) {
+            assertThat(getZipEntryNames(response)).containsExactly("B/" + b.getId() + "_contestantB_100_ac.cpp");
+        }
+        try (var response = downloadSubmissions("bogus", null)) {
+            assertThat(response.status()).isEqualTo(204);
+        }
+        try (var response = downloadSubmissions(null, "bogus")) {
+            assertThat(response.status()).isEqualTo(204);
+        }
+
         params.lastSubmissionId = c.getId();
         try (var response = submissionClient.downloadSubmissions(supervisorBToken, params)) {
             assertThat(response.status()).isEqualTo(204);
@@ -202,26 +219,27 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
     void create_submission__access() {
         contest = createUpcomingContest();
 
-        assertPermitted(submitting(ADMIN, problem1));
-        assertPermitted(submitting(MANAGER, problem1));
-        assertForbidden(submitting(SUPERVISOR, problem1)).hasMessageContaining("You are not a contestant");
-        assertForbidden(submitting(CONTESTANT, problem1)).hasMessageContaining("Contest has not started yet.");
-        assertForbidden(submitting(USER, problem1)).hasMessageContaining("You are not a contestant");
+        assertPermitted(submitting(ADMIN, "A"));
+        assertNotFound(submitting(ADMIN, "bogus"));
+        assertPermitted(submitting(MANAGER, "A"));
+        assertForbidden(submitting(SUPERVISOR, "A")).hasMessageContaining("You are not a contestant");
+        assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest has not started yet.");
+        assertForbidden(submitting(USER, "A")).hasMessageContaining("You are not a contestant");
 
         beginContest(contest);
-        assertPermitted(submitting(CONTESTANT, problem2));
-        assertForbidden(submitting(CONTESTANT, problem2)).hasMessageContaining("Submissions limit has been reached.");
-        assertForbidden(submitting(CONTESTANT, problem3)).hasMessageContaining("Problem is closed.");
+        assertPermitted(submitting(CONTESTANT, "B"));
+        assertForbidden(submitting(CONTESTANT, "B")).hasMessageContaining("Submissions limit has been reached.");
+        assertForbidden(submitting(CONTESTANT, "C")).hasMessageContaining("Problem is closed.");
 
         enableModule(contest, PAUSE);
-        assertPermitted(submitting(ADMIN, problem1));
-        assertPermitted(submitting(MANAGER, problem1));
-        assertForbidden(submitting(CONTESTANT, problem1)).hasMessageContaining("Contest is paused.");
+        assertPermitted(submitting(ADMIN, "A"));
+        assertPermitted(submitting(MANAGER, "A"));
+        assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest is paused.");
         disableModule(contest, PAUSE);
 
         endContest(contest);
         for (String username : List.of(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER)) {
-            assertForbidden(submitting(username, problem1)).hasMessageContaining("Contest is over.");
+            assertForbidden(submitting(username, "A")).hasMessageContaining("Contest is over.");
         }
     }
 
@@ -231,18 +249,18 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
         enableModule(contest, VIRTUAL, new ContestModulesConfig.Builder()
                 .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(2)).build())
                 .build());
-        assertForbidden(submitting(CONTESTANT, problem1)).hasMessageContaining("Contest has not started yet.");
+        assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest has not started yet.");
 
         beginContest(contest);
-        assertForbidden(submitting(CONTESTANT, problem1)).hasMessageContaining("Contest has not started yet.");
+        assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest has not started yet.");
 
         contestClient.startVirtualContest(contestantToken, contest.getJid());
-        assertPermitted(submitting(CONTESTANT, problem1));
+        assertPermitted(submitting(CONTESTANT, "A"));
 
         // TODO(fushar): test finishing virtual contest
 
         endContest(contest);
-        assertForbidden(submitting(CONTESTANT, problem1)).hasMessageContaining("Contest is over.");
+        assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest is over.");
     }
 
     @Test
@@ -252,11 +270,11 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
 
-    private Submission submit(String username, Problem problem, String filename) {
+    private Submission submit(String username, String problemAlias, String filename) {
         submissionClient.createSubmission(
                 tokenOf(username),
                 contest.getJid(),
-                problem.getJid(),
+                problemAlias,
                 "Cpp11",
                 sourceFile(filename));
         return submissionClient.getSubmissions(tokenOf(username), contest.getJid(), null).getData().getPage().get(0);
@@ -282,8 +300,16 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
         return submissionClient.getUserProblemSubmissions(
                 tokenOf(username),
                 contest.getJid(),
-                contestantA.getJid(),
-                problem1.getJid());
+                CONTESTANT_A,
+                "A");
+    }
+
+    private Response downloadSubmissions(String username, String problemAlias) {
+        var params = new ContestSubmissionClient.DownloadSubmissionsParams();
+        params.contestJid = contest.getJid();
+        params.username = username;
+        params.problemAlias = problemAlias;
+        return submissionClient.downloadSubmissions(supervisorBToken, params);
     }
 
     private static List<String> getZipEntryNames(Response response) throws IOException {
@@ -297,8 +323,8 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
         return names;
     }
 
-    private ThrowingCallable submitting(String username, Problem problem) {
-        return () -> submit(username, problem, "ac.cpp");
+    private ThrowingCallable submitting(String username, String problemAlias) {
+        return () -> submit(username, problemAlias, "ac.cpp");
     }
 
     private Contest createUpcomingContest() {

@@ -40,7 +40,6 @@ public interface TrainingItemSubmissionClient {
             @QueryMap GetLatestItemSubmissionsParams params);
 
     class GetItemSubmissionSummaryParams {
-        public String problemJid;
         public String username;
         public String problemAlias;
     }
@@ -58,8 +57,8 @@ public interface TrainingItemSubmissionClient {
 
     class RegradeItemSubmissionsParams {
         public String containerJid;
-        public String userJid;
-        public String problemJid;
+        public String username;
+        public String problemAlias;
     }
 
     @RequestLine("POST /api/v4/training/submissions/bundle/regrade")

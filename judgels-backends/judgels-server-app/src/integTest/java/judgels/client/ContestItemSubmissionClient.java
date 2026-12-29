@@ -59,7 +59,6 @@ public interface ContestItemSubmissionClient {
     class RegradeItemSubmissionsParams {
         public String contestJid;
         public String username;
-        public String problemJid;
         public String problemAlias;
     }
 

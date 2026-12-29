@@ -87,7 +87,7 @@ describe('BundleContestProblemPage', () => {
     const createSubmission = nockApi()
       .post('/v2/contests/submissions/bundle', {
         containerJid: 'contestJid',
-        problemJid: 'problemJid',
+        problemAlias: 'C',
         itemJid: 'fakeitemjid',
         answer: 'a',
       })

@@ -23,7 +23,7 @@ public class ItemSubmissionRegrader {
     }
 
     public void regradeSubmissions(
-            Optional<String> containerJid,
+            String containerJid,
             Optional<String> userJid,
             Optional<String> problemJid) {
 

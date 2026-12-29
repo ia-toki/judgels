@@ -28,7 +28,7 @@ export default function ProblemSubmissionSummaryPage() {
 
   const { data: response } = useQuery({
     ...problemSetItemSubmissionSummaryQueryOptions(problemSet.jid, {
-      problemJid: problem.problemJid,
+      problemAlias: problem.alias,
       username,
       language,
     }),
@@ -47,16 +47,13 @@ export default function ProblemSubmissionSummaryPage() {
           canViewGrading: true,
           canManage: response.config.canManage,
           itemTypesMap: response.itemTypesMap,
-          onRegrade: () => regrade(problemJid),
+          onRegrade: () => regrade(),
         }))
       : undefined;
 
-  const regrade = problemJid => {
-    const { userJids } = response.config;
-    const userJid = userJids[0];
-
+  const regrade = () => {
     regradeSubmissionsMutation.mutate(
-      { userJid, problemJid },
+      { username: response.profile.username, problemAlias: problem.alias },
       {
         onSuccess: () => {
           toastActions.showSuccessToast('Regrade in progress.');

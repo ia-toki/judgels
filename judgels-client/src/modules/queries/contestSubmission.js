@@ -15,11 +15,11 @@ export const contestSubmissionsQueryOptions = (contestJid, params) => {
   });
 };
 
-export const contestUserProblemSubmissionsQueryOptions = (contestJid, userJid, problemJid) => {
+export const contestUserProblemSubmissionsQueryOptions = (contestJid, username, problemAlias) => {
   return queryOptions({
-    queryKey: ['contest', contestJid, 'submissions', 'programming', 'user-problem', { userJid, problemJid }],
+    queryKey: ['contest', contestJid, 'submissions', 'programming', 'user-problem', { username, problemAlias }],
     meta: { persist: false },
-    queryFn: () => contestSubmissionAPI.getUserProblemSubmissions(getToken(), contestJid, userJid, problemJid),
+    queryFn: () => contestSubmissionAPI.getUserProblemSubmissions(getToken(), contestJid, username, problemAlias),
   });
 };
 
@@ -42,7 +42,7 @@ export const contestSubmissionWithSourceByIdQueryOptions = (contestJid, submissi
   });
 };
 
-export const createContestSubmissionMutationOptions = (contestJid, problemJid) => ({
+export const createContestSubmissionMutationOptions = (contestJid, problemAlias) => ({
   mutationFn: async data => {
     let sources = {};
     Object.keys(data.sourceTexts ?? []).forEach(key => {
@@ -56,7 +56,7 @@ export const createContestSubmissionMutationOptions = (contestJid, problemJid) =
       sources['sourceFiles.' + key] = data.sourceFiles[key];
     });
 
-    await contestSubmissionAPI.createSubmission(getToken(), contestJid, problemJid, data.gradingLanguage, sources);
+    await contestSubmissionAPI.createSubmission(getToken(), contestJid, problemAlias, data.gradingLanguage, sources);
   },
 });
 

@@ -23,13 +23,13 @@ public interface ContestSubmissionClient {
             @Param("contestJid") String contestJid,
             @QueryMap GetSubmissionsParams params);
 
-    @RequestLine("GET /api/v2/contests/submissions/programming/user-problem?contestJid={contestJid}&userJid={userJid}&problemJid={problemJid}")
+    @RequestLine("GET /api/v2/contests/submissions/programming/user-problem?contestJid={contestJid}&username={username}&problemAlias={problemAlias}")
     @Headers("Authorization: Bearer {token}")
     ContestUserProblemSubmissionsResponse getUserProblemSubmissions(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            @Param("userJid") String userJid,
-            @Param("problemJid") String problemJid);
+            @Param("username") String username,
+            @Param("problemAlias") String problemAlias);
 
     @RequestLine("GET /api/v2/contests/submissions/programming/id/{submissionId}")
     @Headers("Authorization: Bearer {token}")
@@ -42,7 +42,7 @@ public interface ContestSubmissionClient {
     void createSubmission(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            @Param("problemJid") String problemJid,
+            @Param("problemAlias") String problemAlias,
             @Param("gradingLanguage") String gradingLanguage,
             @Param("sourceFiles.source") FormData file);
 
@@ -65,8 +65,8 @@ public interface ContestSubmissionClient {
 
     class DownloadSubmissionsParams {
         public String contestJid;
-        public String userJid;
-        public String problemJid;
+        public String username;
+        public String problemAlias;
         public Long lastSubmissionId;
         public Integer limit;
     }

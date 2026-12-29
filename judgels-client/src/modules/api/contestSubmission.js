@@ -11,8 +11,8 @@ export const contestSubmissionAPI = {
     return get(`${baseURL}?${params}`, token);
   },
 
-  getUserProblemSubmissions: (token, contestJid, userJid, problemJid) => {
-    const params = stringify({ contestJid, userJid, problemJid });
+  getUserProblemSubmissions: (token, contestJid, username, problemAlias) => {
+    const params = stringify({ contestJid, username, problemAlias });
     return get(`${baseURL}/user-problem?${params}`, token);
   },
 
@@ -21,8 +21,8 @@ export const contestSubmissionAPI = {
     return get(`${baseURL}/id/${submissionId}?${params}`, token);
   },
 
-  createSubmission: (token, contestJid, problemJid, gradingLanguage, sourceFiles) => {
-    const parts = { contestJid, problemJid, gradingLanguage, ...sourceFiles };
+  createSubmission: (token, contestJid, problemAlias, gradingLanguage, sourceFiles) => {
+    const parts = { contestJid, problemAlias, gradingLanguage, ...sourceFiles };
     return postMultipart(baseURL, token, parts);
   },
 

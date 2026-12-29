@@ -6,11 +6,13 @@ Before changing code in a folder, read its `AGENTS.md` if it has one.
 
 - **Domain language:** `GLOSSARY.md` defines the domain terms. Read it before naming a domain concept in code, an API or the UI.
 - **API naming:** an endpoint has one name on every surface: the resource method, the Feign client method and the client API function are spelled the same. The name is a verb followed by the resource's noun, which is the resource name without its container: `ContestAnnouncementResource.getAnnouncements`, `ContestItemSubmissionResource.getLatestItemSubmissions`, `UserRoleResource.setRoles`. A resource with no container keeps its whole name: `ContestResource.getContestBySlug`.
-- **Identifiers:** an API param takes one type of identifier, and its name says which: `contestJid`, `username`, `problemAlias`. Callers turn a slug or username into a JID with the entity's lookup, `/slug/{slug}` or `/username/{username}`, so every entity with a slug has one. Some older query params and submission bodies still take a `userJid` or `problemJid` instead; don't copy them.
+- **Identifiers:** an API param takes one type of identifier, and its name says which: `contestJid`, `username`, `problemAlias`. Callers turn a slug or username into a JID with the entity's lookup, `/slug/{slug}` or `/username/{username}`, so every entity with a slug has one.
 
   | Entity | Path | Query and submission bodies | JSON bodies of admin forms |
   |---|---|---|---|
-  | Contest, chapter, course, problem set, archive | JID | JID | Slug |
+  | Contest, chapter, problem set | JID | JID | Slug |
+  | Course | JID | – | Slug |
+  | Archive | JID | Slug | Slug |
   | User | JID | `username` | `username` |
   | Problem in a contest, chapter or problem set | `problemAlias` | `problemAlias` | Slug, when adding it |
   | Problem or lesson on its own | JID | JID | Slug |

@@ -8,12 +8,14 @@ import java.util.List;
 import java.util.Map;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.ItemType;
+import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemSubmissionData;
 import judgels.api.submission.bundle.ItemVerdict;
 import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.api.training.submission.bundle.TrainingSubmissionSummaryResponse;
+import judgels.client.ProblemItemClient;
 import judgels.client.TrainingItemSubmissionClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,6 +67,12 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         submit(USER_A, choiceJid, "");
         assertThat(getLatestAnswers(USER_A, null)).isEmpty();
         assertThat(getSummary(USER_A, null).getSubmissionsByItemJid()).isEmpty();
+
+        assertNotFound(() -> submit(USER_A, "bogus", choiceJid, "a"));
+
+        var params = new TrainingItemSubmissionClient.GetItemSubmissionSummaryParams();
+        params.problemAlias = "bogus";
+        assertNotFound(() -> submissionClient.getItemSubmissionSummary(userAToken, problemSet.getJid(), params));
     }
 
     @Test
@@ -110,6 +118,35 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     }
 
     @Test
+    void regrade_submissions__with_filters() {
+        submit(USER_A, choiceJid, "b");
+        submit(USER_B, choiceJid, "b");
+
+        // The answer key turns out to be wrong.
+        createClient(ProblemItemClient.class).updateItem(
+                adminToken, problem.getJid(), choiceJid, "en-US", new ProblemItemUpdateData.Builder()
+                        .type(ItemType.MULTIPLE_CHOICE)
+                        .meta("1")
+                        .config(multipleChoiceConfig(4, -1, "b"))
+                        .build());
+        commitProblem(ADMIN, problem, "Fix answer key");
+
+        assertBadRequest(() -> submissionClient.regradeItemSubmissions(
+                adminToken, new TrainingItemSubmissionClient.RegradeItemSubmissionsParams()));
+
+        regrade("bogus", "C");
+        regrade(USER_A, "bogus");
+        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+
+        regrade(USER_A, "C");
+        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.ACCEPTED);
+        assertThat(getChoiceVerdict(USER_B)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+
+        regrade(null, "C");
+        assertThat(getChoiceVerdict(USER_B)).isEqualTo(ItemVerdict.ACCEPTED);
+    }
+
+    @Test
     void access() {
         submit(USER_A, choiceJid, "a");
         String submissionJid = getLatestAnswers(USER_A, null).get(choiceJid).getJid();
@@ -125,12 +162,28 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     }
 
     private void submit(String username, String itemJid, String answer) {
+        submit(username, "C", itemJid, answer);
+    }
+
+    private void submit(String username, String problemAlias, String itemJid, String answer) {
         submissionClient.createItemSubmission(tokenOf(username), new ItemSubmissionData.Builder()
                 .containerJid(problemSet.getJid())
-                .problemJid(problem.getJid())
+                .problemAlias(problemAlias)
                 .itemJid(itemJid)
                 .answer(answer)
                 .build());
+    }
+
+    private void regrade(String username, String problemAlias) {
+        var params = new TrainingItemSubmissionClient.RegradeItemSubmissionsParams();
+        params.containerJid = problemSet.getJid();
+        params.username = username;
+        params.problemAlias = problemAlias;
+        submissionClient.regradeItemSubmissions(adminToken, params);
+    }
+
+    private ItemVerdict getChoiceVerdict(String username) {
+        return getSummary(username, null).getSubmissionsByItemJid().get(choiceJid).getGrading().get().getVerdict();
     }
 
     private Map<String, ItemSubmission> getLatestAnswers(String username, String filterUsername) {

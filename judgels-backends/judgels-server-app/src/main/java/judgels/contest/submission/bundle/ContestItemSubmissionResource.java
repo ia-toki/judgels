@@ -44,7 +44,6 @@ import judgels.api.submission.bundle.Grading;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemSubmissionData;
 import judgels.catalog.problem.ProblemService;
-import judgels.contest.ContestRoleChecker;
 import judgels.contest.ContestStore;
 import judgels.contest.contestant.ContestContestantStore;
 import judgels.contest.problem.ContestProblemRoleChecker;
@@ -67,7 +66,6 @@ public class ContestItemSubmissionResource {
     @Inject protected ContestStore contestStore;
     @Inject protected ContestContestantStore contestContestantStore;
     @Inject @ContestItemSubmissionStore protected ItemSubmissionStore submissionStore;
-    @Inject protected ContestRoleChecker contestRoleChecker;
     @Inject protected ContestSubmissionRoleChecker submissionRoleChecker;
     @Inject protected ContestProblemRoleChecker problemRoleChecker;
     @Inject protected ContestProblemStore problemStore;
@@ -98,7 +96,7 @@ public class ContestItemSubmissionResource {
         Page<ItemSubmission> submissions = submissionStore.getSubmissions(
                 contestJid,
                 canSupervise ? byUserJid(username) : Optional.of(actorJid),
-                byProblemJid(Optional.of(contestJid), Optional.empty(), problemAlias),
+                byProblemJid(contestJid, problemAlias),
                 pageNumber,
                 PAGE_SIZE);
 
@@ -176,15 +174,17 @@ public class ContestItemSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(data.getContainerJid()));
-        ContestProblem problem = checkFound(problemStore.getProblem(data.getContainerJid(), data.getProblemJid()));
+        ContestProblem problem =
+                checkFound(problemStore.getProblemByAlias(data.getContainerJid(), data.getProblemAlias()));
+        String problemJid = problem.getProblemJid();
         checkAllowed(problemRoleChecker.canSubmit(actorJid, contest, problem, 0));
 
-        Optional<Item> item = problemService.getItem(data.getProblemJid(), data.getItemJid());
+        Optional<Item> item = problemService.getItem(problemJid, data.getItemJid());
         checkFound(item);
 
         if (data.getAnswer().trim().isEmpty()) {
             submissionStore.deleteSubmission(
-                    data.getContainerJid(), data.getProblemJid(), data.getItemJid(), actorJid);
+                    data.getContainerJid(), problemJid, data.getItemJid(), actorJid);
         } else {
             Grading grading = itemSubmissionGraderRegistry
                     .get(item.get().getType())
@@ -192,7 +192,7 @@ public class ContestItemSubmissionResource {
 
             submissionStore.upsertSubmission(
                     data.getContainerJid(),
-                    data.getProblemJid(),
+                    problemJid,
                     data.getItemJid(),
                     data.getAnswer(),
                     grading,
@@ -325,39 +325,28 @@ public class ContestItemSubmissionResource {
     @UnitOfWork
     public void regradeItemSubmissions(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
-            @QueryParam("contestJid") Optional<String> contestJid,
+            @QueryParam("contestJid") String contestJid,
             @QueryParam("username") Optional<String> username,
-            @QueryParam("problemJid") Optional<String> problemJid,
             @QueryParam("problemAlias") Optional<String> problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
-        if (contestJid.isPresent()) {
-            Contest contest = checkFound(contestStore.getContestByJid(contestJid.get()));
-            checkAllowed(submissionRoleChecker.canManage(actorJid, contest));
-        } else {
-            checkAllowed(contestRoleChecker.canAdminister(actorJid));
-        }
+        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkAllowed(submissionRoleChecker.canManage(actorJid, contest));
 
         itemSubmissionRegrader.regradeSubmissions(
                 contestJid,
                 byUserJid(username),
-                byProblemJid(contestJid, problemJid, problemAlias));
+                byProblemJid(contestJid, problemAlias));
     }
 
     private Optional<String> byUserJid(Optional<String> username) {
         return username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
     }
 
-    private Optional<String> byProblemJid(
-            Optional<String> contestJid,
-            Optional<String> problemJid,
-            Optional<String> problemAlias) {
-        if (contestJid.isPresent() && problemAlias.isPresent()) {
-            return Optional.of(problemStore
-                    .getProblemByAlias(contestJid.get(), problemAlias.get())
-                    .map(ContestProblem::getProblemJid)
-                    .orElse(""));
-        }
-        return problemJid;
+    private Optional<String> byProblemJid(String contestJid, Optional<String> problemAlias) {
+        return problemAlias.map(alias -> problemStore
+                .getProblemByAlias(contestJid, alias)
+                .map(ContestProblem::getProblemJid)
+                .orElse(""));
     }
 }

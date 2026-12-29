@@ -21,7 +21,7 @@ export default function ProblemStatementPage({ worksheet }) {
   const { gradingLanguage, setGradingLanguage } = useWebPrefs();
 
   const createSubmissionMutation = useMutation(
-    createProblemSetSubmissionMutationOptions(problemSet.jid, worksheet.problem.problemJid)
+    createProblemSetSubmissionMutationOptions(problemSet.jid, worksheet.problem.alias)
   );
 
   const renderStatementLanguageWidget = () => {

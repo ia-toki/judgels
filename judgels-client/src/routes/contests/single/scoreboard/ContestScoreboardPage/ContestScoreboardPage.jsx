@@ -150,8 +150,8 @@ function ContestScoreboardPage() {
 
     setIsSubmissionsDialogOpen(true);
     setSubmissionsDialogProps({
-      userJid: contestantJid,
-      problemJid,
+      username: profile.username,
+      problemAlias,
       title: `Submissions by ${profile.username} for problem ${problemAlias}`,
     });
   };

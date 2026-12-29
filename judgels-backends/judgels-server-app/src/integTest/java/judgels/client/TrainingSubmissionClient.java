@@ -36,7 +36,7 @@ public interface TrainingSubmissionClient {
     Submission createSubmission(
             @Param("token") String token,
             @Param("containerJid") String containerJid,
-            @Param("problemJid") String problemJid,
+            @Param("problemAlias") String problemAlias,
             @Param("gradingLanguage") String gradingLanguage,
             @Param("sourceFiles.source") FormData file);
 

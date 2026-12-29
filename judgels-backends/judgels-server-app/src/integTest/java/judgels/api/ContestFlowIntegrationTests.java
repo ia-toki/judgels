@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestCreateData;
 import judgels.api.contest.ContestStyle;
@@ -82,7 +81,7 @@ class ContestFlowIntegrationTests extends BaseContestApiIntegrationTests {
                 .containsExactlyInAnyOrder(userA.getJid(), userB.getJid());
 
         assertForbidden(() -> problemClient.getProblems(userAToken, contest.getJid()));
-        assertForbidden(() -> submit(USER_A, problem1, "ac.cpp"));
+        assertForbidden(() -> submit(USER_A, "A", "ac.cpp"));
 
         // The contest begins.
 
@@ -120,10 +119,10 @@ class ContestFlowIntegrationTests extends BaseContestApiIntegrationTests {
 
         // They submit their solutions, which are graded. User A solves one problem, and user B solves both.
 
-        submit(USER_A, problem1, "wa.cpp");
-        submit(USER_A, problem1, "ac.cpp");
-        submit(USER_B, problem1, "ac.cpp");
-        submit(USER_B, problem2, "ac.cpp");
+        submit(USER_A, "A", "wa.cpp");
+        submit(USER_A, "A", "ac.cpp");
+        submit(USER_B, "A", "ac.cpp");
+        submit(USER_B, "B", "ac.cpp");
         awaitVerdicts(USER_A, Verdict.ACCEPTED, Verdict.WRONG_ANSWER);
         awaitVerdicts(USER_B, Verdict.ACCEPTED, Verdict.ACCEPTED);
 
@@ -141,7 +140,7 @@ class ContestFlowIntegrationTests extends BaseContestApiIntegrationTests {
         // The contest ends, so nobody can submit anymore.
 
         endContest(contest);
-        assertForbidden(() -> submit(USER_A, problem2, "ac.cpp"));
+        assertForbidden(() -> submit(USER_A, "B", "ac.cpp"));
         assertThat(contestClient.getActiveContests(userAToken).getData()).isEmpty();
 
         // The admin applies the rating changes: the winner gains rating, and the other loses some.
@@ -171,11 +170,11 @@ class ContestFlowIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(ratingHistory.getContestsMap().get(contest.getJid()).getName()).isEqualTo("Open Contest");
     }
 
-    private void submit(String username, Problem problem, String filename) {
+    private void submit(String username, String problemAlias, String filename) {
         submissionClient.createSubmission(
                 tokenOf(username),
                 contest.getJid(),
-                problem.getJid(),
+                problemAlias,
                 "Cpp11",
                 sourceFile(filename));
     }

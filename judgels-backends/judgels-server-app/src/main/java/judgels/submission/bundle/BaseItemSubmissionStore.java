@@ -130,15 +130,13 @@ public class BaseItemSubmissionStore<M extends AbstractBundleItemSubmissionModel
 
     @Override
     public List<ItemSubmission> getSubmissionsForRegrade(
-            Optional<String> containerJid,
+            String containerJid,
             Optional<String> userJid,
             Optional<String> problemJid) {
 
-        BaseBundleItemSubmissionQueryBuilder<M> query = submissionDao.select();
+        BaseBundleItemSubmissionQueryBuilder<M> query = submissionDao.select()
+                .whereContainerIs(containerJid);
 
-        if (containerJid.isPresent()) {
-            query.whereContainerIs(containerJid.get());
-        }
         if (userJid.isPresent()) {
             query.whereAuthorIs(userJid.get());
         }

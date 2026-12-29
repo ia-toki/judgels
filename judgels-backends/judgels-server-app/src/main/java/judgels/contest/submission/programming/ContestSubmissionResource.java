@@ -176,17 +176,20 @@ public class ContestSubmissionResource {
     public ContestUserProblemSubmissionsResponse getUserProblemSubmissions(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @QueryParam("contestJid") String contestJid,
-            @QueryParam("userJid") String userJid,
-            @QueryParam("problemJid") String problemJid) {
+            @QueryParam("username") String username,
+            @QueryParam("problemAlias") String problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(submissionRoleChecker.canViewOthers(actorJid, contest));
 
+        String userJid = checkFound(userStore.translateUsernameToJid(username));
+        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+
         List<Submission> submissions = submissionStore.getUserProblemSubmissions(
                 contest.getJid(),
                 userJid,
-                problemJid);
+                problem.getProblemJid());
 
         // Non-supervisors may only see the latest submission, not the earlier attempts.
         if (!submissionRoleChecker.canSupervise(actorJid, contest) && submissions.size() > 1) {
@@ -248,11 +251,12 @@ public class ContestSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
         String contestJid = checkNotNull(parts.getField("contestJid"), "contestJid").getValue();
-        String problemJid = checkNotNull(parts.getField("problemJid"), "problemJid").getValue();
+        String problemAlias = checkNotNull(parts.getField("problemAlias"), "problemAlias").getValue();
         String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
 
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
-        ContestProblem problem = checkFound(problemStore.getProblem(contestJid, problemJid));
+        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+        String problemJid = problem.getProblemJid();
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
         checkAllowed(problemRoleChecker.canSubmit(actorJid, contest, problem, totalSubmissions));
 
@@ -364,8 +368,8 @@ public class ContestSubmissionResource {
     public Response downloadSubmissions(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @QueryParam("contestJid") String contestJid,
-            @QueryParam("userJid") Optional<String> userJid,
-            @QueryParam("problemJid") Optional<String> problemJid,
+            @QueryParam("username") Optional<String> username,
+            @QueryParam("problemAlias") Optional<String> problemAlias,
             @QueryParam("lastSubmissionId") Optional<Long> lastSubmissionId,
             @QueryParam("limit") Optional<Integer> limit) {
 
@@ -374,9 +378,12 @@ public class ContestSubmissionResource {
         checkAllowed(submissionRoleChecker.canSupervise(actorJid, contest));
 
         int pageSize = Math.min(MAX_DOWNLOAD_SUBMISSIONS_LIMIT, limit.orElse(MAX_DOWNLOAD_SUBMISSIONS_LIMIT));
-        List<Submission> submissions = submissionStore
-                .getSubmissionsForDownload(Optional.of(contestJid), userJid, problemJid, lastSubmissionId, pageSize)
-                .getPage();
+        List<Submission> submissions = submissionStore.getSubmissionsForDownload(
+                Optional.of(contestJid),
+                byUserJid(username),
+                byProblemJid(contestJid, problemAlias),
+                lastSubmissionId,
+                pageSize).getPage();
 
         if (submissions.isEmpty()) {
             return Response.noContent().build();

@@ -40,8 +40,7 @@ export default function ChapterProblemStatementPage(props) {
   );
 
   const createSubmission = (itemJid, answer) => {
-    const { problem } = props.worksheet;
-    createItemSubmissionMutation.mutate({ problemJid: problem.problemJid, itemJid, answer });
+    createItemSubmissionMutation.mutate({ itemJid, answer });
   };
 
   const renderStatementLanguageWidget = () => {

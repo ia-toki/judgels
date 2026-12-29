@@ -13,7 +13,6 @@ import static org.awaitility.Awaitility.await;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestStyle;
 import judgels.api.contest.module.ContestModulesConfig;
@@ -50,10 +49,10 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void submit_get_scoreboard() {
-        submit(CONTESTANT_A, problem1, "wa-30.cpp");
-        submit(CONTESTANT_A, problem2, "ac.cpp");
-        submit(CONTESTANT_B, problem1, "ac.cpp");
-        submit(CONTESTANT_B, problem2, "wa-50.cpp");
+        submit(CONTESTANT_A, "A", "wa-30.cpp");
+        submit(CONTESTANT_A, "B", "ac.cpp");
+        submit(CONTESTANT_B, "A", "ac.cpp");
+        submit(CONTESTANT_B, "B", "wa-50.cpp");
 
         awaitScoreboard(CONTESTANT, OFFICIAL, 280);
         assertThat(getEntries(CONTESTANT))
@@ -66,7 +65,7 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
                         tuple(2, contestantA.getJid(), List.of(Optional.of(30), Optional.of(100))),
                         tuple(3, contestant.getJid(), List.of(Optional.empty(), Optional.empty())));
 
-        submit(CONTESTANT_A, problem1, "wa-60.cpp");
+        submit(CONTESTANT_A, "A", "wa-60.cpp");
         awaitScoreboard(CONTESTANT, OFFICIAL, 310);
         assertThat(getEntries(CONTESTANT))
                 .extracting(IoiScoreboardEntry::getContestantJid)
@@ -78,7 +77,7 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void get_scoreboard__frozen() {
-        submit(CONTESTANT_A, problem1, "ac.cpp");
+        submit(CONTESTANT_A, "A", "ac.cpp");
         awaitScoreboard(CONTESTANT, OFFICIAL, 100);
 
         // Freeze from before the contest began, so that no submission shows up in the frozen scoreboard.
@@ -186,11 +185,11 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
 
-    private void submit(String username, Problem problem, String filename) {
+    private void submit(String username, String problemAlias, String filename) {
         submissionClient.createSubmission(
                 tokenOf(username),
                 contest.getJid(),
-                problem.getJid(),
+                problemAlias,
                 "Cpp11",
                 sourceFile(filename));
     }

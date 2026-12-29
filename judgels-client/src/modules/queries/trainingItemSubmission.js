@@ -17,22 +17,15 @@ export const chapterItemSubmissionSummaryQueryOptions = (chapterJid, params) => 
     queryKey: ['training', 'submissions', 'bundle', 'summary', { containerJid: chapterJid, ...params }],
     meta: { persist: false },
     queryFn: () =>
-      trainingItemSubmissionAPI.getItemSubmissionSummary(
-        getToken(),
-        chapterJid,
-        undefined,
-        undefined,
-        problemAlias,
-        language
-      ),
+      trainingItemSubmissionAPI.getItemSubmissionSummary(getToken(), chapterJid, undefined, problemAlias, language),
   });
 };
 
 export const createChapterItemSubmissionMutationOptions = (chapterJid, problemAlias) => ({
-  mutationFn: async ({ problemJid, itemJid, answer }) => {
+  mutationFn: async ({ itemJid, answer }) => {
     await trainingItemSubmissionAPI.createItemSubmission(getToken(), {
       containerJid: chapterJid,
-      problemJid,
+      problemAlias,
       itemJid,
       answer,
     });
@@ -53,19 +46,12 @@ export const problemSetItemSubmissionsQueryOptions = (problemSetJid, params) => 
 };
 
 export const problemSetItemSubmissionSummaryQueryOptions = (problemSetJid, params) => {
-  const { problemJid, username, language } = params || {};
+  const { username, problemAlias, language } = params || {};
   return queryOptions({
     queryKey: ['training', 'submissions', 'bundle', 'summary', { containerJid: problemSetJid, ...params }],
     meta: { persist: false },
     queryFn: () =>
-      trainingItemSubmissionAPI.getItemSubmissionSummary(
-        getToken(),
-        problemSetJid,
-        problemJid,
-        username,
-        undefined,
-        language
-      ),
+      trainingItemSubmissionAPI.getItemSubmissionSummary(getToken(), problemSetJid, username, problemAlias, language),
   });
 };
 
@@ -77,10 +63,10 @@ export const problemSetLatestItemSubmissionsQueryOptions = (problemSetJid, probl
   });
 
 export const createProblemSetItemSubmissionMutationOptions = (problemSetJid, problemAlias) => ({
-  mutationFn: async ({ problemJid, itemJid, answer }) => {
+  mutationFn: async ({ itemJid, answer }) => {
     await trainingItemSubmissionAPI.createItemSubmission(getToken(), {
       containerJid: problemSetJid,
-      problemJid,
+      problemAlias,
       itemJid,
       answer,
     });
@@ -99,8 +85,8 @@ export const regradeProblemSetItemSubmissionMutationOptions = problemSetJid => (
 });
 
 export const regradeProblemSetItemSubmissionsMutationOptions = problemSetJid => ({
-  mutationFn: ({ userJid, problemJid } = {}) =>
-    trainingItemSubmissionAPI.regradeItemSubmissions(getToken(), problemSetJid, userJid, problemJid),
+  mutationFn: ({ username, problemAlias } = {}) =>
+    trainingItemSubmissionAPI.regradeItemSubmissions(getToken(), problemSetJid, username, problemAlias),
   onSuccess: () => {
     queryClient.invalidateQueries(problemSetItemSubmissionsQueryOptions(problemSetJid));
     queryClient.invalidateQueries(problemSetItemSubmissionSummaryQueryOptions(problemSetJid));

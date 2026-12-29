@@ -239,10 +239,10 @@ public class TrainingSubmissionResource {
         actorChecker.check(authHeader);
 
         String containerJid = checkNotNull(parts.getField("containerJid"), "containerJid").getValue();
-        String problemJid = checkNotNull(parts.getField("problemJid"), "problemJid").getValue();
+        String problemAlias = checkNotNull(parts.getField("problemAlias"), "problemAlias").getValue();
         String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
 
-        checkProblemInContainer(containerJid, problemJid);
+        String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias));
 
         SubmissionData data = new SubmissionData.Builder()
                 .problemJid(problemJid)
@@ -318,27 +318,18 @@ public class TrainingSubmissionResource {
             Optional<String> problemJid,
             Optional<String> problemAlias) {
         if (containerJid.isPresent() && problemAlias.isPresent()) {
-            if (TrainingSubmissionUtils.isProblemSet(containerJid.get())) {
-                return Optional.of(problemSetProblemStore
-                        .getProblemByAlias(containerJid.get(), problemAlias.get())
-                        .map(ProblemSetProblem::getProblemJid)
-                        .orElse(""));
-            }
-            if (TrainingSubmissionUtils.isChapter(containerJid.get())) {
-                return Optional.of(chapterProblemStore
-                        .getProblemByAlias(containerJid.get(), problemAlias.get())
-                        .map(ChapterProblem::getProblemJid)
-                        .orElse(""));
-            }
+            return Optional.of(getProblemJidByAlias(containerJid.get(), problemAlias.get()).orElse(""));
         }
         return problemJid;
     }
 
-    private void checkProblemInContainer(String containerJid, String problemJid) {
+    private Optional<String> getProblemJidByAlias(String containerJid, String problemAlias) {
         if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
-            checkFound(problemSetProblemStore.getProblem(containerJid, problemJid));
+            return problemSetProblemStore.getProblemByAlias(containerJid, problemAlias)
+                    .map(ProblemSetProblem::getProblemJid);
         } else {
-            checkFound(chapterProblemStore.getProblem(containerJid, problemJid));
+            return chapterProblemStore.getProblemByAlias(containerJid, problemAlias)
+                    .map(ChapterProblem::getProblemJid);
         }
     }
 }
