@@ -45,6 +45,20 @@ public class ChapterResource {
                 .build();
     }
 
+    @GET
+    @Path("/slug/{chapterSlug}")
+    @Produces(APPLICATION_JSON)
+    @UnitOfWork(readOnly = true)
+    public Chapter getChapterBySlug(
+            @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
+            @PathParam("chapterSlug") String chapterSlug) {
+
+        String actorJid = actorChecker.check(authHeader);
+        checkAllowed(roleChecker.isAdmin(actorJid));
+
+        return checkFound(chapterStore.getChapterBySlug(chapterSlug));
+    }
+
     @POST
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)

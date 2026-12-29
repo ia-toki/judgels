@@ -41,6 +41,10 @@ public class ChapterStore {
         return chapterDao.selectByJid(chapterJid).map(ChapterStore::fromModel);
     }
 
+    public Optional<Chapter> getChapterBySlug(String chapterSlug) {
+        return chapterDao.selectBySlug(chapterSlug).map(ChapterStore::fromModel);
+    }
+
     public Map<String, String> translateSlugsToJids(Collection<String> slugs) {
         return chapterDao.selectAllBySlugs(slugs).stream()
                 .collect(Collectors.toMap(m -> m.slug, m -> m.jid));
