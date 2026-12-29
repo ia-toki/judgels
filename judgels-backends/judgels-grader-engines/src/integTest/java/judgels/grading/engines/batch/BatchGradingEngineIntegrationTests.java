@@ -12,6 +12,8 @@ import judgels.grading.api.GradingException;
 import judgels.grading.api.GradingOptions;
 import judgels.grading.api.GradingResult;
 import judgels.grading.api.GradingResultDetails;
+import judgels.grading.api.ScoringConfig;
+import judgels.grading.api.ScoringRoundingMode;
 import judgels.grading.api.TestCase;
 import judgels.grading.api.TestCaseResult;
 import judgels.grading.api.TestGroup;
@@ -156,6 +158,28 @@ class BatchGradingEngineIntegrationTests extends BaseBlackboxGradingEngineIntegr
                                 testCaseResult(ACCEPTED, "20", -1))),
                 List.of(
                         subtaskResult(-1, OK, 90)));
+    }
+
+    @Test
+    void wa_with_rounded_score() throws GradingException {
+        addSourceFile("source", "aplusb-WA-at-1_1.cpp");
+
+        BatchGradingConfig config = new BatchGradingConfig.Builder()
+                .from(CONFIG)
+                .testData(List.of(
+                        TestGroup.of(0, List.of()),
+                        TestGroup.of(-1, List.of(
+                                TestCase.of("1_1.in", "1_1.out", Set.of(-1)),
+                                TestCase.of("1_2.in", "1_2.out", Set.of(-1)),
+                                TestCase.of("2_1.in", "2_1.out", Set.of(-1))))))
+                .build();
+        BatchGradingConfig floorConfig = new BatchGradingConfig.Builder()
+                .from(config)
+                .scoringConfig(new ScoringConfig.Builder().roundingMode(ScoringRoundingMode.FLOOR).build())
+                .build();
+
+        assertThat(runEngine(config).getScore()).isEqualTo(67);
+        assertThat(runEngine(floorConfig).getScore()).isEqualTo(66);
     }
 
     @Test

@@ -93,6 +93,7 @@ describe('ProblemGradingConfigPage', () => {
     expect(getTestCases('Sample test cases')).toEqual([['sample_1.in', 'sample_1.out', '']]);
     expect(getTestCases('Test cases')).toEqual([['1.in', '1.out', '']]);
     expect(screen.getByRole('combobox', { name: 'Custom scorer' })).toHaveTextContent('scorer.cpp');
+    expect(screen.getByRole('combobox', { name: 'Score rounding' })).toHaveTextContent('Round to nearest (default)');
     expect(screen.queryByRole('table', { name: 'Subtasks' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Communicator' })).not.toBeInTheDocument();
   });
@@ -139,6 +140,7 @@ describe('ProblemGradingConfigPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove sample_1.in' }));
     await pickOption(user, screen.getByRole('button', { name: 'scorer.cpp' }), '(none)');
+    await pickOption(user, screen.getByRole('button', { name: 'Round to nearest (default)' }), 'Round down');
 
     nockApi()
       .put('/v4/problems/JIDPROG1/grading/config', {
@@ -156,6 +158,7 @@ describe('ProblemGradingConfigPage', () => {
               ],
             },
           ],
+          scoringConfig: { roundingMode: 'FLOOR' },
         },
       })
       .reply(200);

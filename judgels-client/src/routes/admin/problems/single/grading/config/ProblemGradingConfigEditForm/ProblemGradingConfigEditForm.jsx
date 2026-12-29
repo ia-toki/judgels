@@ -7,6 +7,7 @@ import { ActionButtons } from '../../../../../../../components/ActionButtons/Act
 import { ContentCard } from '../../../../../../../components/ContentCard/ContentCard';
 import { OptionSelect } from '../../../../../../../components/OptionSelect/OptionSelect';
 import { UnsavedChangesAlert } from '../../../../../../../components/forms/UnsavedChangesAlert/UnsavedChangesAlert';
+import { scoringRoundingModeNamesMap } from '../../../../../../../modules/api/gradingEngine';
 import { getGradingConfigFields, toConfig, toFormValues, validate } from './gradingConfigForm';
 
 import './ProblemGradingConfigEditForm.scss';
@@ -214,6 +215,18 @@ export default function ProblemGradingConfigEditForm({
     );
   };
 
+  const renderRoundingModeSelect = () => (
+    <FormGroup className="problem-grading-config-edit-form__rounding-mode" label="Score rounding">
+      <OptionSelect
+        options={Object.keys(scoringRoundingModeNamesMap)}
+        value={values.roundingMode}
+        getOptionName={mode => scoringRoundingModeNamesMap[mode]}
+        label="Score rounding"
+        onChange={mode => setValue('roundingMode', mode)}
+      />
+    </FormGroup>
+  );
+
   const renderSampleTestCases = () => (
     <FormGroup label="Sample test data">
       <ContentCard compact>
@@ -355,6 +368,7 @@ export default function ProblemGradingConfigEditForm({
           {fields.subtasks && renderSubtaskPoints()}
           {fields.customScorer && renderHelperSelect('customScorer', 'Custom scorer')}
           {fields.communicator && renderHelperSelect('communicator', 'Communicator')}
+          {renderRoundingModeSelect()}
           {error && <Callout intent={Intent.DANGER}>{error}</Callout>}
           <ActionButtons justifyContent="end">
             <Button type="submit" text="Save" intent={Intent.PRIMARY} loading={isSubmitting} />

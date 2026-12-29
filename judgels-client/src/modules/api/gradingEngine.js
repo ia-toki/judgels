@@ -9,6 +9,16 @@ export const gradingEngineNamesMap = {
   FunctionalWithSubtasks: 'Functional with Subtasks',
 };
 
+export const ScoringRoundingMode = {
+  Round: 'ROUND',
+  Floor: 'FLOOR',
+};
+
+export const scoringRoundingModeNamesMap = {
+  [ScoringRoundingMode.Round]: 'Round to nearest (default)',
+  [ScoringRoundingMode.Floor]: 'Round down',
+};
+
 export function isInteractive(engine) {
   return engine.startsWith('Interactive');
 }
