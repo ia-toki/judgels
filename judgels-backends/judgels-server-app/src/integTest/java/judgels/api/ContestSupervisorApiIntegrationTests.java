@@ -4,7 +4,6 @@ import static judgels.api.contest.supervisor.SupervisorManagementPermission.ALL;
 import static judgels.api.contest.supervisor.SupervisorManagementPermission.FILE;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Set;
 import judgels.api.contest.Contest;
 import judgels.api.contest.supervisor.ContestSupervisor;
 import judgels.api.contest.supervisor.ContestSupervisorsAddData;
@@ -28,8 +27,11 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
                         .addUsernames(USER, USER_A, "bogus")
                         .addManagementPermissions(ALL)
                         .build());
-        assertThat(addResponse.getAddedSupervisorProfilesMap()).containsOnlyKeys(USER, USER_A);
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER, USER_A);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getUnknownUsernames()).containsExactly("bogus");
 
+        // Adding an existing supervisor updates their permissions.
         addResponse = supervisorClient.addSupervisors(
                 managerToken,
                 contest.getJid(),
@@ -37,11 +39,15 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
                         .addUsernames(USER_A, USER_B)
                         .addManagementPermissions(FILE)
                         .build());
-        assertThat(addResponse.getAddedSupervisorProfilesMap()).containsOnlyKeys(USER_A, USER_B);
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER_B);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).containsOnlyKeys(USER_A);
+        assertThat(addResponse.getUnknownUsernames()).isEmpty();
 
         var removeResponse = supervisorClient
-                .removeSupervisors(managerToken, contest.getJid(), Set.of(USER, USER_B, "bogus"));
-        assertThat(removeResponse.getRemovedSupervisorProfilesMap()).containsOnlyKeys(USER, USER_B);
+                .removeSupervisors(managerToken, contest.getJid(), usersRemoveData(USER, USER_B, CONTESTANT, "bogus"));
+        assertThat(removeResponse.getRemovedProfilesMap()).containsOnlyKeys(USER, USER_B);
+        assertThat(removeResponse.getNotMemberUsernames()).containsExactly(CONTESTANT);
+        assertThat(removeResponse.getUnknownUsernames()).containsExactly("bogus");
 
         var response = supervisorClient.getSupervisors(managerToken, contest.getJid());
         assertThat(response.getData().getPage()).containsExactly(
@@ -56,7 +62,7 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
 
         assertAccess(
                 token -> supervisorClient.addSupervisors(token, contest.getJid(), addData),
-                token -> supervisorClient.removeSupervisors(token, contest.getJid(), Set.of(USER_A)))
+                token -> supervisorClient.removeSupervisors(token, contest.getJid(), usersRemoveData(USER_A)))
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }

@@ -7,7 +7,6 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -20,15 +19,14 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import judgels.api.contest.Contest;
 import judgels.api.contest.supervisor.ContestSupervisor;
 import judgels.api.contest.supervisor.ContestSupervisorsAddData;
-import judgels.api.contest.supervisor.ContestSupervisorsAddResponse;
-import judgels.api.contest.supervisor.ContestSupervisorsRemoveResponse;
 import judgels.api.contest.supervisor.ContestSupervisorsResponse;
 import judgels.api.profile.Profile;
+import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveData;
+import judgels.api.user.UsersRemoveResponse;
 import judgels.contest.ContestRoleChecker;
 import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
@@ -36,7 +34,7 @@ import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
-import judgels.user.UserStore;
+import judgels.user.UserBatchEditor;
 
 @Path("/api/v2/contests/{contestJid}/supervisors")
 public class ContestSupervisorResource {
@@ -48,7 +46,7 @@ public class ContestSupervisorResource {
     @Inject protected ContestRoleChecker roleChecker;
     @Inject protected ContestSupervisorStore supervisorStore;
     @Inject protected ProfileStore profileStore;
-    @Inject protected UserStore userStore;
+    @Inject protected UserBatchEditor userBatchEditor;
 
     @Inject public ContestSupervisorResource() {}
 
@@ -82,7 +80,7 @@ public class ContestSupervisorResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestSupervisorsAddResponse addSupervisors(
+    public UsersAddResponse addSupervisors(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
             ContestSupervisorsAddData data) {
@@ -93,24 +91,13 @@ public class ContestSupervisorResource {
 
         checkArgument(data.getUsernames().size() <= 100, "Cannot add more than 100 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(data.getUsernames());
-
-        Set<String> addedSupervisorUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            supervisorStore.upsertSupervisor(contest.getJid(), userJid, data.getManagementPermissions());
-            addedSupervisorUsernames.add(username);
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> addedSupervisorProfilesMap = addedSupervisorUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersAddResponse response = userBatchEditor.addUsers(
+                data.getUsernames(),
+                userJid -> supervisorStore.upsertSupervisor(contestJid, userJid, data.getManagementPermissions()));
 
         contestLogger.log(contestJid, "ADD_SUPERVISORS");
 
-        return new ContestSupervisorsAddResponse.Builder()
-                .addedSupervisorProfilesMap(addedSupervisorProfilesMap)
-                .build();
+        return response;
     }
 
     @POST
@@ -118,35 +105,23 @@ public class ContestSupervisorResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestSupervisorsRemoveResponse removeSupervisors(
+    public UsersRemoveResponse removeSupervisors(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            Set<String> usernames) {
+            UsersRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canManage(actorJid, contest));
 
-        checkArgument(usernames.size() <= 100, "Cannot remove more than 100 users.");
+        checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
-
-        Set<String> removedSupervisorUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            if (supervisorStore.deleteSupervisor(contest.getJid(), userJid)) {
-                removedSupervisorUsernames.add(username);
-            }
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> removedSupervisorProfilesMap = removedSupervisorUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersRemoveResponse response = userBatchEditor.removeUsers(
+                data.getUsernames(),
+                userJid -> supervisorStore.deleteSupervisor(contestJid, userJid));
 
         contestLogger.log(contestJid, "REMOVE_SUPERVISORS");
 
-        return new ContestSupervisorsRemoveResponse.Builder()
-                .removedSupervisorProfilesMap(removedSupervisorProfilesMap)
-                .build();
+        return response;
     }
 }

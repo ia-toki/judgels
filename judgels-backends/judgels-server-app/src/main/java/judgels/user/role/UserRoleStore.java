@@ -1,5 +1,6 @@
 package judgels.user.role;
 
+import com.google.common.collect.Sets;
 import jakarta.inject.Inject;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -67,13 +68,12 @@ public class UserRoleStore {
         }
     }
 
-    public void addRoles(String userJid, Set<UserRole> roles) {
-        Set<UserRole> held = fromModels(userRoleDao.selectAllByUserJid(userJid));
-        for (UserRole role : roles) {
-            if (!held.contains(role)) {
-                insert(userJid, role);
-            }
+    public boolean addRoles(String userJid, Set<UserRole> roles) {
+        Set<UserRole> newRoles = Sets.difference(roles, getRoles(userJid));
+        for (UserRole role : newRoles) {
+            insert(userJid, role);
         }
+        return !newRoles.isEmpty();
     }
 
     private void insert(String userJid, UserRole role) {

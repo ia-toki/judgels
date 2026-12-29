@@ -47,12 +47,20 @@ describe('ContestSupervisorAddDialog', () => {
         usernames: ['andi', 'budi', 'caca'],
         managementPermissions: ['ANNOUNCEMENT', 'CLARIFICATION'],
       })
-      .reply(200, { addedSupervisorProfilesMap: {} });
+      .reply(200, {
+        addedProfilesMap: { andi: { username: 'andi' } },
+        alreadyAddedProfilesMap: { budi: { username: 'budi' } },
+        unknownUsernames: ['caca'],
+      });
 
     const dialog = screen.getByRole('dialog');
     const submitButton = within(dialog).getByRole('button', { name: /^add$/i });
     await user.click(submitButton);
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+
+    expect(await screen.findByText('Added supervisors (1)')).toBeInTheDocument();
+    expect(await screen.findByText('Already supervisors, permissions updated (1)')).toBeInTheDocument();
+    expect(await screen.findByText('Users not found (1)')).toBeInTheDocument();
   });
 });

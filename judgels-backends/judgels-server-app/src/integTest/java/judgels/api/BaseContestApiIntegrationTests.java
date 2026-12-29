@@ -21,6 +21,8 @@ import judgels.api.contest.problem.ContestProblemStatus;
 import judgels.api.contest.supervisor.ContestSupervisorsAddData;
 import judgels.api.contest.supervisor.SupervisorManagementPermission;
 import judgels.api.user.User;
+import judgels.api.user.UsersAddData;
+import judgels.api.user.UsersRemoveData;
 import judgels.api.user.rating.UserRating;
 import judgels.api.user.rating.UserRatingUpdateData;
 import judgels.client.ContestClient;
@@ -147,6 +149,18 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
                 .build());
     }
 
+    protected static UsersAddData usersAddData(String... usernames) {
+        return usersAddData(Set.of(usernames));
+    }
+
+    protected static UsersAddData usersAddData(Set<String> usernames) {
+        return new UsersAddData.Builder().usernames(usernames).build();
+    }
+
+    protected static UsersRemoveData usersRemoveData(String... usernames) {
+        return new UsersRemoveData.Builder().addUsernames(usernames).build();
+    }
+
     protected Contest createContestWithRoles() {
         return buildContestWithRoles()
                 .build();
@@ -263,7 +277,7 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
             String tokenForManager = adminToken;
 
             if (!managers.isEmpty()) {
-                managerClient.addManagers(adminToken, contest.getJid(), managers);
+                managerClient.addManagers(adminToken, contest.getJid(), usersAddData(managers));
                 tokenForManager = managerToken;
             }
 
@@ -285,7 +299,7 @@ public abstract class BaseContestApiIntegrationTests extends BaseJudgelsApiInteg
             }
 
             if (!contestants.isEmpty()) {
-                contestantClient.addContestants(tokenForManager, contest.getJid(), contestants);
+                contestantClient.addContestants(tokenForManager, contest.getJid(), usersAddData(contestants));
             }
 
             if (!problems.isEmpty()) {

@@ -38,6 +38,6 @@ export const contestSupervisorAPI = {
   },
 
   removeSupervisors: (token, contestJid, usernames) => {
-    return post(`${baseURL(contestJid)}/remove`, token, usernames);
+    return post(`${baseURL(contestJid)}/remove`, token, { usernames });
   },
 };

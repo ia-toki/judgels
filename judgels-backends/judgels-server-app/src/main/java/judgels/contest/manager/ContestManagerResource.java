@@ -7,7 +7,6 @@ import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -20,22 +19,22 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import judgels.api.contest.Contest;
 import judgels.api.contest.manager.ContestManager;
 import judgels.api.contest.manager.ContestManagerConfig;
-import judgels.api.contest.manager.ContestManagersAddResponse;
-import judgels.api.contest.manager.ContestManagersRemoveResponse;
 import judgels.api.contest.manager.ContestManagersResponse;
 import judgels.api.profile.Profile;
+import judgels.api.user.UsersAddData;
+import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveData;
+import judgels.api.user.UsersRemoveResponse;
 import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
 import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
-import judgels.user.UserStore;
+import judgels.user.UserBatchEditor;
 
 @Path("/api/v2/contests/{contestJid}/managers")
 public class ContestManagerResource {
@@ -47,7 +46,7 @@ public class ContestManagerResource {
     @Inject protected ContestManagerRoleChecker managerRoleChecker;
     @Inject protected ContestManagerStore managerStore;
     @Inject protected ProfileStore profileStore;
-    @Inject protected UserStore userStore;
+    @Inject protected UserBatchEditor userBatchEditor;
 
     @Inject public ContestManagerResource() {}
 
@@ -87,43 +86,24 @@ public class ContestManagerResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestManagersAddResponse addManagers(
+    public UsersAddResponse addManagers(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            Set<String> usernames) {
+            UsersAddData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(managerRoleChecker.canManage(actorJid));
 
-        checkArgument(usernames.size() <= 100, "Cannot add more than 100 users.");
+        checkArgument(data.getUsernames().size() <= 100, "Cannot add more than 100 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
-
-        Set<String> addedManagerUsernames = Sets.newHashSet();
-        Set<String> alreadyManagerUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            if (managerStore.upsertManager(contest.getJid(), userJid)) {
-                addedManagerUsernames.add(username);
-            } else {
-                alreadyManagerUsernames.add(username);
-            }
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> addedManagerProfilesMap = addedManagerUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
-        Map<String, Profile> alreadyManagerProfilesMap = alreadyManagerUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersAddResponse response = userBatchEditor.addUsers(
+                data.getUsernames(),
+                userJid -> managerStore.upsertManager(contestJid, userJid));
 
         contestLogger.log(contestJid, "ADD_MANAGERS");
 
-        return new ContestManagersAddResponse.Builder()
-                .addedManagerProfilesMap(addedManagerProfilesMap)
-                .alreadyManagerProfilesMap(alreadyManagerProfilesMap)
-                .build();
+        return response;
     }
 
     @POST
@@ -131,35 +111,23 @@ public class ContestManagerResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public ContestManagersRemoveResponse removeManagers(
+    public UsersRemoveResponse removeManagers(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            Set<String> usernames) {
+            UsersRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(managerRoleChecker.canManage(actorJid));
 
-        checkArgument(usernames.size() <= 100, "Cannot remove more than 100 users.");
+        checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(usernames);
-
-        Set<String> removedManagerUsernames = Sets.newHashSet();
-        usernameToJidMap.forEach((username, userJid) -> {
-            if (managerStore.deleteManager(contest.getJid(), userJid)) {
-                removedManagerUsernames.add(username);
-            }
-        });
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> removedManagerProfilesMap = removedManagerUsernames
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
+        UsersRemoveResponse response = userBatchEditor.removeUsers(
+                data.getUsernames(),
+                userJid -> managerStore.deleteManager(contestJid, userJid));
 
         contestLogger.log(contestJid, "REMOVE_MANAGERS");
 
-        return new ContestManagersRemoveResponse.Builder()
-                .removedManagerProfilesMap(removedManagerProfilesMap)
-                .build();
+        return response;
     }
 }

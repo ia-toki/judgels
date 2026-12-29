@@ -3,7 +3,7 @@ import { Flex } from '@blueprintjs/labs';
 
 import { UserRef } from '../../../../../components/UserRef/UserRef';
 
-export function ContestContestantRemoveResultTable({ usernames, removedContestantProfilesMap }) {
+export function ContestContestantRemoveResultTable({ removedProfilesMap, notMemberUsernames, unknownUsernames }) {
   const renderContestantsTable = (title, profilesMap) => {
     const usernames = Object.keys(profilesMap)
       .slice()
@@ -33,26 +33,25 @@ export function ContestContestantRemoveResultTable({ usernames, removedContestan
     );
   };
 
-  const renderUnknownContestantsTable = () => {
-    const knownUsernames = Object.keys(removedContestantProfilesMap);
-    const unknownUsernames = usernames
-      .filter(u => knownUsernames.indexOf(u) === -1)
-      .slice()
-      .sort((u1, u2) => u1.localeCompare(u2));
-
-    if (unknownUsernames.length === 0) {
+  const renderUsernamesTable = (title, usernames) => {
+    if (usernames.length === 0) {
       return null;
     }
 
-    const rows = unknownUsernames.map(username => (
-      <tr key={username}>
-        <td>{username}</td>
-      </tr>
-    ));
+    const rows = usernames
+      .slice()
+      .sort((u1, u2) => u1.localeCompare(u2))
+      .map(username => (
+        <tr key={username}>
+          <td>{username}</td>
+        </tr>
+      ));
 
     return (
       <div>
-        <h5>Not contestants ({unknownUsernames.length})</h5>
+        <h5>
+          {title} ({usernames.length})
+        </h5>
         <HTMLTable striped className="table-list-condensed">
           <tbody>{rows}</tbody>
         </HTMLTable>
@@ -62,8 +61,9 @@ export function ContestContestantRemoveResultTable({ usernames, removedContestan
 
   return (
     <Flex flexDirection="column" gap={6}>
-      {renderContestantsTable('Removed contestants', removedContestantProfilesMap)}
-      {renderUnknownContestantsTable()}
+      {renderContestantsTable('Removed contestants', removedProfilesMap)}
+      {renderUsernamesTable('Not contestants', notMemberUsernames)}
+      {renderUsernamesTable('Users not found', unknownUsernames)}
     </Flex>
   );
 }

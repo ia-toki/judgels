@@ -5,20 +5,23 @@ import { ContestSupervisorAddResultTable } from './ContestSupervisorAddResultTab
 
 describe('ContestSupervisorAddResultTable', () => {
   const renderComponent = async ({
-    usernames = ['budi', 'caca', 'andi', 'dudi', 'zoro'],
-    addedSupervisorProfilesMap = {
+    addedProfilesMap = {
       budi: { username: 'budi' },
       andi: { username: 'andi' },
+    },
+    alreadyAddedProfilesMap = {
       caca: { username: 'caca' },
       dudi: { username: 'dudi' },
     },
+    unknownUsernames = ['zoro'],
   } = {}) => {
     await act(async () =>
       render(
         <TestRouter>
           <ContestSupervisorAddResultTable
-            usernames={usernames}
-            addedSupervisorProfilesMap={addedSupervisorProfilesMap}
+            addedProfilesMap={addedProfilesMap}
+            alreadyAddedProfilesMap={alreadyAddedProfilesMap}
+            unknownUsernames={unknownUsernames}
           />
         </TestRouter>
       )
@@ -31,13 +34,16 @@ describe('ContestSupervisorAddResultTable', () => {
     const tables = screen.getAllByRole('table');
 
     const addedSupervisorRows = within(tables[0]).getAllByRole('row');
-    expect(addedSupervisorRows).toHaveLength(4);
+    expect(addedSupervisorRows).toHaveLength(2);
     expect(addedSupervisorRows[0].textContent).toEqual('andi');
     expect(addedSupervisorRows[1].textContent).toEqual('budi');
-    expect(addedSupervisorRows[2].textContent).toEqual('caca');
-    expect(addedSupervisorRows[3].textContent).toEqual('dudi');
 
-    const unknownSupervisorRows = within(tables[1]).getAllByRole('row');
+    const alreadySupervisorRows = within(tables[1]).getAllByRole('row');
+    expect(alreadySupervisorRows).toHaveLength(2);
+    expect(alreadySupervisorRows[0].textContent).toEqual('caca');
+    expect(alreadySupervisorRows[1].textContent).toEqual('dudi');
+
+    const unknownSupervisorRows = within(tables[2]).getAllByRole('row');
     expect(unknownSupervisorRows).toHaveLength(1);
     expect(unknownSupervisorRows[0].textContent).toEqual('zoro');
   });

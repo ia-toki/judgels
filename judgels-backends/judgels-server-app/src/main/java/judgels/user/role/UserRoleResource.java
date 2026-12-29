@@ -22,17 +22,17 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import judgels.api.profile.Profile;
+import judgels.api.user.UsersAddResponse;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserRolesAddData;
-import judgels.api.user.role.UserRolesAddResponse;
 import judgels.api.user.role.UserRolesResponse;
 import judgels.api.user.role.UserWithRoles;
 import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
+import judgels.user.UserBatchEditor;
 import judgels.user.UserRoleChecker;
 import judgels.user.UserStore;
 
@@ -43,6 +43,7 @@ public class UserRoleResource {
     @Inject protected ActorChecker actorChecker;
     @Inject protected UserRoleChecker roleChecker;
     @Inject protected UserStore userStore;
+    @Inject protected UserBatchEditor userBatchEditor;
     @Inject protected UserRoleStore userRoleStore;
     @Inject protected ProfileStore profileStore;
 
@@ -81,7 +82,7 @@ public class UserRoleResource {
     @Consumes(APPLICATION_JSON)
     @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public UserRolesAddResponse addRoles(
+    public UsersAddResponse addRoles(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             UserRolesAddData data) {
 
@@ -93,21 +94,9 @@ public class UserRoleResource {
         checkRoles(data.getRoles(), manageableRoles);
         checkArgument(!data.getRoles().isEmpty(), "No role given.");
 
-        Map<String, String> usernameToJidMap = userStore.translateUsernamesToJids(data.getUsernames());
-        for (String userJid : usernameToJidMap.values()) {
-            if (!isSuperadmin(userJid)) {
-                userRoleStore.addRoles(userJid, data.getRoles());
-            }
-        }
-
-        Map<String, Profile> userJidToProfileMap = profileStore.getProfiles(usernameToJidMap.values());
-        Map<String, Profile> addedUserProfilesMap = usernameToJidMap.keySet()
-                .stream()
-                .collect(Collectors.toMap(u -> u, u -> userJidToProfileMap.get(usernameToJidMap.get(u))));
-
-        return new UserRolesAddResponse.Builder()
-                .addedUserProfilesMap(addedUserProfilesMap)
-                .build();
+        return userBatchEditor.addUsers(
+                data.getUsernames(),
+                userJid -> userRoleStore.addRoles(userJid, data.getRoles()));
     }
 
     @PUT

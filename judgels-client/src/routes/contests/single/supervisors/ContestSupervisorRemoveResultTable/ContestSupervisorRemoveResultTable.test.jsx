@@ -5,18 +5,20 @@ import { ContestSupervisorRemoveResultTable } from './ContestSupervisorRemoveRes
 
 describe('ContestSupervisorRemoveResultTable', () => {
   const renderComponent = async ({
-    usernames = ['budi', 'andi', 'zoro'],
-    removedSupervisorProfilesMap = {
+    removedProfilesMap = {
       budi: { username: 'budi' },
       andi: { username: 'andi' },
     },
+    notMemberUsernames = ['dudi', 'caca'],
+    unknownUsernames = ['zoro'],
   } = {}) => {
     await act(async () =>
       render(
         <TestRouter>
           <ContestSupervisorRemoveResultTable
-            usernames={usernames}
-            removedSupervisorProfilesMap={removedSupervisorProfilesMap}
+            removedProfilesMap={removedProfilesMap}
+            notMemberUsernames={notMemberUsernames}
+            unknownUsernames={unknownUsernames}
           />
         </TestRouter>
       )
@@ -33,7 +35,12 @@ describe('ContestSupervisorRemoveResultTable', () => {
     expect(removedSupervisorRows[0].textContent).toEqual('andi');
     expect(removedSupervisorRows[1].textContent).toEqual('budi');
 
-    const unknownSupervisorRows = within(tables[1]).getAllByRole('row');
+    const notMemberRows = within(tables[1]).getAllByRole('row');
+    expect(notMemberRows).toHaveLength(2);
+    expect(notMemberRows[0]).toHaveTextContent('caca');
+    expect(notMemberRows[1]).toHaveTextContent('dudi');
+
+    const unknownSupervisorRows = within(tables[2]).getAllByRole('row');
     expect(unknownSupervisorRows).toHaveLength(1);
     expect(unknownSupervisorRows[0].textContent).toEqual('zoro');
   });

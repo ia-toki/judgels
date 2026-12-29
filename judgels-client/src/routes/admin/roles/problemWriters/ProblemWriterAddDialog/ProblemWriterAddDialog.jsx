@@ -46,20 +46,21 @@ export function ProblemWriterAddDialog() {
 
   const addWriters = async (values, form) => {
     const usernames = parseUsernames(values.usernames);
-    const { addedUserProfilesMap } = await addRolesMutation.mutateAsync({
+    const { addedProfilesMap, unknownUsernames } = await addRolesMutation.mutateAsync({
       usernames,
       roles: [UserRole.ProblemWriter],
     });
 
-    const notFound = usernames.filter(username => !addedUserProfilesMap[username]);
-    if (notFound.length < usernames.length) {
+    if (Object.keys(addedProfilesMap).length > 0) {
       toastActions.showSuccessToast('Problem writers added.');
+    } else if (unknownUsernames.length < usernames.length) {
+      toastActions.showToast('Users already have the role.');
     }
-    if (notFound.length === 0) {
+    if (unknownUsernames.length === 0) {
       close();
     } else {
-      form.change('usernames', notFound.join('\n'));
-      setError(`User not found: ${notFound.join(', ')}.`);
+      form.change('usernames', unknownUsernames.join('\n'));
+      setError(`Users not found: ${unknownUsernames.join(', ')}`);
     }
   };
 

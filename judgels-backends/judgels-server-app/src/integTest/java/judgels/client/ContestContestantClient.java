@@ -3,12 +3,13 @@ package judgels.client;
 import feign.Headers;
 import feign.Param;
 import feign.RequestLine;
-import java.util.Set;
 import judgels.api.contest.contestant.ApprovedContestContestantsResponse;
 import judgels.api.contest.contestant.ContestContestantState;
-import judgels.api.contest.contestant.ContestContestantsAddResponse;
-import judgels.api.contest.contestant.ContestContestantsRemoveResponse;
 import judgels.api.contest.contestant.ContestContestantsResponse;
+import judgels.api.user.UsersAddData;
+import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveData;
+import judgels.api.user.UsersRemoveResponse;
 
 public interface ContestContestantClient {
     @RequestLine("GET /api/v2/contests/{contestJid}/contestants")
@@ -39,15 +40,15 @@ public interface ContestContestantClient {
 
     @RequestLine("POST /api/v2/contests/{contestJid}/contestants/add")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
-    ContestContestantsAddResponse addContestants(
+    UsersAddResponse addContestants(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            Set<String> usernames);
+            UsersAddData data);
 
     @RequestLine("POST /api/v2/contests/{contestJid}/contestants/remove")
     @Headers({"Authorization: Bearer {token}", "Content-Type: application/json"})
-    ContestContestantsRemoveResponse removeContestants(
+    UsersRemoveResponse removeContestants(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
-            Set<String> usernames);
+            UsersRemoveData data);
 }

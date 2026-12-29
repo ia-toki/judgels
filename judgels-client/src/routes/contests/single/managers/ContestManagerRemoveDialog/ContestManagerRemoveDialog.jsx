@@ -41,23 +41,23 @@ export function ContestManagerRemoveDialog({ contest }) {
       .filter(s => s.length > 0)
       .map(s => s.trim());
     const response = await removeManagersMutation.mutateAsync(usernames);
-    if (usernames.length === Object.keys(response.removedManagerProfilesMap).length) {
+    if (response.notMemberUsernames.length === 0 && response.unknownUsernames.length === 0) {
       toastActions.showSuccessToast('Managers removed.');
       setIsDialogOpen(false);
     } else {
-      setSubmitted({ usernames, response });
+      setSubmitted(response);
     }
   };
 
   const renderDialogRemoveResultTable = () => {
-    const { usernames, response } = submitted;
-    const { removedManagerProfilesMap } = response;
+    const { removedProfilesMap, notMemberUsernames, unknownUsernames } = submitted;
     return (
       <>
         <div className={classNames(Classes.DIALOG_BODY, 'contest-user-dialog__result-body')}>
           <ContestManagerRemoveResultTable
-            usernames={usernames}
-            removedManagerProfilesMap={removedManagerProfilesMap}
+            removedProfilesMap={removedProfilesMap}
+            notMemberUsernames={notMemberUsernames}
+            unknownUsernames={unknownUsernames}
           />
         </div>
         <div className={Classes.DIALOG_FOOTER}>

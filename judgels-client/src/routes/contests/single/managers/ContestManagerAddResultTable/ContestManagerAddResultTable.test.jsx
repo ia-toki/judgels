@@ -5,23 +5,23 @@ import { ContestManagerAddResultTable } from './ContestManagerAddResultTable';
 
 describe('ContestManagerAddResultTable', () => {
   const renderComponent = async ({
-    usernames = ['budi', 'caca', 'andi', 'dudi', 'zoro'],
-    addedManagerProfilesMap = {
+    addedProfilesMap = {
       budi: { username: 'budi' },
       andi: { username: 'andi' },
     },
-    alreadyManagerProfilesMap = {
+    alreadyAddedProfilesMap = {
       dudi: { username: 'dudi' },
       caca: { username: 'caca' },
     },
+    unknownUsernames = ['zoro'],
   } = {}) => {
     await act(async () =>
       render(
         <TestRouter>
           <ContestManagerAddResultTable
-            usernames={usernames}
-            addedManagerProfilesMap={addedManagerProfilesMap}
-            alreadyManagerProfilesMap={alreadyManagerProfilesMap}
+            addedProfilesMap={addedProfilesMap}
+            alreadyAddedProfilesMap={alreadyAddedProfilesMap}
+            unknownUsernames={unknownUsernames}
           />
         </TestRouter>
       )

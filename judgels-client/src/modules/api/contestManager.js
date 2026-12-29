@@ -12,10 +12,10 @@ export const contestManagerAPI = {
   },
 
   addManagers: (token, contestJid, usernames) => {
-    return post(`${baseURL(contestJid)}/add`, token, usernames);
+    return post(`${baseURL(contestJid)}/add`, token, { usernames });
   },
 
   removeManagers: (token, contestJid, usernames) => {
-    return post(`${baseURL(contestJid)}/remove`, token, usernames);
+    return post(`${baseURL(contestJid)}/remove`, token, { usernames });
   },
 };

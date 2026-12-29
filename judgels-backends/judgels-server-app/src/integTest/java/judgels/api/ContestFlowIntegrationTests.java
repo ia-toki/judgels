@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.contest.Contest;
 import judgels.api.contest.ContestCreateData;
@@ -59,7 +58,7 @@ class ContestFlowIntegrationTests extends BaseContestApiIntegrationTests {
         contest = contestClient.createContest(adminToken, new ContestCreateData.Builder()
                 .slug("open-contest")
                 .build());
-        managerClient.addManagers(adminToken, contest.getJid(), Set.of(MANAGER));
+        managerClient.addManagers(adminToken, contest.getJid(), usersAddData(MANAGER));
 
         contest = contestClient.updateContest(managerToken, contest.getJid(), new ContestUpdateData.Builder()
                 .name("Open Contest")

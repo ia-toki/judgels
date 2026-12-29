@@ -84,7 +84,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
         enableModule(contest, VIRTUAL, new ContestModulesConfig.Builder()
                 .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(2)).build())
                 .build());
-        contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(USER));
+        contestantClient.addContestants(supervisorAToken, contest.getJid(), usersAddData(USER));
 
         beginContest(contest);
         assertThat(getContestant().getContestStartTime()).isEmpty();
@@ -100,17 +100,21 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     @Test
     void add_remove_get_contestants() {
         var addResponse = contestantClient
-                .addContestants(supervisorAToken, contest.getJid(), Set.of(USER, USER_A, "bogus"));
-        assertThat(addResponse.getAddedContestantProfilesMap()).containsOnlyKeys(USER, USER_A);
-        assertThat(addResponse.getAlreadyContestantProfilesMap()).isEmpty();
+                .addContestants(supervisorAToken, contest.getJid(), usersAddData(USER, USER_A, "bogus"));
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER, USER_A);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).isEmpty();
+        assertThat(addResponse.getUnknownUsernames()).containsExactly("bogus");
 
-        addResponse = contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(USER_A, USER_B));
-        assertThat(addResponse.getAddedContestantProfilesMap()).containsOnlyKeys(USER_B);
-        assertThat(addResponse.getAlreadyContestantProfilesMap()).containsOnlyKeys(USER_A);
+        addResponse = contestantClient.addContestants(supervisorAToken, contest.getJid(), usersAddData(USER_A, USER_B));
+        assertThat(addResponse.getAddedProfilesMap()).containsOnlyKeys(USER_B);
+        assertThat(addResponse.getAlreadyAddedProfilesMap()).containsOnlyKeys(USER_A);
+        assertThat(addResponse.getUnknownUsernames()).isEmpty();
 
         var removeResponse = contestantClient
-                .removeContestants(supervisorAToken, contest.getJid(), Set.of(USER_A, CONTESTANT, "bogus"));
-        assertThat(removeResponse.getRemovedContestantProfilesMap()).containsOnlyKeys(USER_A);
+                .removeContestants(supervisorAToken, contest.getJid(), usersRemoveData(USER_A, CONTESTANT, "bogus"));
+        assertThat(removeResponse.getRemovedProfilesMap()).containsOnlyKeys(USER_A);
+        assertThat(removeResponse.getNotMemberUsernames()).containsExactly(CONTESTANT);
+        assertThat(removeResponse.getUnknownUsernames()).containsExactly("bogus");
 
         for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
             var response = contestantClient.getContestants(tokenOf(username), contest.getJid());
@@ -132,8 +136,8 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
         addContestant(CONTESTANT);
 
         assertAccess(
-                token -> contestantClient.addContestants(token, contest.getJid(), Set.of(USER_A)),
-                token -> contestantClient.removeContestants(token, contest.getJid(), Set.of(USER_A)))
+                token -> contestantClient.addContestants(token, contest.getJid(), usersAddData(USER_A)),
+                token -> contestantClient.removeContestants(token, contest.getJid(), usersRemoveData(USER_A)))
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
@@ -236,10 +240,10 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     private void addContestant(String username) {
-        contestantClient.addContestants(supervisorAToken, contest.getJid(), Set.of(username));
+        contestantClient.addContestants(supervisorAToken, contest.getJid(), usersAddData(username));
     }
 
     private void removeContestant(String username) {
-        contestantClient.removeContestants(supervisorAToken, contest.getJid(), Set.of(username));
+        contestantClient.removeContestants(supervisorAToken, contest.getJid(), usersRemoveData(username));
     }
 }
