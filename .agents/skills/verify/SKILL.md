@@ -21,7 +21,7 @@ When the change is in another worktree, the developer's client doesn't show it. 
 
 ### Use only `agent-` data
 
-In the locally running app, create and modify only what has a slug, username or name starting with `agent-`, e.g. a problem with slug `agent-batch-problem`. Call the existing API endpoints for this. Reuse an `agent-` entry from an earlier run, unless creating one is what you're checking.
+In the locally running app, create and modify only what has a slug, username or name starting with `agent-`, e.g. a problem with slug `agent-batch-problem`. A username can't contain dashes, so start a new one with `agent_`, e.g. `agent_contestant`. Call the existing API endpoints for this. Reuse an `agent-` entry from an earlier run, unless creating one is what you're checking.
 
 Everything else is the developer's own data: read it, and leave it as it is.
 

@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import judgels.api.user.User;
 import judgels.api.user.UserData;
+import judgels.api.user.UserUpdateData;
 import judgels.api.user.UsersImportResponse;
 import judgels.api.user.UsersResponse;
 import judgels.core.api.AuthHeader;
@@ -153,6 +154,27 @@ public class UserResource {
         checkAllowed(roleChecker.canAdminister(actorJid));
 
         return userStore.createUser(data);
+    }
+
+    @POST
+    @Path("/{userJid}")
+    @Consumes(APPLICATION_JSON)
+    @Produces(APPLICATION_JSON)
+    @UnitOfWork
+    public User updateUser(
+            @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
+            @PathParam("userJid") String userJid,
+            UserUpdateData data) {
+
+        String actorJid = actorChecker.check(authHeader);
+        checkAllowed(roleChecker.canAdminister(actorJid));
+        checkFound(userStore.getUserByJid(userJid));
+
+        User user = userStore.updateUser(userJid, data);
+        if (data.getPassword().isPresent()) {
+            sessionStore.deleteSessionsByUserJid(userJid);
+        }
+        return user;
     }
 
     @POST
