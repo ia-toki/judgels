@@ -1,5 +1,6 @@
 package judgels.catalog.problem;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
@@ -9,7 +10,6 @@ import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -19,6 +19,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
 import judgels.api.catalog.problem.Problem;
@@ -80,9 +81,8 @@ public class ProblemResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isWriter(actorJid));
 
-        if (!isGradingEngineValid(data.getGradingEngine()) || !isLanguageValid(data.getInitialLanguage())) {
-            throw new BadRequestException();
-        }
+        checkGradingEngineValid(data.getGradingEngine());
+        checkLanguageValid(data.getInitialLanguage());
         if (problemStore.problemExistsBySlug(data.getSlug())) {
             throw ProblemErrors.slugAlreadyExists(data.getSlug());
         }
@@ -170,12 +170,16 @@ public class ProblemResource {
         return checkFound(problemStore.getProblemByJid(problemJid));
     }
 
-    private static boolean isGradingEngineValid(String gradingEngine) {
-        return gradingEngine.equals("Bundle")
-                || GradingEngineRegistry.getInstance().getNamesMap().containsKey(gradingEngine);
+    private static void checkGradingEngineValid(String gradingEngine) {
+        Set<String> allowed = new LinkedHashSet<>(GradingEngineRegistry.getInstance().getNamesMap().keySet());
+        allowed.add("Bundle");
+        checkArgument(allowed.contains(gradingEngine),
+                "Unknown grading engine: '%s'. Allowed: %s.", gradingEngine, String.join(", ", allowed));
     }
 
-    private static boolean isLanguageValid(String language) {
-        return WorldLanguageRegistry.getInstance().getLanguages().containsKey(language);
+    private static void checkLanguageValid(String language) {
+        Set<String> allowed = WorldLanguageRegistry.getInstance().getLanguages().keySet();
+        checkArgument(allowed.contains(language),
+                "Unknown language: '%s'. Allowed: %s.", language, String.join(", ", allowed));
     }
 }

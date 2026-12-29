@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import judgels.api.catalog.problem.ProblemPermissions;
 import judgels.api.catalog.problem.partner.ProblemPartner;
@@ -71,7 +72,12 @@ class ProblemPartnerApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .hasFieldOrPropertyWithValue("args", Map.of("usernames", "caca, dudi"));
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, "bogus")))
                 .hasMessageContaining(PARTNER_USERNAMES_NOT_FOUND);
-        assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, ANDI)));
+        assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, ANDI)))
+                .hasMessageContaining("Partner usernames must be unique");
+
+        String[] tooManyUsernames = IntStream.rangeClosed(1, 101).mapToObj(i -> "user" + i).toArray(String[]::new);
+        assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(tooManyUsernames)))
+                .hasMessageContaining("Cannot set more than 100 partners.");
 
         assertThat(partnerClient.getPartners(adminToken, problemJid).getData()).isEmpty();
     }
