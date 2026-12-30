@@ -112,6 +112,14 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
                 contestB.getJid(),
                 new ContestUpdateData.Builder().slug("contest-a").build()))
                 .hasMessageContaining(SLUG_ALREADY_EXISTS);
+
+        assertBadRequest(() -> createContest("bad slug!"))
+                .hasMessageContaining("Invalid slug: 'bad slug!'");
+        assertBadRequest(() -> contestClient.updateContest(
+                adminToken,
+                contestB.getJid(),
+                new ContestUpdateData.Builder().slug("").build()))
+                .hasMessageContaining("Invalid slug: ''");
     }
 
     @Test

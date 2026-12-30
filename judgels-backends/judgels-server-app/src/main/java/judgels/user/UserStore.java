@@ -24,6 +24,8 @@ import judgels.persistence.model.UserModel_;
 public class UserStore {
     // Keep in sync with the Username validation of the registration form in judgels-client.
     private static final Pattern USERNAME_PATTERN = Pattern.compile("[a-zA-Z0-9._]{3,20}");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("[^\\s@]+@[^\\s@]+");
+    private static final int MAX_EMAIL_LENGTH = 100;
 
     private final UserDao userDao;
     private final AccountRegistrationEmailDao accountRegistrationEmailDao;
@@ -122,12 +124,13 @@ public class UserStore {
     public User updateUser(String userJid, UserUpdateData data) {
         UserModel model = userDao.findByJid(userJid);
 
-        // An unchanged username is not checked, because older users may have one that is no longer valid.
+        // An unchanged username or email is not checked, because older users may have one that is not valid.
         if (data.getUsername().isPresent() && !data.getUsername().get().equals(model.username)) {
             checkUsernameValid(data.getUsername().get());
             checkUsernameAvailable(data.getUsername().get(), Optional.of(userJid));
         }
-        if (data.getEmail().isPresent()) {
+        if (data.getEmail().isPresent() && !data.getEmail().get().equals(model.email)) {
+            checkEmailValid(data.getEmail().get());
             checkEmailAvailable(data.getEmail().get(), Optional.of(userJid));
         }
         checkPasswordValid(data.getPassword());
@@ -165,6 +168,7 @@ public class UserStore {
     private void checkNewUser(UserData data) {
         checkUsernameValid(data.getUsername());
         checkUsernameAvailable(data.getUsername(), Optional.empty());
+        checkEmailValid(data.getEmail());
         checkEmailAvailable(data.getEmail(), Optional.empty());
         checkPasswordValid(data.getPassword());
     }
@@ -186,6 +190,12 @@ public class UserStore {
         Optional<String> existingJid = userDao.selectByUsername(username).map(m -> m.jid);
         if (existingJid.isPresent() && !existingJid.equals(ownerJid)) {
             throw UserErrors.usernameAlreadyExists(username);
+        }
+    }
+
+    private static void checkEmailValid(String email) {
+        if (!EMAIL_PATTERN.matcher(email).matches() || email.length() > MAX_EMAIL_LENGTH) {
+            throw UserErrors.invalidEmail(email);
         }
     }
 

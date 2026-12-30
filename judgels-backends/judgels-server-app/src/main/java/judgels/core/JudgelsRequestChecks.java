@@ -4,8 +4,13 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 public class JudgelsRequestChecks {
+    // Keep in sync with the Slug validation of the forms in judgels-client.
+    private static final Pattern SLUG_PATTERN = Pattern.compile("[a-zA-Z0-9-]{3,75}");
+    private static final int MAX_NAME_LENGTH = 150;
+
     private JudgelsRequestChecks() {}
 
     public static <T> T checkFound(Optional<T> obj) {
@@ -29,6 +34,26 @@ public class JudgelsRequestChecks {
     public static void checkAllowed(Optional<String> reasonNotAllowed) {
         if (reasonNotAllowed.isPresent()) {
             throw new ForbiddenException(reasonNotAllowed.get());
+        }
+    }
+
+    public static void checkSlugValid(String slug) {
+        if (!SLUG_PATTERN.matcher(slug).matches()) {
+            throw new BadRequestException("Invalid slug: '" + slug + "'. "
+                    + "It must contain between 3 and 75 alphanumeric characters or dashes.");
+        }
+    }
+
+    /** Checks the slug of a partial update. An unchanged one is fine, because older slugs may not be valid. */
+    public static void checkSlugValid(Optional<String> slug, String currentSlug) {
+        if (slug.isPresent() && !slug.get().equals(currentSlug)) {
+            checkSlugValid(slug.get());
+        }
+    }
+
+    public static void checkNameValid(String name) {
+        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
+            throw new BadRequestException("The name must contain between 1 and " + MAX_NAME_LENGTH + " characters.");
         }
     }
 

@@ -5,7 +5,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -81,6 +81,7 @@ public class ProblemResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isWriter(actorJid));
 
+        checkSlugValid(data.getSlug());
         checkGradingEngineValid(data.getGradingEngine());
         CatalogLanguages.checkLanguageValid(data.getInitialLanguage());
         if (problemStore.problemExistsBySlug(data.getSlug())) {
@@ -156,7 +157,7 @@ public class ProblemResource {
         String actorJid = actorChecker.check(authHeader);
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
-        checkNotEmpty("slug", data.getSlug());
+        checkSlugValid(data.getSlug(), problem.getSlug());
 
         if (data.getSlug().isPresent()) {
             String newSlug = data.getSlug().get();

@@ -4,7 +4,8 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkNameValid;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -20,6 +21,7 @@ import judgels.api.training.chapter.Chapter;
 import judgels.api.training.chapter.ChapterCreateData;
 import judgels.api.training.chapter.ChapterUpdateData;
 import judgels.api.training.chapter.ChaptersResponse;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 import judgels.user.role.TrainingAdminRoleChecker;
@@ -69,6 +71,8 @@ public class ChapterResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
+        checkSlugValid(data.getSlug());
+        checkNameValid(data.getName());
 
         return chapterStore.createChapter(data);
     }
@@ -84,10 +88,10 @@ public class ChapterResource {
             ChapterUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        Chapter chapter = checkFound(chapterStore.getChapterByJid(chapterJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
-        checkNotEmpty("slug", data.getSlug());
-        checkNotEmpty("name", data.getName());
+        checkSlugValid(data.getSlug(), chapter.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         return chapterStore.updateChapter(chapterJid, data);
     }

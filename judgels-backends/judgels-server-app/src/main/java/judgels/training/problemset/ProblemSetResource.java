@@ -5,7 +5,8 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkNameValid;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import com.google.common.collect.Collections2;
 import com.google.common.collect.ImmutableSet;
@@ -38,6 +39,7 @@ import judgels.api.training.problemset.ProblemSetUserProgressesResponse;
 import judgels.api.training.problemset.ProblemSetsResponse;
 import judgels.api.training.problemset.problem.ProblemSetProblem;
 import judgels.api.training.stats.ProblemProgress;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
@@ -214,6 +216,8 @@ public class ProblemSetResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
+        checkSlugValid(data.getSlug());
+        checkNameValid(data.getName());
 
         return problemSetStore.createProblemSet(data);
     }
@@ -229,10 +233,10 @@ public class ProblemSetResource {
             ProblemSetUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        ProblemSet problemSet = checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
-        checkNotEmpty("slug", data.getSlug());
-        checkNotEmpty("name", data.getName());
+        checkSlugValid(data.getSlug(), problemSet.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         return problemSetStore.updateProblemSet(problemSetJid, data);
     }

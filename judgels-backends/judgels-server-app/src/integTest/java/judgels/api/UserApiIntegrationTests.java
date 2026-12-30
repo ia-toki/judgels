@@ -107,6 +107,13 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("hani")
+                .password("pass")
+                .email("")
+                .build()))
+                .hasMessageContaining(UserErrors.INVALID_EMAIL);
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("hani")
                 .password("")
                 .email("hani@domain.com")
                 .build()))
@@ -308,7 +315,7 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertAccess(
                 token -> userClient.createUser(token, new UserData.Builder()
-                        .username(randomString().substring(0, 15))
+                        .username(randomString())
                         .password(randomString())
                         .email(randomString() + "@domain.com")
                         .build()),
