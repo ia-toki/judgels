@@ -56,6 +56,11 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
         announcementClient.updateAnnouncement(managerToken, contest.getJid(), draft.getJid(),
                 new ContestAnnouncementData.Builder().from(publishedData).status(DRAFT).build());
         assertThat(getAnnouncements(CONTESTANT)).isEmpty();
+
+        Contest otherContest = buildContestWithRoles().build();
+        assertNotFound(() -> announcementClient
+                .updateAnnouncement(managerToken, otherContest.getJid(), draft.getJid(), publishedData));
+        assertThat(getAnnouncements(MANAGER)).extracting(ContestAnnouncement::getStatus).containsExactly(DRAFT);
     }
 
     @Test

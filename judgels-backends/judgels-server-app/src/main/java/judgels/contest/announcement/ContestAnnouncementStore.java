@@ -27,6 +27,11 @@ public class ContestAnnouncementStore {
         return fromModel(announcementDao.insert(model));
     }
 
+    public Optional<ContestAnnouncement> getAnnouncement(String contestJid, String announcementJid) {
+        return announcementDao.selectByContestJidAndAnnouncementJid(contestJid, announcementJid)
+                .map(ContestAnnouncementStore::fromModel);
+    }
+
     public Page<ContestAnnouncement> getAnnouncements(String contestJid, Optional<String> statusFilter, int pageNumber, int pageSize) {
         ContestAnnouncementQueryBuilder query = announcementDao.selectByContestJid(contestJid);
 
@@ -41,7 +46,7 @@ public class ContestAnnouncementStore {
     }
 
     public ContestAnnouncement updateAnnouncement(String contestJid, String announcementJid, ContestAnnouncementData data) {
-        ContestAnnouncementModel model = announcementDao.findByJid(announcementJid);
+        ContestAnnouncementModel model = announcementDao.selectByContestJidAndAnnouncementJid(contestJid, announcementJid).get();
         toModel(contestJid, data, model);
         return fromModel(announcementDao.update(model));
     }
