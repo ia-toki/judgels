@@ -3,8 +3,10 @@ package judgels.persistence.dao;
 import jakarta.inject.Inject;
 import java.io.PrintWriter;
 import java.util.List;
+import java.util.Optional;
 import judgels.persistence.DaoData;
 import judgels.persistence.JudgelsDao;
+import judgels.persistence.JudgelsModel_;
 import judgels.persistence.Model_;
 import judgels.persistence.QueryBuilder;
 import judgels.persistence.api.OrderDir;
@@ -20,6 +22,12 @@ public class ContestAnnouncementDao extends JudgelsDao<ContestAnnouncementModel>
 
     public ContestAnnouncementQueryBuilder selectByContestJid(String contestJid) {
         return new ContestAnnouncementQueryBuilder(currentSession(), contestJid);
+    }
+
+    public Optional<ContestAnnouncementModel> selectByContestJidAndAnnouncementJid(String contestJid, String announcementJid) {
+        return selectByContestJid(contestJid)
+                .where(columnEq(JudgelsModel_.jid, announcementJid))
+                .unique();
     }
 
     public void dump(PrintWriter output, String contestJid) {

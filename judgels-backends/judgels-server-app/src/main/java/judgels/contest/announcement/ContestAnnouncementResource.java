@@ -114,6 +114,7 @@ public class ContestAnnouncementResource {
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canManage(actorJid, contest));
+        checkFound(announcementStore.getAnnouncement(contestJid, announcementJid));
 
         contestLogger.log(contestJid, "UPDATE_ANNOUNCEMENT", announcementJid);
 
