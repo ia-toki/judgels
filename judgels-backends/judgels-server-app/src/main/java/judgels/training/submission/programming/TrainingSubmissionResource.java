@@ -11,6 +11,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -317,7 +318,10 @@ public class TrainingSubmissionResource {
             Optional<String> containerJid,
             Optional<String> problemJid,
             Optional<String> problemAlias) {
-        if (containerJid.isPresent() && problemAlias.isPresent()) {
+        if (problemAlias.isPresent()) {
+            if (!containerJid.isPresent()) {
+                throw new BadRequestException("containerJid is required when problemAlias is given");
+            }
             return Optional.of(getProblemJidByAlias(containerJid.get(), problemAlias.get()).orElse(""));
         }
         return problemJid;
