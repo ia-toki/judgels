@@ -42,6 +42,7 @@ class ProblemEditorialApiIntegrationTests extends BaseCatalogApiIntegrationTests
         assertBadRequest(() -> editorialClient.createEditorial(adminToken, problemJid, createData("bogus")))
                 .hasMessageContaining("Unknown language: 'bogus'.");
         assertThat(editorialClient.hasEditorial(adminToken, problemJid)).isFalse();
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
 
         editorialClient.createEditorial(adminToken, problemJid, createData("en-US"));
         ProblemEditorial editorial = editorial("<p>Sort the array.</p>");
@@ -69,6 +70,7 @@ class ProblemEditorialApiIntegrationTests extends BaseCatalogApiIntegrationTests
         assertNotFound(() -> editorialClient.updateEditorial(adminToken, problemJid, "en-US", editorial("<p>X</p>")))
                 .hasMessageContaining("The problem has no editorial.");
         assertThat(editorialClient.hasEditorial(adminToken, problemJid)).isFalse();
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
     }
 
     @Test

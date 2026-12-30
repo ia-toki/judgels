@@ -15,17 +15,24 @@ import judgels.api.catalog.lesson.LessonStatement;
 import judgels.catalog.StatementLanguageStatus;
 import judgels.catalog.lesson.BaseLessonStore;
 import judgels.catalog.lesson.LessonFs;
+import judgels.catalog.lesson.LessonGit;
 import judgels.catalog.problem.statement.ProblemStatementUtils;
 import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 import judgels.persistence.dao.LessonDao;
 
 public class LessonStatementStore extends BaseLessonStore {
     private final LessonDao lessonDao;
 
     @Inject
-    public LessonStatementStore(ObjectMapper mapper, @LessonFs FileSystem lessonFs, LessonDao lessonDao) {
-        super(mapper, lessonFs);
+    public LessonStatementStore(
+            ObjectMapper mapper,
+            @LessonFs FileSystem lessonFs,
+            @LessonGit Git lessonGit,
+            LessonDao lessonDao) {
+
+        super(mapper, lessonFs, lessonGit);
         this.lessonDao = lessonDao;
     }
 
@@ -62,6 +69,8 @@ public class LessonStatementStore extends BaseLessonStore {
     }
 
     public void updateStatement(String userJid, String lessonJid, String languageCode, LessonStatement statement) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         lessonFs.writeToFile(getStatementTitleFilePath(userJid, lessonJid, languageCode), statement.getTitle());
         lessonFs.writeToFile(getStatementTextFilePath(userJid, lessonJid, languageCode), statement.getText());
     }
@@ -85,6 +94,8 @@ public class LessonStatementStore extends BaseLessonStore {
     }
 
     public void addLanguage(String userJid, String lessonJid, String language) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getAvailableLanguages(userJid, lessonJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
 
@@ -95,18 +106,24 @@ public class LessonStatementStore extends BaseLessonStore {
     }
 
     public void enableLanguage(String userJid, String lessonJid, String language) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getAvailableLanguages(userJid, lessonJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
         lessonFs.writeToFile(getStatementAvailableLanguagesFilePath(userJid, lessonJid), writeObj(availableLanguages));
     }
 
     public void disableLanguage(String userJid, String lessonJid, String language) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getAvailableLanguages(userJid, lessonJid);
         availableLanguages.put(language, StatementLanguageStatus.DISABLED);
         lessonFs.writeToFile(getStatementAvailableLanguagesFilePath(userJid, lessonJid), writeObj(availableLanguages));
     }
 
     public void makeDefaultLanguage(String userJid, String lessonJid, String language) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         lessonFs.writeToFile(getStatementDefaultLanguageFilePath(userJid, lessonJid), language);
     }
 
@@ -130,16 +147,22 @@ public class LessonStatementStore extends BaseLessonStore {
     }
 
     public void uploadStatementMediaFile(String userJid, String lessonJid, InputStream mediaFile, String filename) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, lessonJid);
         lessonFs.uploadPublicFile(mediaDirPath.resolve(filename), mediaFile);
     }
 
     public void uploadStatementMediaFileZipped(String userJid, String lessonJid, InputStream mediaFileZipped) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, lessonJid);
         lessonFs.uploadZippedFiles(mediaDirPath, mediaFileZipped);
     }
 
     public void deleteAllStatementMediaFiles(String userJid, String lessonJid) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, lessonJid);
         lessonFs.removeFile(mediaDirPath);
         lessonFs.createDirectory(mediaDirPath);
@@ -147,6 +170,8 @@ public class LessonStatementStore extends BaseLessonStore {
     }
 
     public void deleteStatementMediaFile(String userJid, String lessonJid, String filename) {
+        createUserCloneIfNotExists(userJid, lessonJid);
+
         Path mediaFilePath = getStatementMediaDirPath(userJid, lessonJid).resolve(filename);
         lessonFs.removeFile(mediaFilePath);
     }

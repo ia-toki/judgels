@@ -30,7 +30,6 @@ import judgels.persistence.model.ProblemModel;
 import judgels.persistence.model.ProblemSetterModel;
 
 public class ProblemStore extends BaseProblemStore {
-    private final Git problemGit;
     private final ProblemDao problemDao;
     private final ProblemSetterDao setterDao;
     private final ProblemPartnerDao partnerDao;
@@ -44,8 +43,7 @@ public class ProblemStore extends BaseProblemStore {
             ProblemSetterDao setterDao,
             ProblemPartnerDao partnerDao) {
 
-        super(mapper, problemFs);
-        this.problemGit = problemGit;
+        super(mapper, problemFs, problemGit);
         this.problemDao = problemDao;
         this.setterDao = setterDao;
         this.partnerDao = partnerDao;
@@ -144,15 +142,6 @@ public class ProblemStore extends BaseProblemStore {
         Path root = getCloneDirPath(userJid, problemJid);
 
         return problemFs.directoryExists(root);
-    }
-
-    public void createUserCloneIfNotExists(String userJid, String problemJid) {
-        Path origin = getOriginDirPath(problemJid);
-        Path root = getCloneDirPath(userJid, problemJid);
-
-        if (!problemFs.directoryExists(root)) {
-            problemGit.clone(origin, root);
-        }
     }
 
     public Map<String, String> translateAllowedSlugsToJids(Optional<String> userJid, Set<String> slugs) {

@@ -83,6 +83,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .hasMessageContaining("Unknown grading engine: 'bogus'.");
 
         assertThat(gradingClient.getGradingConfig(adminToken, problemJid)).isEqualTo(gradingConfig);
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
     }
 
     @Test
@@ -149,6 +150,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertBadRequest(() -> gradingClient.uploadGradingTestDataFile(adminToken, problemJid, file(".hidden", "X")))
                 .hasMessageContaining("Invalid filename: '.hidden'.");
         assertThat(gradingClient.getGradingTestDataFiles(adminToken, problemJid).getData()).isEmpty();
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
     }
 
     @Test
@@ -202,6 +204,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .hasMessageContaining("Unknown grading languages: bogus.");
         assertThat(gradingClient.getGradingLanguageRestriction(adminToken, problemJid))
                 .isEqualTo(LanguageRestriction.noRestriction());
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
     }
 
     @Test

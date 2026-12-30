@@ -15,16 +15,24 @@ import judgels.api.catalog.problem.editorial.ProblemEditorial;
 import judgels.catalog.StatementLanguageStatus;
 import judgels.catalog.problem.BaseProblemStore;
 import judgels.catalog.problem.ProblemFs;
+import judgels.catalog.problem.ProblemGit;
 import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 
 public class ProblemEditorialStore extends BaseProblemStore {
     @Inject
-    public ProblemEditorialStore(ObjectMapper mapper, @ProblemFs FileSystem problemFs) {
-        super(mapper, problemFs);
+    public ProblemEditorialStore(
+            ObjectMapper mapper,
+            @ProblemFs FileSystem problemFs,
+            @ProblemGit Git problemGit) {
+
+        super(mapper, problemFs, problemGit);
     }
 
     public void initEditorials(String userJid, String problemJid, String initialLanguageCode) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path editorialsDirPath = getEditorialsDirPath(userJid, problemJid);
         problemFs.createDirectory(editorialsDirPath);
 
@@ -68,6 +76,8 @@ public class ProblemEditorialStore extends BaseProblemStore {
     }
 
     public void addEditorialLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getEditorialAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
 
@@ -76,18 +86,24 @@ public class ProblemEditorialStore extends BaseProblemStore {
     }
 
     public void enableEditorialLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getEditorialAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
         problemFs.writeToFile(getEditorialAvailableLanguagesFilePath(userJid, problemJid), writeObj(availableLanguages));
     }
 
     public void disableEditorialLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getEditorialAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.DISABLED);
         problemFs.writeToFile(getEditorialAvailableLanguagesFilePath(userJid, problemJid), writeObj(availableLanguages));
     }
 
     public void makeEditorialDefaultLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getEditorialDefaultLanguageFilePath(userJid, problemJid), language);
     }
 
@@ -106,20 +122,28 @@ public class ProblemEditorialStore extends BaseProblemStore {
     }
 
     public void updateEditorial(String userJid, String problemJid, String language, ProblemEditorial editorial) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getEditorialTextFilePath(userJid, problemJid, language), editorial.getText());
     }
 
     public void uploadEditorialMediaFile(String userJid, String problemJid, InputStream mediaFile, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getEditorialMediaDirPath(userJid, problemJid);
         problemFs.uploadPublicFile(mediaDirPath.resolve(filename), mediaFile);
     }
 
     public void uploadEditorialMediaFileZipped(String userJid, String problemJid, InputStream mediaFileZipped) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getEditorialMediaDirPath(userJid, problemJid);
         problemFs.uploadZippedFiles(mediaDirPath, mediaFileZipped);
     }
 
     public void deleteAllEditorialMediaFiles(String userJid, String problemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getEditorialMediaDirPath(userJid, problemJid);
         problemFs.removeFile(mediaDirPath);
         problemFs.createDirectory(mediaDirPath);
@@ -127,6 +151,8 @@ public class ProblemEditorialStore extends BaseProblemStore {
     }
 
     public void deleteEditorialMediaFile(String userJid, String problemJid, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaFilePath = getEditorialMediaDirPath(userJid, problemJid).resolve(filename);
         problemFs.removeFile(mediaFilePath);
     }

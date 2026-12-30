@@ -10,8 +10,10 @@ import java.util.List;
 import judgels.api.catalog.problem.programming.ProblemSubmissionConfig;
 import judgels.catalog.problem.BaseProblemStore;
 import judgels.catalog.problem.ProblemFs;
+import judgels.catalog.problem.ProblemGit;
 import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 import judgels.grading.api.GradingConfig;
 import judgels.grading.api.LanguageRestriction;
 import judgels.grading.api.ScoringConfig;
@@ -19,8 +21,12 @@ import judgels.grading.engines.GradingEngineRegistry;
 
 public final class ProgrammingProblemStore extends BaseProblemStore {
     @Inject
-    public ProgrammingProblemStore(ObjectMapper mapper, @ProblemFs FileSystem problemFs) {
-        super(mapper, problemFs);
+    public ProgrammingProblemStore(
+            ObjectMapper mapper,
+            @ProblemFs FileSystem problemFs,
+            @ProblemGit Git problemGit) {
+
+        super(mapper, problemFs, problemGit);
     }
 
     public void initProgrammingProblem(String problemJid, String gradingEngine) {
@@ -58,6 +64,8 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     }
 
     public void updateGradingConfig(String userJid, String problemJid, GradingConfig gradingConfig) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getGradingConfigFilePath(userJid, problemJid), writeObj(gradingConfig));
 
         updateGradingLastUpdateTime(userJid, problemJid);
@@ -68,6 +76,8 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     }
 
     public void updateGradingEngine(String userJid, String problemJid, String gradingEngine) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getGradingEngineFilePath(userJid, problemJid), gradingEngine);
 
         updateGradingLastUpdateTime(userJid, problemJid);
@@ -83,24 +93,32 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     }
 
     public void updateLanguageRestriction(String userJid, String problemJid, LanguageRestriction languageRestriction) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getLanguageRestrictionFilePath(userJid, problemJid), writeObj(languageRestriction));
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void uploadGradingTestDataFile(String userJid, String problemJid, InputStream testDataFile, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.uploadPublicFile(getGradingTestDataDirPath(userJid, problemJid).resolve(filename), testDataFile);
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void uploadGradingTestDataFileZipped(String userJid, String problemJid, InputStream testDataFileZipped) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.uploadZippedFiles(getGradingTestDataDirPath(userJid, problemJid), testDataFileZipped);
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void deleteAllGradingTestDataFiles(String userJid, String problemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path testDataDirPath = getGradingTestDataDirPath(userJid, problemJid);
         problemFs.removeFile(testDataDirPath);
         problemFs.createDirectory(testDataDirPath);
@@ -110,18 +128,24 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     }
 
     public void uploadGradingHelperFile(String userJid, String problemJid, InputStream helperFile, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.uploadPublicFile(getGradingHelpersDirPath(userJid, problemJid).resolve(filename), helperFile);
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void uploadGradingHelperFileZipped(String userJid, String problemJid, InputStream helperFileZipped) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.uploadZippedFiles(getGradingHelpersDirPath(userJid, problemJid), helperFileZipped);
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void deleteAllGradingHelperFiles(String userJid, String problemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path helpersDirPath = getGradingHelpersDirPath(userJid, problemJid);
         problemFs.removeFile(helpersDirPath);
         problemFs.createDirectory(helpersDirPath);
@@ -131,12 +155,16 @@ public final class ProgrammingProblemStore extends BaseProblemStore {
     }
 
     public void deleteGradingTestDataFile(String userJid, String problemJid, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.removeFile(getGradingTestDataDirPath(userJid, problemJid).resolve(filename));
 
         updateGradingLastUpdateTime(userJid, problemJid);
     }
 
     public void deleteGradingHelperFile(String userJid, String problemJid, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.removeFile(getGradingHelpersDirPath(userJid, problemJid).resolve(filename));
 
         updateGradingLastUpdateTime(userJid, problemJid);
