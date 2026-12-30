@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { BadRequestError, NotFoundError, RemoteError } from '../api/error';
+import { NotFoundError, RemoteError } from '../api/error';
 import { ProblemSetErrors, problemSetAPI } from '../api/problemSet';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
@@ -26,11 +26,11 @@ export const createProblemSetMutationOptions = () => ({
     try {
       await problemSetAPI.createProblemSet(getToken(), data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ProblemSetErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === ProblemSetErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
-      if (error instanceof BadRequestError && error.message === ProblemSetErrors.ArchiveSlugNotFound) {
-        throw new SubmissionError({ archiveSlug: 'Archive slug not found' });
+      if (error.type === ProblemSetErrors.ArchiveSlugNotFound) {
+        throw new SubmissionError({ archiveSlug: error.message });
       }
       throw error;
     }
@@ -45,11 +45,11 @@ export const updateProblemSetMutationOptions = (problemSetJid, problemSetSlug) =
     try {
       await problemSetAPI.updateProblemSet(getToken(), problemSetJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ProblemSetErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === ProblemSetErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
-      if (error instanceof BadRequestError && error.message === ProblemSetErrors.ArchiveSlugNotFound) {
-        throw new SubmissionError({ archiveSlug: 'Archive slug not found' });
+      if (error.type === ProblemSetErrors.ArchiveSlugNotFound) {
+        throw new SubmissionError({ archiveSlug: error.message });
       }
       throw error;
     }

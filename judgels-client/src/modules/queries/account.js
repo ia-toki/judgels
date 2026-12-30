@@ -1,15 +1,13 @@
 import { AccountRegistrationErrors, accountAPI } from '../api/account';
-import { BadRequestError, NotFoundError } from '../api/error';
+import { NotFoundError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
 
 function toSubmissionError(error) {
-  if (error instanceof BadRequestError) {
-    if (error.message === AccountRegistrationErrors.UsernameAlreadyExists) {
-      return new SubmissionError({ username: 'Username already exists' });
-    }
-    if (error.message === AccountRegistrationErrors.EmailAlreadyExists) {
-      return new SubmissionError({ email: 'Email already exists' });
-    }
+  if (error.type === AccountRegistrationErrors.UsernameAlreadyExists) {
+    return new SubmissionError({ username: error.message });
+  }
+  if (error.type === AccountRegistrationErrors.EmailAlreadyExists) {
+    return new SubmissionError({ email: error.message });
   }
   return error;
 }
@@ -56,15 +54,5 @@ export const requestResetPasswordMutationOptions = () => ({
 });
 
 export const resetPasswordMutationOptions = () => ({
-  mutationFn: async ({ emailCode, newPassword }) => {
-    try {
-      await accountAPI.resetPassword({ emailCode, newPassword });
-    } catch (error) {
-      if (error instanceof BadRequestError) {
-        throw new Error('Invalid code.');
-      } else {
-        throw error;
-      }
-    }
-  },
+  mutationFn: ({ emailCode, newPassword }) => accountAPI.resetPassword({ emailCode, newPassword }),
 });

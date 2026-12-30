@@ -59,7 +59,7 @@ describe('ProblemCreatePage', () => {
         additionalNote: '',
         initialLanguage: 'en-US',
       })
-      .reply(400, { message: 'ProblemSlugAlreadyExists' });
+      .reply(400, { type: 'ProblemSlugAlreadyExists', message: 'Problem slug already exists.' });
 
     await user.click(screen.getByRole('button', { name: /create/i }));
 

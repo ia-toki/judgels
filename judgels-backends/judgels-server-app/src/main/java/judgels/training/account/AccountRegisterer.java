@@ -109,13 +109,13 @@ public class AccountRegisterer {
 
     private void checkUsernameAvailable(String username) {
         if (userStore.getUserByUsername(username).isPresent()) {
-            throw AccountRegistrationErrors.usernameAlreadyExists();
+            throw AccountRegistrationErrors.usernameAlreadyExists(username);
         }
     }
 
     private void checkEmailAvailable(String email) {
         if (userStore.getUserByEmail(email).isPresent()) {
-            throw AccountRegistrationErrors.emailAlreadyExists();
+            throw AccountRegistrationErrors.emailAlreadyExists(email);
         }
     }
 }

@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
+import { FORM_ERROR } from 'final-form';
 
-import { BadRequestError } from '../api/error';
 import { ProblemErrors } from '../api/problem';
 import { problemSetterAPI } from '../api/problemSetter';
 import { SubmissionError } from '../form/submissionError';
@@ -18,16 +18,8 @@ export const setProblemSettersMutationOptions = problemJid => ({
     try {
       return await problemSetterAPI.setSetters(getToken(), problemJid, setterUsernamesMap);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ProblemErrors.SetterUsernamesNotFound) {
-        const usernamesNotFound = error.args.usernames.split(', ');
-        const errors = {};
-        Object.entries(setterUsernamesMap).forEach(([role, usernames]) => {
-          const notFound = usernames.filter(username => usernamesNotFound.includes(username));
-          if (notFound.length > 0) {
-            errors[role] = 'Users not found: ' + notFound.join(', ');
-          }
-        });
-        throw new SubmissionError(errors);
+      if (error.type === ProblemErrors.SetterUsernamesNotFound) {
+        throw new SubmissionError({ [FORM_ERROR]: error.message });
       }
       throw error;
     }

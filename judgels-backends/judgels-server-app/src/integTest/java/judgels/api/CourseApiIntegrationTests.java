@@ -43,12 +43,12 @@ class CourseApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         Course courseB = createCourse("course-b");
 
         assertBadRequest(() -> createCourse("course-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> courseClient.updateCourse(
                 adminToken,
                 courseB.getJid(),
                 new CourseUpdateData.Builder().slug("course-a").build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
     }
 
     @Test

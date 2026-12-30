@@ -57,7 +57,7 @@ describe('LessonCreatePage', () => {
         additionalNote: '',
         initialLanguage: 'en-US',
       })
-      .reply(400, { message: 'LessonSlugAlreadyExists' });
+      .reply(400, { type: 'LessonSlugAlreadyExists', message: 'Lesson slug already exists.' });
 
     await user.click(screen.getByRole('button', { name: /create/i }));
 

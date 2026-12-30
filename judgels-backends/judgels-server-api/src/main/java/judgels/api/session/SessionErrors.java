@@ -10,10 +10,16 @@ public class SessionErrors {
     public static final String LOGOUT_DISABLED = "LogoutDisabled";
 
     public static JudgelsApiException userMaxConcurrentSessionsExceeded() {
-        return new JudgelsApiException(Status.FORBIDDEN, USER_MAX_CONCURRENT_SESSIONS_EXCEEDED);
+        return new JudgelsApiException(
+                Status.FORBIDDEN,
+                USER_MAX_CONCURRENT_SESSIONS_EXCEEDED,
+                "Login failed because you are trying to log in from too many places at once.");
     }
 
     public static JudgelsApiException logoutDisabled() {
-        return new JudgelsApiException(Status.FORBIDDEN, LOGOUT_DISABLED);
+        return new JudgelsApiException(
+                Status.FORBIDDEN,
+                LOGOUT_DISABLED,
+                "Logout is currently disabled.");
     }
 }

@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { ContestErrors } from '../api/contest';
 import { contestProblemAPI } from '../api/contestProblem';
-import { ForbiddenError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -19,9 +18,8 @@ export const setContestProblemsMutationOptions = contestJid => ({
     try {
       await contestProblemAPI.setProblems(getToken(), contestJid, data);
     } catch (error) {
-      if (error instanceof ForbiddenError && error.message === ContestErrors.ProblemSlugsNotAllowed) {
-        const unknownSlugs = error.args.slugs;
-        throw new SubmissionError({ problems: 'Problems not found/allowed: ' + unknownSlugs });
+      if (error.type === ContestErrors.ProblemSlugsNotAllowed) {
+        throw new SubmissionError({ problems: error.message });
       }
       throw error;
     }

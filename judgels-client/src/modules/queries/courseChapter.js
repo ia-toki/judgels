@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { CourseErrors } from '../api/course';
 import { courseChapterAPI } from '../api/courseChapter';
-import { BadRequestError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -18,8 +17,8 @@ export const setCourseChaptersMutationOptions = courseJid => ({
     try {
       return await courseChapterAPI.setChapters(getToken(), courseJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === CourseErrors.ChapterSlugsNotFound) {
-        throw new SubmissionError({ chapters: 'Chapters not found: ' + error.args.slugs });
+      if (error.type === CourseErrors.ChapterSlugsNotFound) {
+        throw new SubmissionError({ chapters: error.message });
       }
       throw error;
     }

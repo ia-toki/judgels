@@ -102,7 +102,7 @@ describe('ProblemPartnersPage', () => {
 
     nockApi()
       .put('/v4/problems/JIDPROG1/partners')
-      .reply(400, { message: 'ProblemPartnerUsernamesNotFound', args: { usernames: 'ghost' } });
+      .reply(400, { type: 'ProblemPartnerUsernamesNotFound', message: 'Users not found: ghost' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -118,10 +118,10 @@ describe('ProblemPartnersPage', () => {
 
     nockApi()
       .put('/v4/problems/JIDPROG1/partners')
-      .reply(400, { message: 'ProblemPartnerUsernamesNotWriters', args: { usernames: 'reader' } });
+      .reply(400, { type: 'ProblemPartnerUsernamesNotWriters', message: 'Users are not problem writers: reader' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    expect(await screen.findByText('Users not problem writers: reader')).toBeInTheDocument();
+    expect(await screen.findByText('Users are not problem writers: reader')).toBeInTheDocument();
   });
 });

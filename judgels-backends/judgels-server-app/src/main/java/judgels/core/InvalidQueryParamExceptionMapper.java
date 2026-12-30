@@ -16,7 +16,7 @@ public class InvalidQueryParamExceptionMapper implements ExceptionMapper<QueryPa
         String message = "Query param '" + e.getParameterName() + "' has an invalid value";
         return Response
                 .status(Status.BAD_REQUEST)
-                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), message, null))
+                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), message))
                 .type(MediaType.APPLICATION_JSON)
                 .build();
     }

@@ -72,7 +72,7 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         assertBadRequest(() -> versionClient
                 .commitVersionLocalChanges(adminToken, problemJid, commitData("Add language")))
-                .hasMessageContaining(VERSION_LOCAL_CHANGES_OUTDATED);
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_OUTDATED);
 
         versionClient.rebaseVersionLocalChanges(adminToken, problemJid);
 
@@ -94,7 +94,7 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         versionClient.commitVersionLocalChanges(superadminToken, problemJid, commitData("Update statement again"));
 
         assertBadRequest(() -> versionClient.rebaseVersionLocalChanges(adminToken, problemJid))
-                .hasMessageContaining(VERSION_LOCAL_CHANGES_CONFLICT);
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_CONFLICT);
 
         // The failed rebase leaves the local changes as they were.
         assertThat(statementClient.getStatement(adminToken, problemJid, "en-US")).isEqualTo(statement("By admin"));

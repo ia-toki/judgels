@@ -46,7 +46,11 @@ describe('NeedActivationPage', () => {
 
     nockApi()
       .post('/v2/session/login', { usernameOrEmail: 'user', password: 'pass' })
-      .reply(403, { message: 'UserNotActivated', args: { email: 'user@domain.com' } });
+      .reply(403, {
+        type: 'UserNotActivated',
+        message: 'The account has not been activated yet.',
+        args: { email: 'user@domain.com' },
+      });
 
     await user.click(screen.getByRole('button', { name: /log in/i }));
 

@@ -5,7 +5,6 @@ import static judgels.api.catalog.problem.ProblemErrors.PARTNER_USERNAMES_NOT_WR
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import judgels.api.catalog.problem.ProblemPermissions;
@@ -68,10 +67,10 @@ class ProblemPartnerApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         String problemJid = createProblem(ADMIN, "bad-partners-problem").getJid();
 
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, "caca", "dudi")))
-                .hasMessageContaining(PARTNER_USERNAMES_NOT_WRITERS)
-                .hasFieldOrPropertyWithValue("args", Map.of("usernames", "caca, dudi"));
+                .hasFieldOrPropertyWithValue("type", PARTNER_USERNAMES_NOT_WRITERS)
+                .hasMessageContaining("caca, dudi");
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, "bogus")))
-                .hasMessageContaining(PARTNER_USERNAMES_NOT_FOUND);
+                .hasFieldOrPropertyWithValue("type", PARTNER_USERNAMES_NOT_FOUND);
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, ANDI)))
                 .hasMessageContaining("Partner usernames must be unique");
 

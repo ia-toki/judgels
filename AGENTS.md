@@ -16,6 +16,7 @@ Before changing code in a folder, read its `AGENTS.md` if it has one.
   | User | JID | `username` | `username` |
   | Problem in a contest, chapter or problem set | `problemAlias` | `problemAlias` | Slug, when adding it |
   | Problem or lesson on its own | JID | JID | Slug |
+- **Errors:** an error response has a `code`, the HTTP status, and a `message`, a sentence that tells the caller what is wrong. Most errors need nothing else, e.g. `new BadRequestException("Username 'x' already exists.")`. Add a `type` with a `JudgelsApiException` only when the client must tell the error apart, e.g. to show it below a form field, and `args` only when it also needs a value that it can't get elsewhere. The client checks `error.type` and shows `error.message`.
 - **Updates:** `POST` changes only the fields that are sent, and `PUT` replaces the whole thing. In a `POST`, an empty string clears a text field, and a null is rejected, because it would read the same as a field left out. Its request body extends `PartialUpdateData`, with every field `Optional`. In the client, a form must send `''` for a cleared field, which the form library turns into `undefined`.
 
 ## Testing

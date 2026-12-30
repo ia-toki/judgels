@@ -70,9 +70,9 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         Lesson lesson = createLesson(ADMIN, "lesson-b");
 
         assertBadRequest(() -> createLesson(ADMIN, "lesson-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> lessonClient.updateLesson(adminToken, lesson.getJid(), updateData("lesson-a")))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
 
         assertBadRequest(() -> lessonClient.createLesson(adminToken, new LessonCreateData.Builder()
                 .slug("lesson-c")

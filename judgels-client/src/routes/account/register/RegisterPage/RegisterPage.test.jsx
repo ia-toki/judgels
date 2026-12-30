@@ -69,11 +69,11 @@ describe('RegisterPage', () => {
 
     nockApi()
       .post('/v4/account/register')
-      .reply(400, { code: 400, message: 'AccountRegistrationUsernameAlreadyExists' });
+      .reply(400, { code: 400, type: 'AccountRegistrationUsernameAlreadyExists', message: 'Username already exists.' });
 
     const submitButton = screen.getByRole('button', { name: /register/i });
     await user.click(submitButton);
 
-    expect(await screen.findByText('Username already exists')).toBeInTheDocument();
+    expect(await screen.findByText('Username already exists.')).toBeInTheDocument();
   });
 });

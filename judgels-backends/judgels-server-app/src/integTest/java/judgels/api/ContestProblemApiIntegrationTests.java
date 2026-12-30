@@ -123,7 +123,7 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
                         .build());
 
         assertForbidden(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
-                .hasMessageContaining(ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED);
+                .hasFieldOrPropertyWithValue("type", ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED);
     }
 
     @Test

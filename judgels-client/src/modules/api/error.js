@@ -2,7 +2,7 @@ export class BadRequestError extends Error {
   constructor(response) {
     super(response?.message);
     this.name = 'BadRequestError';
-    this.args = response?.args || {};
+    this.type = response?.type;
   }
 }
 
@@ -17,6 +17,7 @@ export class ForbiddenError extends Error {
   constructor(response) {
     super(response?.message);
     this.name = 'ForbiddenError';
+    this.type = response?.type;
     this.args = response?.args || {};
   }
 }

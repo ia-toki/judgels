@@ -75,7 +75,9 @@ describe('LessonGeneralPage', () => {
     await user.clear(slug);
     await user.type(slug, 'old-lesson');
 
-    nockApi().post('/v4/lessons/JIDLESS1').reply(400, { message: 'LessonSlugAlreadyExists' });
+    nockApi()
+      .post('/v4/lessons/JIDLESS1')
+      .reply(400, { type: 'LessonSlugAlreadyExists', message: 'Lesson slug already exists.' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 

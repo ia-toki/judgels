@@ -1,4 +1,4 @@
-import { Button, HTMLTable, Intent } from '@blueprintjs/core';
+import { Button, Callout, HTMLTable, Intent } from '@blueprintjs/core';
 import { Flex } from '@blueprintjs/labs';
 import { Field, Form } from 'react-final-form';
 
@@ -15,10 +15,11 @@ const setterInputHelpers = {
 export default function ProblemSettersEditForm({ onSubmit, initialValues, setterFields, onCancel }) {
   return (
     <Form onSubmit={withSubmissionError(onSubmit)} initialValues={initialValues}>
-      {({ handleSubmit, submitting }) => (
+      {({ handleSubmit, submitting, submitError }) => (
         <Flex asChild flexDirection="column" gap={2}>
           <form onSubmit={handleSubmit}>
             <FormUnsavedChangesAlert />
+            {submitError && <Callout intent={Intent.DANGER}>{submitError}</Callout>}
             <HTMLTable striped>
               <tbody>
                 {setterFields.map(({ role, title }) => (

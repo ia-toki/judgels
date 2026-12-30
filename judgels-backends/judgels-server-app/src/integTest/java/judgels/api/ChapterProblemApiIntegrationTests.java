@@ -5,7 +5,6 @@ import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Map;
 import judgels.api.catalog.problem.ProblemErrors;
 import judgels.api.training.chapter.Chapter;
 import judgels.api.training.chapter.problem.ChapterProblem;
@@ -49,8 +48,8 @@ class ChapterProblemApiIntegrationTests extends BaseTrainingApiIntegrationTests 
         assertBadRequest(() -> chapterProblemClient.setProblems(adminToken, chapterB.getJid(), List.of(
                 chapterProblemData("X", PROBLEM_1_SLUG),
                 chapterProblemData("Y", PROBLEM_2_SLUG))))
-                .hasMessageContaining(ChapterErrors.PROBLEM_SLUGS_ALREADY_USED)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", PROBLEM_1_SLUG));
+                .hasFieldOrPropertyWithValue("type", ChapterErrors.PROBLEM_SLUGS_ALREADY_USED)
+                .hasMessageContaining(PROBLEM_1_SLUG);
         assertThat(getProblems(chapterA)).isEqualTo(problemsA);
         assertThat(getProblems(chapterB)).isEqualTo(problemsB);
     }
@@ -66,8 +65,8 @@ class ChapterProblemApiIntegrationTests extends BaseTrainingApiIntegrationTests 
                 chapterProblemData("A", PROBLEM_2_SLUG),
                 chapterProblemData("B", "bogus-2"),
                 chapterProblemData("C", "bogus-1"))))
-                .hasMessageContaining(ChapterErrors.PROBLEM_SLUGS_NOT_ALLOWED)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", "bogus-1, bogus-2"));
+                .hasFieldOrPropertyWithValue("type", ChapterErrors.PROBLEM_SLUGS_NOT_ALLOWED)
+                .hasMessageContaining("bogus-1, bogus-2");
         assertThat(getProblems(chapter)).isEqualTo(problems);
     }
 
@@ -84,8 +83,8 @@ class ChapterProblemApiIntegrationTests extends BaseTrainingApiIntegrationTests 
 
         assertBadRequest(() -> chapterProblemClient.setProblems(adminToken, chapter.getJid(), List.of(
                 chapterProblemData("B", PROBLEM_3_SLUG))))
-                .hasMessageContaining(ProblemErrors.TYPES_MISMATCHED)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", PROBLEM_3_SLUG));
+                .hasFieldOrPropertyWithValue("type", ProblemErrors.TYPES_MISMATCHED)
+                .hasMessageContaining(PROBLEM_3_SLUG);
         assertThat(getProblems(chapter)).containsExactly(bundleProblem);
 
         executeSql("UPDATE jerahmeel_chapter_problem SET type = 'PROGRAMMING'");
