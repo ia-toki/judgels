@@ -23,6 +23,6 @@ public class ItemSubmissionGraderRegistry {
         } else if (itemType == ItemType.ESSAY) {
             return MANUAL_ITEM_SUBMISSION_GRADER;
         }
-        throw new IllegalArgumentException();
+        throw new IllegalArgumentException("An item of type " + itemType + " cannot be answered.");
     }
 }

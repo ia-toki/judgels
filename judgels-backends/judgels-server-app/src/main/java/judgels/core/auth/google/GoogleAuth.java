@@ -30,7 +30,7 @@ public class GoogleAuth {
 
             GoogleIdToken idToken = verifier.verify(idTokenString);
             if (idToken == null) {
-                throw new ForbiddenException();
+                throw new ForbiddenException("The Google ID token is not valid.");
             }
 
             return idToken.getPayload();

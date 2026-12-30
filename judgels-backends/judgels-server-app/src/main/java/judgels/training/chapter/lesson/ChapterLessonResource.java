@@ -3,6 +3,7 @@ package judgels.training.chapter.lesson;
 import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
+import static judgels.core.JudgelsRequestChecks.checkAliasesValid;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
@@ -89,6 +90,7 @@ public class ChapterLessonResource {
         Set<String> slugs = data.stream().map(ChapterLessonData::getSlug).collect(Collectors.toSet());
 
         checkArgument(data.size() <= 100, "Cannot set more than 100 lessons.");
+        checkAliasesValid(aliases);
         checkArgument(aliases.size() == data.size(), "Lesson aliases must be unique");
         checkArgument(slugs.size() == data.size(), "Lesson slugs must be unique");
 

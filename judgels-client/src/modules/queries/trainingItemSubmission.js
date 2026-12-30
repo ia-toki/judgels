@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { ForbiddenError, NotFoundError } from '../api/error';
 import { trainingItemSubmissionAPI } from '../api/trainingItemSubmission';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -52,6 +53,7 @@ export const problemSetItemSubmissionSummaryQueryOptions = (problemSetJid, param
     meta: { persist: false },
     queryFn: () =>
       trainingItemSubmissionAPI.getItemSubmissionSummary(getToken(), problemSetJid, username, problemAlias, language),
+    throwOnError: error => error instanceof ForbiddenError || error instanceof NotFoundError,
   });
 };
 

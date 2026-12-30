@@ -28,6 +28,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
     private Contest contest;
 
     private Problem problem;
+    private String statementJid;
     private String choice1Jid;
     private String choice2Jid;
     private String shortAnswerJid;
@@ -38,7 +39,8 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         problem = createBundleProblem(MANAGER, randomString());
         updateProblemStatement(MANAGER, problem, "Quiz", "text");
 
-        createBundleProblemItem(MANAGER, problem, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder()
+        statementJid = createBundleProblemItem(
+                MANAGER, problem, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder()
                 .statement("<p>For questions 1-2</p>")
                 .build());
         choice1Jid = createBundleProblemItem(
@@ -52,7 +54,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
         contest = buildContestWithRoles()
                 .begun()
-                .problems("B", problem.getSlug())
+                .problems("A", PROBLEM_1_SLUG, "B", problem.getSlug())
                 .contestants(CONTESTANT, CONTESTANT_A)
                 .build();
     }
@@ -166,11 +168,18 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         submit(CONTESTANT, choice2Jid, "b");
         submit(CONTESTANT_A, shortAnswerJid, "42");
 
-        assertThat(getLatestAnswers(CONTESTANT, CONTESTANT_A)).containsOnlyKeys(choice2Jid);
+        assertThat(getLatestAnswers(SUPERVISOR, CONTESTANT_A)).containsOnlyKeys(shortAnswerJid);
+        assertThat(getSummary(SUPERVISOR, CONTESTANT_A).getSubmissionsByItemJid()).containsOnlyKeys(shortAnswerJid);
 
-        var summary = getSummary(CONTESTANT, CONTESTANT_A);
-        assertThat(summary.getProfile().getUsername()).isEqualTo(CONTESTANT);
-        assertThat(summary.getSubmissionsByItemJid()).containsOnlyKeys(choice2Jid);
+        assertThat(getLatestAnswers(CONTESTANT, CONTESTANT)).containsOnlyKeys(choice2Jid);
+        assertThat(getSummary(CONTESTANT, CONTESTANT).getSubmissionsByItemJid()).containsOnlyKeys(choice2Jid);
+
+        var params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
+        params.username = CONTESTANT_A;
+        assertForbidden(() -> submissionClient.getItemSubmissions(contestantToken, contest.getJid(), params));
+        assertForbidden(() -> getLatestAnswers(CONTESTANT, CONTESTANT_A));
+        assertForbidden(() -> getSummary(CONTESTANT, CONTESTANT_A));
+        assertNotFound(() -> getSummary(CONTESTANT, "bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -235,6 +244,11 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
         assertNotFound(() -> submissionClient.createItemSubmission(
                 contestantToken, submissionData("bogus", essayJid, "hello")));
+        assertBadRequest(() -> submissionClient.createItemSubmission(
+                contestantToken, submissionData("A", essayJid, "hello")))
+                .hasMessageContaining("The type of the problem is PROGRAMMING");
+        assertBadRequest(() -> submit(CONTESTANT, statementJid, "hello"))
+                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
     }
 
     @Test

@@ -156,7 +156,7 @@ public class ProblemSetResource {
     @UnitOfWork(readOnly = true)
     public ProblemSetUserProgressesResponse getProblemSetUserProgresses(ProblemSetUserProgressesData data) {
         checkArgument(data.getUsernames().size() <= 100, "Cannot get more than 100 users.");
-        checkArgument(data.getProblemSetSlugs().size() <= 20, "Cannot get more than 100 problemsets.");
+        checkArgument(data.getProblemSetSlugs().size() <= 20, "Cannot get more than 20 problem sets.");
 
         Map<String, ProblemSet> problemSetsMap = problemSetStore.getProblemSetsBySlugs(data.getProblemSetSlugs());
 

@@ -1,5 +1,6 @@
 package judgels.api;
 
+import static judgels.api.catalog.problem.ProblemType.BUNDLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -8,6 +9,7 @@ import judgels.api.submission.programming.Grading;
 import judgels.api.submission.programming.Submission;
 import judgels.api.submission.programming.SubmissionWithSource;
 import judgels.api.training.problemset.ProblemSet;
+import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.client.TrainingSubmissionClient;
 import judgels.grading.api.Verdict;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,12 +27,18 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
         problemSet = createProblemSet(createArchive("archive"), "problem-set");
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG),
-                problemSetProblemData("B", PROBLEM_2_SLUG)));
+                problemSetProblemData("B", PROBLEM_2_SLUG),
+                new ProblemSetProblemData.Builder().alias("C").slug(PROBLEM_3_SLUG).type(BUNDLE).build()));
     }
 
     @Test
     void submit_get_graded_regrade_submission() {
         assertNotFound(() -> submit(USER_A, "bogus", "ac.cpp"));
+        assertBadRequest(() -> submit(USER_A, "C", "ac.cpp"))
+                .hasMessageContaining("The type of the problem is BUNDLE");
+        assertBadRequest(() -> submissionClient.createSubmission(
+                userAToken, problemSet.getJid(), "A", "bogus", sourceFile("ac.cpp")))
+                .hasMessageContaining("Unknown grading language: 'bogus'");
 
         Submission submission = submit(USER_A, "A", "wa-40.cpp");
         assertThat(submission.getUserJid()).isEqualTo(userA.getJid());

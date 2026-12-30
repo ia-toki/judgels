@@ -4,7 +4,6 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -18,6 +17,7 @@ import jakarta.ws.rs.Produces;
 import judgels.api.training.curriculum.Curriculum;
 import judgels.api.training.curriculum.CurriculumUpdateData;
 import judgels.api.training.curriculum.CurriculumsResponse;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 import judgels.user.role.TrainingAdminRoleChecker;
@@ -52,7 +52,7 @@ public class CurriculumResource {
         String actorJid = actorChecker.check(authHeader);
         checkFound(curriculumStore.getCurriculumByJid(curriculumJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
-        checkNotEmpty("name", data.getName());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         return curriculumStore.updateCurriculum(curriculumJid, data);
     }

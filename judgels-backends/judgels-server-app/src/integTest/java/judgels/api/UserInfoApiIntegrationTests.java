@@ -41,6 +41,12 @@ class UserInfoApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(updatedInfo).isEqualTo(new UserInfo.Builder().from(info).name("Andi Smith").build());
         assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
 
+        assertBadRequest(() -> infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
+                .name("a".repeat(256))
+                .build()))
+                .hasMessageContaining("Field 'name' cannot contain more than 255 characters.");
+        assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
+
         updatedInfo = infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
                 .name("")
                 .gender("")

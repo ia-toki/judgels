@@ -75,7 +75,7 @@ public class AccountRegisterer {
 
     public User registerGoogleUser(GoogleAccountRegistrationData data) {
         if (!googleAuth.isPresent()) {
-            throw new ForbiddenException();
+            throw new ForbiddenException("Registration with Google is disabled.");
         }
         GoogleIdToken.Payload payload = googleAuth.get().verifyIdToken(data.getIdToken());
         checkUsernameAvailable(data.getUsername());
@@ -97,7 +97,7 @@ public class AccountRegisterer {
 
     public void activate(String emailCode) {
         if (!accountRegistrationEmailStore.verifyEmailCode(emailCode)) {
-            throw new NotFoundException();
+            throw new NotFoundException("The activation code is not valid.");
         }
     }
 

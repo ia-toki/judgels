@@ -47,6 +47,10 @@ class ProblemSetterApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertBadRequest(() -> setterClient
                 .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.EDITORIALIST, List.of("bogus"))))
                 .hasFieldOrPropertyWithValue("type", SETTER_USERNAMES_NOT_FOUND);
+        assertBadRequest(() -> setterClient
+                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.TESTER, List.of("tester", "tester"))))
+                .hasMessageContaining("must be unique: TESTER");
+        assertThat(setterClient.getSetters(adminToken, problemJid)).isEqualTo(response);
 
         // Setters are not part of the problem's files.
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();

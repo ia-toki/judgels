@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotNegative;
 import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import io.dropwizard.hibernate.UnitOfWork;
@@ -84,6 +85,7 @@ public class ContestResource {
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
         checkSlugValid(data.getSlug(), contest.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
+        checkNotNegative("duration", data.getDuration());
         contest = contestStore.updateContest(contestJid, data);
 
         contestLogger.log(contestJid, "UPDATE_CONTEST");
@@ -181,6 +183,7 @@ public class ContestResource {
         checkAllowed(contestRoleChecker.canAdminister(actorJid));
         checkSlugValid(data.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
+        checkNotNegative("duration", data.getDuration());
 
         Contest contest = contestStore.createContest(data);
         moduleStore.setUpStyleModule(contest.getJid(), contest.getStyle());

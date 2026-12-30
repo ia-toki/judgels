@@ -89,13 +89,13 @@ public class AccountResource {
 
     private void checkRegistrationEnabled() {
         if (!trainingAccountChecker.isRegistrationEnabled()) {
-            throw new NotFoundException();
+            throw new NotFoundException("Registration is disabled.");
         }
     }
 
     private void checkPasswordResetEnabled() {
         if (!trainingAccountChecker.isPasswordResetEnabled()) {
-            throw new NotFoundException();
+            throw new NotFoundException("Password reset is disabled.");
         }
     }
 }

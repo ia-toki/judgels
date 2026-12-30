@@ -3,6 +3,7 @@ package judgels.contest.problem;
 import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
+import static judgels.core.JudgelsRequestChecks.checkAliasesValid;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 import static judgels.session.Actors.GUEST;
@@ -74,6 +75,7 @@ public class ContestProblemResource {
         Set<String> slugs = data.stream().map(ContestProblemData::getSlug).collect(Collectors.toSet());
 
         checkArgument(data.size() <= 100, "Cannot set more than 100 problems.");
+        checkAliasesValid(aliases);
         checkArgument(aliases.size() == data.size(), "Problem aliases must be unique");
         checkArgument(slugs.size() == data.size(), "Problem slugs must be unique");
 
@@ -167,8 +169,7 @@ public class ContestProblemResource {
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
-        checkArgument(problemInfo.getType() == ProblemType.PROGRAMMING,
-                "The type of the problem is %s, not %s.", problemInfo.getType(), ProblemType.PROGRAMMING);
+        problemService.checkProblemType(problemJid, ProblemType.PROGRAMMING);
 
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
 
@@ -225,8 +226,7 @@ public class ContestProblemResource {
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
-        checkArgument(problemInfo.getType() == ProblemType.BUNDLE,
-                "The type of the problem is %s, not %s.", problemInfo.getType(), ProblemType.BUNDLE);
+        problemService.checkProblemType(problemJid, ProblemType.BUNDLE);
 
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
 

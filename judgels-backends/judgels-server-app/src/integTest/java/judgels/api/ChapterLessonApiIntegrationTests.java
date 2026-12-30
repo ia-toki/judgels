@@ -56,6 +56,9 @@ class ChapterLessonApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 chapterLessonData("C", "bogus-1"))))
                 .hasFieldOrPropertyWithValue("type", ChapterErrors.LESSON_SLUGS_NOT_ALLOWED)
                 .hasMessageContaining("bogus-1, bogus-2");
+        assertBadRequest(() -> chapterLessonClient.setLessons(
+                adminToken, chapter.getJid(), List.of(chapterLessonData("", LESSON_1_SLUG))))
+                .hasMessageContaining("Invalid alias: ''");
         assertThat(getLessons(chapter)).isEqualTo(lessons);
     }
 

@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotNegative;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -123,6 +124,13 @@ public class ContestModuleResource {
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
+        checkNotNegative("virtual.virtualDuration", config.getVirtual().map(c -> c.getVirtualDuration()));
+        checkNotNegative(
+                "clarificationTimeLimit.clarificationDuration",
+                config.getClarificationTimeLimit().map(c -> c.getClarificationDuration()));
+        checkNotNegative(
+                "frozenScoreboard.scoreboardFreezeTime",
+                config.getFrozenScoreboard().map(c -> c.getFreezeDurationBeforeEndTime()));
         moduleStore.upsertConfig(contest.getJid(), config);
 
         contestLogger.log(contestJid, "UPDATE_MODULE_CONFIG");

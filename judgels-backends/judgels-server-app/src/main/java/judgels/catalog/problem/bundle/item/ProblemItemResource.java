@@ -195,7 +195,7 @@ public class ProblemItemResource {
     private void checkBundle(String problemJid) {
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.BUNDLE) {
-            throw new NotFoundException();
+            throw new NotFoundException("The problem is not a bundle problem.");
         }
     }
 

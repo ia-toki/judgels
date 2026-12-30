@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkNotTooLong;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -57,6 +58,14 @@ public class UserInfoResource {
         checkAllowed(roleChecker.canManage(actorJid, userJid));
 
         User user = checkFound(userStore.getUserByJid(userJid));
+        checkNotTooLong("name", userInfo.getName());
+        checkNotTooLong("gender", userInfo.getGender());
+        checkNotTooLong("country", userInfo.getCountry());
+        checkNotTooLong("shirtSize", userInfo.getShirtSize());
+        checkNotTooLong("institutionName", userInfo.getInstitutionName());
+        checkNotTooLong("institutionCity", userInfo.getInstitutionCity());
+        checkNotTooLong("institutionProvince", userInfo.getInstitutionProvince());
+        checkNotTooLong("institutionCountry", userInfo.getInstitutionCountry());
         return infoStore.upsertInfo(user.getJid(), userInfo);
     }
 }

@@ -69,6 +69,9 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 courseChapterData("C", "bogus-1"))))
                 .hasFieldOrPropertyWithValue("type", CourseErrors.CHAPTER_SLUGS_NOT_FOUND)
                 .hasMessageContaining("bogus-1, bogus-2");
+        assertBadRequest(() -> courseChapterClient.setChapters(
+                adminToken, course.getJid(), List.of(courseChapterData("", "chapter-a"))))
+                .hasMessageContaining("Invalid alias: ''");
         assertThat(getChapters(course)).isEqualTo(chapters);
     }
 

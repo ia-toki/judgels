@@ -5,6 +5,7 @@ import static jakarta.ws.rs.core.HttpHeaders.CONTENT_DISPOSITION;
 import static jakarta.ws.rs.core.HttpHeaders.CONTENT_TYPE;
 import static jakarta.ws.rs.core.HttpHeaders.LAST_MODIFIED;
 
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import java.io.File;
 import java.io.FileInputStream;
@@ -29,7 +30,7 @@ public class JudgelsResponseBuilders {
         } catch (MalformedURLException e) {
             File file = new File(fileUrl);
             if (!file.exists()) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                throw new NotFoundException("File '" + file.getName() + "' not found.");
             }
             return Response.ok(file)
                     .header(CONTENT_TYPE, "application/x-download")
@@ -45,7 +46,7 @@ public class JudgelsResponseBuilders {
         } catch (MalformedURLException e) {
             File imageFile = new File(imageUrl);
             if (!imageFile.exists()) {
-                return Response.status(Response.Status.NOT_FOUND).build();
+                throw new NotFoundException("File '" + imageFile.getName() + "' not found.");
             }
             return buildMediaResponse(imageFile, ifModifiedSince);
         }

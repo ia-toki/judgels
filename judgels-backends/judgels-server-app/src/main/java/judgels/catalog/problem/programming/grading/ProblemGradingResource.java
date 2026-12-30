@@ -368,7 +368,7 @@ public class ProblemGradingResource {
     private void checkProgramming(String problemJid) {
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.PROGRAMMING) {
-            throw new NotFoundException();
+            throw new NotFoundException("The problem is not a programming problem.");
         }
     }
 

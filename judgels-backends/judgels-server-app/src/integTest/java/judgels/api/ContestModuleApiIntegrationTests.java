@@ -50,6 +50,13 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         moduleClient.setModulesConfig(managerToken, contest.getJid(), config);
         assertThat(moduleClient.getModulesConfig(managerToken, contest.getJid())).isEqualTo(config);
+
+        assertBadRequest(() -> moduleClient.setModulesConfig(
+                managerToken, contest.getJid(), new ContestModulesConfig.Builder()
+                        .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(-3)).build())
+                        .build()))
+                .hasMessageContaining("Field 'virtual.virtualDuration' cannot be negative.");
+        assertThat(moduleClient.getModulesConfig(managerToken, contest.getJid())).isEqualTo(config);
     }
 
     @Test

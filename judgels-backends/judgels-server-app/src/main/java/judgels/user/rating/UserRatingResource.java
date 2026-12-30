@@ -1,11 +1,13 @@
 package judgels.user.rating;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 import static judgels.core.JudgelsRequestChecks.checkRequired;
 
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -16,6 +18,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import judgels.api.user.rating.UserRatingEvent;
 import judgels.api.user.rating.UserRatingUpdateData;
 import judgels.core.api.AuthHeader;
@@ -38,6 +42,11 @@ public class UserRatingResource {
     public void updateRatings(@HeaderParam(AUTHORIZATION) AuthHeader authHeader, UserRatingUpdateData data) {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
+
+        Set<String> userJids = data.getRatingsMap().keySet();
+        Set<String> userJidsNotFound = Sets.difference(userJids, userStore.getUsersByJids(userJids).keySet());
+        checkArgument(
+                userJidsNotFound.isEmpty(), "Users not found: %s", String.join(", ", new TreeSet<>(userJidsNotFound)));
 
         ratingStore.updateRatings(data.getTime(), data.getEventJid(), data.getRatingsMap());
     }

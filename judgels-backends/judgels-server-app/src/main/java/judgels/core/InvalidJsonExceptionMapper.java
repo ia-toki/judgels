@@ -14,9 +14,11 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.ext.Provider;
 import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import judgels.core.api.JudgelsApiError;
+import judgels.core.api.PartialUpdateData;
 
 /** Says which field of a JSON request body is wrong, and why. */
 @Provider
@@ -47,8 +49,11 @@ public class InvalidJsonExceptionMapper extends JsonProcessingExceptionMapper {
         String field = getField(mappingException);
 
         if (e instanceof InvalidNullException) {
-            return "Field '" + field + "' cannot be null. "
-                    + "To keep its value, leave it out. To clear a text field, send an empty string.";
+            String message = "Field '" + field + "' cannot be null.";
+            if (isInPartialUpdate(mappingException)) {
+                message += " To keep its value, leave it out. To clear a text field, send an empty string.";
+            }
+            return message;
         }
 
         if (e instanceof ValueInstantiationException && e.getCause() instanceof IllegalStateException) {
@@ -69,6 +74,11 @@ public class InvalidJsonExceptionMapper extends JsonProcessingExceptionMapper {
             }
         }
         return message;
+    }
+
+    private static boolean isInPartialUpdate(JsonMappingException e) {
+        List<Reference> path = e.getPath();
+        return !path.isEmpty() && path.get(path.size() - 1).getFrom() instanceof PartialUpdateData;
     }
 
     /** Returns the path of the wrong field, e.g. {@code app.footer} or {@code [0].status}. */

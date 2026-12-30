@@ -60,7 +60,7 @@ public class LessonVersionService {
 
         List<String> hashes = Lists.transform(versionStore.getVersions(null, lessonJid), GitCommit::getHash);
         if (!hashes.contains(versionHash)) {
-            throw new NotFoundException();
+            throw new NotFoundException("Version '" + versionHash + "' not found.");
         }
         // The latest version is already the current one.
         checkArgument(hashes.indexOf(versionHash) != 0, "Version '%s' is already the latest one.", versionHash);

@@ -295,7 +295,7 @@ public class ProblemEditorialResource {
     // A problem has no editorial until one is created.
     private void checkEditorialExists(String actorJid, String problemJid) {
         if (!editorialStore.hasEditorial(actorJid, problemJid)) {
-            throw new NotFoundException();
+            throw new NotFoundException("The problem has no editorial.");
         }
     }
 

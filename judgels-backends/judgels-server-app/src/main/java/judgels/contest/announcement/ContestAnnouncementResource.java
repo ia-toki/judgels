@@ -5,6 +5,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.api.contest.announcement.ContestAnnouncementStatus.PUBLISHED;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkTitleValid;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -93,6 +94,7 @@ public class ContestAnnouncementResource {
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canManage(actorJid, contest));
+        checkTitleValid(data.getTitle());
         ContestAnnouncement announcement = announcementStore.createAnnouncement(contestJid, data);
 
         contestLogger.log(contestJid, "CREATE_ANNOUNCEMENT", announcement.getJid());
@@ -115,6 +117,7 @@ public class ContestAnnouncementResource {
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canManage(actorJid, contest));
         checkFound(announcementStore.getAnnouncement(contestJid, announcementJid));
+        checkTitleValid(data.getTitle());
 
         contestLogger.log(contestJid, "UPDATE_ANNOUNCEMENT", announcementJid);
 

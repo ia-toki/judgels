@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { contestItemSubmissionAPI } from '../api/contestItemSubmission';
-import { NotFoundError } from '../api/error';
+import { ForbiddenError, NotFoundError } from '../api/error';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
@@ -11,7 +11,7 @@ export const contestItemSubmissionsQueryOptions = (contestJid, params) => {
     queryKey: ['contest', contestJid, 'submissions', 'bundle', ...(params ? [params] : [])],
     meta: { persist: false },
     queryFn: () => contestItemSubmissionAPI.getItemSubmissions(getToken(), contestJid, username, problemAlias, page),
-    throwOnError: error => error instanceof NotFoundError,
+    throwOnError: error => error instanceof ForbiddenError || error instanceof NotFoundError,
   });
 };
 
@@ -21,6 +21,7 @@ export const contestItemSubmissionSummaryQueryOptions = (contestJid, params) => 
     queryKey: ['contest', contestJid, 'submissions', 'bundle', 'summary', ...(params ? [params] : [])],
     meta: { persist: false },
     queryFn: () => contestItemSubmissionAPI.getItemSubmissionSummary(getToken(), contestJid, username, language),
+    throwOnError: error => error instanceof ForbiddenError || error instanceof NotFoundError,
   });
 };
 

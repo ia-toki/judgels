@@ -5,6 +5,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
+import static judgels.core.JudgelsRequestChecks.checkAliasesValid;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
@@ -166,6 +167,7 @@ public class CourseChapterResource {
         Set<String> aliases = data.stream().map(CourseChapterData::getAlias).collect(toSet());
         Set<String> slugs = data.stream().map(CourseChapterData::getSlug).collect(toSet());
 
+        checkAliasesValid(aliases);
         checkArgument(aliases.size() == data.size(), "Chapter aliases must be unique");
         checkArgument(slugs.size() == data.size(), "Chapter slugs must be unique");
 

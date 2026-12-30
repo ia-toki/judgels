@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.bundle.BundleItem;
 import judgels.api.catalog.problem.bundle.Item;
 import judgels.api.catalog.problem.bundle.ItemType;
@@ -142,6 +143,7 @@ public class TrainingItemSubmissionResource {
         checkContainerFound(data.getContainerJid());
 
         String problemJid = getProblemJidByAlias(data.getContainerJid(), data.getProblemAlias());
+        problemService.checkProblemType(problemJid, ProblemType.BUNDLE);
         Item item = checkFound("Item", data.getItemJid(), problemService.getItem(problemJid, data.getItemJid()));
 
         if (data.getAnswer().trim().isEmpty()) {
@@ -194,12 +196,8 @@ public class TrainingItemSubmissionResource {
         checkContainerFound(containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
-        String userJid;
-        if (canManage && username.isPresent()) {
-            userJid = checkFound("User", username.get(), userStore.translateUsernameToJid(username.get()));
-        } else {
-            userJid = actorJid;
-        }
+        String userJid = byUserJid(username).orElse(actorJid);
+        checkAllowed(canManage || userJid.equals(actorJid));
 
         String problemJid = getProblemJidByAlias(containerJid, problemAlias);
 
@@ -229,12 +227,8 @@ public class TrainingItemSubmissionResource {
         checkContainerFound(containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
-        String userJid;
-        if (canManage && username.isPresent()) {
-            userJid = checkFound("User", username.get(), userStore.translateUsernameToJid(username.get()));
-        } else {
-            userJid = actorJid;
-        }
+        String userJid = byUserJid(username).orElse(actorJid);
+        checkAllowed(canManage || userJid.equals(actorJid));
 
         List<? extends ItemSubmission> submissions;
         List<String> problemJids;
@@ -243,7 +237,9 @@ public class TrainingItemSubmissionResource {
             problemJids = List.of(problemJid);
             submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(containerJid, problemJid, userJid);
         } else {
-            problemJids = chapterProblemStore.getBundleProblemJids(containerJid);
+            problemJids = TrainingSubmissionUtils.isProblemSet(containerJid)
+                    ? problemSetProblemStore.getBundleProblemJids(containerJid)
+                    : chapterProblemStore.getBundleProblemJids(containerJid);
             submissions = submissionStore.getLatestSubmissionsByUserInContainer(containerJid, userJid);
         }
 
