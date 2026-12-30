@@ -94,8 +94,7 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .additionalNote("")
                 .initialLanguage("bogus")
                 .build()))
-                .hasMessageContaining("Unknown language: 'bogus'. Allowed: ")
-                .hasMessageContaining("en-US, ");
+                .hasMessageContaining("Unknown language: 'bogus'.");
     }
 
     @Test

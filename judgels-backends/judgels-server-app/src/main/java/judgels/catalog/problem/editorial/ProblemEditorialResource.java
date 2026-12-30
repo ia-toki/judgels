@@ -1,5 +1,6 @@
 package judgels.catalog.problem.editorial;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
@@ -7,7 +8,6 @@ import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -27,8 +27,8 @@ import judgels.api.catalog.problem.editorial.ProblemEditorialCreateData;
 import judgels.api.catalog.problem.editorial.ProblemEditorialLanguagesResponse;
 import judgels.api.catalog.problem.editorial.ProblemEditorialMediaFilesResponse;
 import judgels.catalog.CatalogFiles;
+import judgels.catalog.CatalogLanguages;
 import judgels.catalog.StatementLanguageStatus;
-import judgels.catalog.WorldLanguageRegistry;
 import judgels.catalog.problem.ProblemAccessChecker;
 import judgels.core.JudgelsResponseBuilders;
 import judgels.core.api.AuthHeader;
@@ -82,10 +82,8 @@ public class ProblemEditorialResource {
         String actorJid = accessChecker.checkCanEdit(authHeader, problemJid);
 
         // Creating an editorial writes an empty one, so there must be none yet.
-        if (!WorldLanguageRegistry.getInstance().getLanguages().containsKey(data.getInitialLanguage())
-                || editorialStore.hasEditorial(actorJid, problemJid)) {
-            throw new BadRequestException();
-        }
+        checkArgument(!editorialStore.hasEditorial(actorJid, problemJid), "The problem already has an editorial.");
+        CatalogLanguages.checkLanguageValid(data.getInitialLanguage());
 
         editorialStore.initEditorials(actorJid, problemJid, data.getInitialLanguage());
     }
@@ -140,10 +138,9 @@ public class ProblemEditorialResource {
         String actorJid = checkCanEdit(authHeader, problemJid);
 
         // Adding a language writes an empty editorial to it, so it must not be there yet.
-        if (!WorldLanguageRegistry.getInstance().getLanguages().containsKey(language)
-                || editorialStore.getEditorialAvailableLanguages(actorJid, problemJid).containsKey(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageValid(language);
+        CatalogLanguages.checkLanguageNotAdded(
+                language, editorialStore.getEditorialAvailableLanguages(actorJid, problemJid).keySet());
 
         editorialStore.addEditorialLanguage(actorJid, problemJid, language);
     }
@@ -173,9 +170,8 @@ public class ProblemEditorialResource {
         String actorJid = checkCanEdit(authHeader, problemJid);
         checkLanguageAvailable(actorJid, problemJid, language);
 
-        if (language.equals(editorialStore.getEditorialDefaultLanguage(actorJid, problemJid))) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageNotDefault(
+                language, editorialStore.getEditorialDefaultLanguage(actorJid, problemJid));
 
         editorialStore.disableEditorialLanguage(actorJid, problemJid, language);
     }
@@ -304,14 +300,12 @@ public class ProblemEditorialResource {
     }
 
     private void checkLanguageAvailable(String actorJid, String problemJid, String language) {
-        if (language == null || !editorialStore.getEditorialAvailableLanguages(actorJid, problemJid).containsKey(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageAvailable(
+                language, editorialStore.getEditorialAvailableLanguages(actorJid, problemJid).keySet());
     }
 
     private void checkLanguageEnabled(String actorJid, String problemJid, String language) {
-        if (language == null || !editorialStore.getEditorialEnabledLanguages(actorJid, problemJid).contains(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageEnabled(
+                language, editorialStore.getEditorialEnabledLanguages(actorJid, problemJid));
     }
 }

@@ -7,7 +7,6 @@ import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -20,14 +19,13 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 import java.io.InputStream;
-import java.util.Map;
 import java.util.Optional;
 import judgels.api.catalog.lesson.LessonStatement;
 import judgels.api.catalog.lesson.statement.LessonStatementLanguagesResponse;
 import judgels.api.catalog.lesson.statement.LessonStatementMediaFilesResponse;
 import judgels.catalog.CatalogFiles;
+import judgels.catalog.CatalogLanguages;
 import judgels.catalog.StatementLanguageStatus;
-import judgels.catalog.WorldLanguageRegistry;
 import judgels.catalog.lesson.LessonAccessChecker;
 import judgels.core.JudgelsResponseBuilders;
 import judgels.core.api.AuthHeader;
@@ -107,10 +105,9 @@ public class LessonStatementResource {
         String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
         // Adding a language writes the default language's statement to it, so it must not be there yet.
-        if (!WorldLanguageRegistry.getInstance().getLanguages().containsKey(language)
-                || statementStore.getAvailableLanguages(actorJid, lessonJid).containsKey(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageValid(language);
+        CatalogLanguages.checkLanguageNotAdded(
+                language, statementStore.getAvailableLanguages(actorJid, lessonJid).keySet());
 
         statementStore.addLanguage(actorJid, lessonJid, language);
     }
@@ -140,9 +137,8 @@ public class LessonStatementResource {
         String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
         checkLanguageAvailable(actorJid, lessonJid, language);
 
-        if (language.equals(statementStore.getDefaultLanguage(actorJid, lessonJid))) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageNotDefault(
+                language, statementStore.getDefaultLanguage(actorJid, lessonJid));
 
         statementStore.disableLanguage(actorJid, lessonJid, language);
     }
@@ -252,15 +248,12 @@ public class LessonStatementResource {
     }
 
     private void checkLanguageAvailable(String actorJid, String lessonJid, String language) {
-        Map<String, StatementLanguageStatus> languages = statementStore.getAvailableLanguages(actorJid, lessonJid);
-        if (language == null || !languages.containsKey(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageAvailable(
+                language, statementStore.getAvailableLanguages(actorJid, lessonJid).keySet());
     }
 
     private void checkLanguageEnabled(String actorJid, String lessonJid, String language) {
-        if (language == null || !statementStore.getEnabledLanguages(actorJid, lessonJid).contains(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageEnabled(
+                language, statementStore.getEnabledLanguages(actorJid, lessonJid));
     }
 }

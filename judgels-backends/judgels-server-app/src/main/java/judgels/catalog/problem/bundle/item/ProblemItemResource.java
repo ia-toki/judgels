@@ -1,5 +1,6 @@
 package judgels.catalog.problem.bundle.item;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkFound;
@@ -33,6 +34,7 @@ import judgels.api.catalog.problem.bundle.ShortAnswerItemConfig;
 import judgels.api.catalog.problem.bundle.item.ProblemItemCreateData;
 import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.catalog.problem.bundle.item.ProblemItemsResponse;
+import judgels.catalog.CatalogLanguages;
 import judgels.catalog.problem.ProblemAccessChecker;
 import judgels.catalog.problem.ProblemStore;
 import judgels.catalog.problem.statement.ProblemStatementStore;
@@ -128,9 +130,8 @@ public class ProblemItemResource {
         checkLanguageEnabled(actorJid, problemJid, language);
 
         // The config was written for the type it names, which must be the item's.
-        if (data.getType() != item.getType()) {
-            throw new BadRequestException();
-        }
+        checkArgument(data.getType() == item.getType(),
+                "The type of the item is %s, not %s.", item.getType(), data.getType());
         checkConfig(data.getConfig());
 
         itemStore.updateItem(actorJid, problemJid, item, data.getMeta(), data.getConfig(), language);
@@ -199,9 +200,8 @@ public class ProblemItemResource {
     }
 
     private void checkLanguageEnabled(String actorJid, String problemJid, String language) {
-        if (language == null || !statementStore.getStatementEnabledLanguages(actorJid, problemJid).contains(language)) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageEnabled(
+                language, statementStore.getStatementEnabledLanguages(actorJid, problemJid));
     }
 
     // Grading matches an answer against these, so a config that cannot be matched against is rejected here.
@@ -209,9 +209,9 @@ public class ProblemItemResource {
         if (config instanceof MultipleChoiceItemConfig) {
             Set<String> aliases = new HashSet<>();
             for (MultipleChoiceItemConfig.Choice choice : ((MultipleChoiceItemConfig) config).getChoices()) {
-                if (choice.getAlias().isEmpty() || !aliases.add(choice.getAlias())) {
-                    throw new BadRequestException();
-                }
+                checkArgument(!choice.getAlias().isEmpty(), "The alias of a choice cannot be empty.");
+                checkArgument(aliases.add(choice.getAlias()),
+                        "More than one choice has the alias '%s'.", choice.getAlias());
             }
         } else if (config instanceof ShortAnswerItemConfig) {
             ShortAnswerItemConfig shortAnswerConfig = (ShortAnswerItemConfig) config;
@@ -224,7 +224,7 @@ public class ProblemItemResource {
         try {
             Pattern.compile(regex);
         } catch (PatternSyntaxException e) {
-            throw new BadRequestException();
+            throw new BadRequestException("Invalid regex: '" + regex + "'. " + e.getDescription() + ".");
         }
     }
 

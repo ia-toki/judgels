@@ -59,7 +59,8 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 new ProblemGradingConfig.Builder()
                         .engine("Batch")
                         .config(MAPPER.readTree("{\"timeLimit\":\"fast\"}"))
-                        .build()));
+                        .build()))
+                .hasMessageContaining("Field 'config.timeLimit' has an invalid value");
 
         // Setting the same engine keeps the config.
         gradingClient.updateGradingEngine(adminToken, problemJid, engineData("Batch"));

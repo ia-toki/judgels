@@ -28,7 +28,7 @@ import judgels.api.catalog.problem.ProblemErrors;
 import judgels.api.catalog.problem.ProblemPermissions;
 import judgels.api.catalog.problem.ProblemUpdateData;
 import judgels.api.catalog.problem.ProblemsResponse;
-import judgels.catalog.WorldLanguageRegistry;
+import judgels.catalog.CatalogLanguages;
 import judgels.core.api.AuthHeader;
 import judgels.grading.engines.GradingEngineRegistry;
 import judgels.persistence.api.Page;
@@ -82,7 +82,7 @@ public class ProblemResource {
         checkAllowed(roleChecker.isWriter(actorJid));
 
         checkGradingEngineValid(data.getGradingEngine());
-        checkLanguageValid(data.getInitialLanguage());
+        CatalogLanguages.checkLanguageValid(data.getInitialLanguage());
         if (problemStore.problemExistsBySlug(data.getSlug())) {
             throw ProblemErrors.slugAlreadyExists(data.getSlug());
         }
@@ -175,11 +175,5 @@ public class ProblemResource {
         allowed.add("Bundle");
         checkArgument(allowed.contains(gradingEngine),
                 "Unknown grading engine: '%s'. Allowed: %s.", gradingEngine, String.join(", ", allowed));
-    }
-
-    private static void checkLanguageValid(String language) {
-        Set<String> allowed = WorldLanguageRegistry.getInstance().getLanguages().keySet();
-        checkArgument(allowed.contains(language),
-                "Unknown language: '%s'. Allowed: %s.", language, String.join(", ", allowed));
     }
 }

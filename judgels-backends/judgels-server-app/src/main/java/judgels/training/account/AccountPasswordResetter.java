@@ -31,7 +31,7 @@ public class AccountPasswordResetter {
         String emailCode = data.getEmailCode();
 
         String userJid = accountPasswordResetStore.consumeEmailCode(emailCode, FORGOT_PASSWORD_EXPIRATION)
-                .orElseThrow(IllegalArgumentException::new);
+                .orElseThrow(() -> new IllegalArgumentException("The code is invalid or has expired."));
         User user = userStore.getUserByJid(userJid)
                 .orElseThrow(IllegalStateException::new);
         String email = userStore.getUserEmailByJid(userJid)

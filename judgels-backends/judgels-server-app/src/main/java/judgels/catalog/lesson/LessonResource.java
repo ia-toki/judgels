@@ -9,7 +9,6 @@ import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -25,7 +24,7 @@ import judgels.api.catalog.lesson.LessonCreateData;
 import judgels.api.catalog.lesson.LessonErrors;
 import judgels.api.catalog.lesson.LessonUpdateData;
 import judgels.api.catalog.lesson.LessonsResponse;
-import judgels.catalog.WorldLanguageRegistry;
+import judgels.catalog.CatalogLanguages;
 import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
@@ -75,9 +74,7 @@ public class LessonResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
 
-        if (!WorldLanguageRegistry.getInstance().getLanguages().containsKey(data.getInitialLanguage())) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageValid(data.getInitialLanguage());
         if (lessonStore.lessonExistsBySlug(data.getSlug())) {
             throw LessonErrors.slugAlreadyExists(data.getSlug());
         }
