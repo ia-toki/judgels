@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import judgels.api.profile.BasicProfile;
 import judgels.api.profile.Profile;
+import judgels.api.profile.ProfileDetails;
 import judgels.api.user.User;
 import judgels.api.user.info.UserInfo;
 import judgels.api.user.rating.UserRating;
@@ -89,16 +89,16 @@ public class ProfileStore {
                 .collect(Collectors.toList()));
     }
 
-    public Optional<BasicProfile> getBasicProfileByUsername(Instant time, String username) {
-        return userStore.getUserByUsername(username).flatMap(user -> getBasicProfile(time, user.getJid()));
+    public Optional<ProfileDetails> getProfileDetailsByUsername(Instant time, String username) {
+        return userStore.getUserByUsername(username).flatMap(user -> getProfileDetails(time, user.getJid()));
     }
 
-    public Optional<BasicProfile> getBasicProfile(Instant time, String userJid) {
+    public Optional<ProfileDetails> getProfileDetails(Instant time, String userJid) {
         return userStore.getUserByJid(userJid).map(user -> {
             Map<String, UserRating> ratings = ratingStore.getRatings(time, ImmutableSet.of(userJid));
             UserInfo info = infoStore.getInfo(userJid);
 
-            return new BasicProfile.Builder()
+            return new ProfileDetails.Builder()
                     .userJid(userJid)
                     .username(user.getUsername())
                     .country(info.getCountry())

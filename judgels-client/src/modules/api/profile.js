@@ -8,14 +8,14 @@ const baseURL = `${APP_CONFIG.apiUrl}/v2/profiles`;
 export const profileAPI = {
   getTopRatedProfiles: (page, pageSize) => {
     const params = stringify({ page, pageSize });
-    return get(`${baseURL}/top/?${params}`);
+    return get(`${baseURL}?${params}`);
   },
 
-  getBasicProfileByUsername: username => {
-    return get(`${baseURL}/username/${username}/basic`);
+  getProfileByUsername: username => {
+    return get(`${baseURL}/username/${username}`);
   },
 
-  getBasicProfile: userJid => {
-    return get(`${baseURL}/${userJid}/basic`);
+  getProfile: userJid => {
+    return get(`${baseURL}/${userJid}`);
   },
 };

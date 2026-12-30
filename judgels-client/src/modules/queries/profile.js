@@ -2,22 +2,22 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { profileAPI } from '../api/profile';
 
-export const basicProfileByUsernameQueryOptions = username =>
+export const profileByUsernameQueryOptions = username =>
   queryOptions({
-    queryKey: ['profile-by-username', username, 'basic'],
-    queryFn: () => profileAPI.getBasicProfileByUsername(username),
+    queryKey: ['profile-by-username', username],
+    queryFn: () => profileAPI.getProfileByUsername(username),
   });
 
-export const basicProfileQueryOptions = userJid =>
+export const profileQueryOptions = userJid =>
   queryOptions({
-    queryKey: ['profile', userJid, 'basic'],
-    queryFn: () => profileAPI.getBasicProfile(userJid),
+    queryKey: ['profile', userJid],
+    queryFn: () => profileAPI.getProfile(userJid),
   });
 
 export const topRatedProfilesQueryOptions = params => {
   const { page, pageSize } = params || {};
   return queryOptions({
-    queryKey: ['profiles', 'top', ...(params ? [params] : [])],
+    queryKey: ['profiles', ...(params ? [params] : [])],
     queryFn: () => profileAPI.getTopRatedProfiles(page, pageSize),
   });
 };

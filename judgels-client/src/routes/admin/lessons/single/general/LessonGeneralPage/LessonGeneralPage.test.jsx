@@ -18,7 +18,7 @@ describe('LessonGeneralPage', () => {
     nockApi()
       .get('/v4/lessons/JIDLESS1')
       .reply(200, { id: 1, jid: 'JIDLESS1', slug: 'lesson-1', authorJid: 'JIDUSER1', additionalNote: 'A note' });
-    nockApi().get('/v2/profiles/JIDUSER1/basic').reply(200, { username: 'author' });
+    nockApi().get('/v2/profiles/JIDUSER1').reply(200, { username: 'author' });
 
     await act(async () =>
       render(

@@ -7,7 +7,7 @@ import { getRatingClass } from '../../../../../modules/api/userRating';
 
 import './BasicProfilePanel.scss';
 
-export function BasicProfilePanel({ avatarUrl, basicProfile: { username, name, country, rating } }) {
+export function BasicProfilePanel({ avatarUrl, profile: { username, name, country, rating } }) {
   const renderMain = () => {
     return (
       <Box className="basic-profile-panel__main" padding={4}>

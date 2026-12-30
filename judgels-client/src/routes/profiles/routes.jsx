@@ -3,7 +3,7 @@ import { createRoute, lazyRouteComponent } from '@tanstack/react-router';
 import EnabledRoute from '../../components/EnabledRoute/EnabledRoute';
 import { retryImport } from '../../lazy';
 import { contestPublicHistoryQueryOptions } from '../../modules/queries/contestHistory';
-import { basicProfileByUsernameQueryOptions } from '../../modules/queries/profile';
+import { profileByUsernameQueryOptions } from '../../modules/queries/profile';
 import { profileSubmissionsQueryOptions } from '../../modules/queries/trainingSubmission';
 import { trainingUserStatsQueryOptions } from '../../modules/queries/trainingUserStats';
 import { userAvatarUrlQueryOptions } from '../../modules/queries/userAvatar';
@@ -22,7 +22,7 @@ export const createProfilesRoutes = appRoute => {
     component: lazyRouteComponent(retryImport(() => import('./single/ProfilesLayout'))),
     head: () => ({ meta: [{ title: createDocumentTitle('Profiles') }] }),
     loader: async ({ params: { username } }) => {
-      await queryClient.ensureQueryData(basicProfileByUsernameQueryOptions(username));
+      await queryClient.ensureQueryData(profileByUsernameQueryOptions(username));
     },
   });
 
@@ -31,7 +31,7 @@ export const createProfilesRoutes = appRoute => {
     path: '/',
     component: lazyRouteComponent(retryImport(() => import('./single/summary/ProfileSummaryPage/ProfileSummaryPage'))),
     loader: async ({ params: { username } }) => {
-      const { userJid } = await queryClient.ensureQueryData(basicProfileByUsernameQueryOptions(username));
+      const { userJid } = await queryClient.ensureQueryData(profileByUsernameQueryOptions(username));
       queryClient.prefetchQuery(userAvatarUrlQueryOptions(userJid));
       if (isTrainingEnabled()) {
         queryClient.prefetchQuery(trainingUserStatsQueryOptions(username));
