@@ -1,5 +1,6 @@
 package judgels.contest.clarification;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
@@ -68,6 +69,12 @@ public class ContestClarificationResource {
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(clarificationRoleChecker.canCreate(actorJid, contest));
+
+        String topicJid = data.getTopicJid();
+        checkArgument(
+                topicJid.equals(contestJid) || problemStore.getOpenProblemJids(contestJid).contains(topicJid),
+                "Topic '%s' is neither the contest nor one of its open problems.", topicJid);
+
         ContestClarification clarification = clarificationStore.createClarification(contestJid, data);
 
         contestLogger.log(contestJid, "CREATE_CLARIFICATION", clarification.getJid(), clarification.getTopicJid());

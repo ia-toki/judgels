@@ -48,6 +48,8 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
 
     @Test
     void ask_answer_clarification() {
+        assertBadRequest(() -> ask(CONTESTANT_A, "bogus")).hasMessageContaining("Topic 'bogus' is neither");
+
         ContestClarification asked = clarificationClient.createClarification(
                 contestantAToken,
                 contest.getJid(),
