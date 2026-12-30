@@ -1,15 +1,17 @@
 package judgels.catalog.problem.programming.grading;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 import static judgels.core.JudgelsRequestChecks.checkRequired;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -23,6 +25,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Set;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.programming.grading.ProblemGradingConfig;
@@ -62,9 +65,9 @@ public class ProblemGradingResource {
         String actorJid = checkCanEdit(authHeader, problemJid);
 
         String engine = data.getEngine();
-        if (!GradingEngineRegistry.getInstance().getNamesMap().containsKey(engine)) {
-            throw new BadRequestException();
-        }
+        Set<String> allowed = GradingEngineRegistry.getInstance().getNamesMap().keySet();
+        checkArgument(allowed.contains(engine),
+                "Unknown grading engine: '%s'. Allowed: %s.", engine, String.join(", ", allowed));
 
         // A config belongs to its engine, so a new engine starts from its default config.
         if (!engine.equals(programmingProblemStore.getGradingEngine(actorJid, problemJid))) {
@@ -96,22 +99,23 @@ public class ProblemGradingResource {
     public void updateGradingConfig(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("problemJid") String problemJid,
-            ProblemGradingConfig data) {
+            ProblemGradingConfig data) throws IOException {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
         // The config was written for the engine it names, which may have changed since it was read.
         String engine = programmingProblemStore.getGradingEngine(actorJid, problemJid);
-        if (!engine.equals(data.getEngine())) {
-            throw new BadRequestException();
-        }
+        checkArgument(engine.equals(data.getEngine()),
+                "The grading engine of the problem is '%s', not '%s'.", engine, data.getEngine());
 
         GradingConfig config;
         try {
             config = GradingEngineRegistry.getInstance().get(engine)
                     .parseConfig(mapper, mapper.writeValueAsString(data.getConfig()));
-        } catch (IOException e) {
-            throw new BadRequestException();
+        } catch (JsonMappingException e) {
+            // The config is parsed on its own, so its field is missing from the path of the wrong field.
+            e.prependPath(data, "config");
+            throw e;
         }
 
         programmingProblemStore.updateGradingConfig(actorJid, problemJid, config);
@@ -340,10 +344,10 @@ public class ProblemGradingResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (!GradingLanguageRegistry.getInstance().getLanguages().keySet()
-                .containsAll(languageRestriction.getAllowedLanguageNames())) {
-            throw new BadRequestException();
-        }
+        Set<String> allowed = GradingLanguageRegistry.getInstance().getLanguages().keySet();
+        Set<String> unknown = Sets.difference(languageRestriction.getAllowedLanguageNames(), allowed);
+        checkArgument(unknown.isEmpty(),
+                "Unknown grading languages: %s. Allowed: %s.", String.join(", ", unknown), String.join(", ", allowed));
 
         programmingProblemStore.updateLanguageRestriction(actorJid, problemJid, languageRestriction);
     }

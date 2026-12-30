@@ -9,7 +9,6 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -28,6 +27,7 @@ import judgels.api.submission.bundle.BundleAnswer;
 import judgels.api.submission.bundle.BundleSubmission;
 import judgels.api.submission.bundle.ProblemBundleSubmissionWithAnswerResponse;
 import judgels.api.submission.bundle.ProblemBundleSubmissionsResponse;
+import judgels.catalog.CatalogLanguages;
 import judgels.catalog.problem.ProblemRoleChecker;
 import judgels.catalog.problem.ProblemStore;
 import judgels.catalog.problem.statement.ProblemStatementStore;
@@ -107,9 +107,8 @@ public class ProblemBundleSubmissionResource {
         Problem problem = checkFoundBundle(problemJid);
         checkAllowed(roleChecker.canSubmit(actorJid, problem));
 
-        if (!statementStore.getStatementEnabledLanguages(null, problemJid).contains(data.getLanguageCode())) {
-            throw new BadRequestException();
-        }
+        CatalogLanguages.checkLanguageEnabled(
+                data.getLanguageCode(), statementStore.getStatementEnabledLanguages(null, problemJid));
 
         // An item left empty is not answered, so it must not be graded as a wrong answer.
         BundleAnswer answer = new BundleAnswer.Builder()

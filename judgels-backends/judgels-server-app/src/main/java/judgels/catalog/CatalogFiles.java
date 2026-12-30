@@ -24,7 +24,8 @@ public class CatalogFiles {
                 || filename.startsWith(".")
                 || filename.contains("/")
                 || filename.contains("\\")) {
-            throw new BadRequestException();
+            throw new BadRequestException("Invalid filename: '" + filename + "'. "
+                    + "It cannot be empty, start with a dot, or contain a slash or backslash.");
         }
     }
 }

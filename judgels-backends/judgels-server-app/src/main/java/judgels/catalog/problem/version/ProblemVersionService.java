@@ -1,8 +1,9 @@
 package judgels.catalog.problem.version;
 
+import static com.google.common.base.Preconditions.checkArgument;
+
 import com.google.common.collect.Lists;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import judgels.api.catalog.problem.ProblemErrors;
@@ -62,26 +63,21 @@ public class ProblemVersionService {
 
     public void restoreVersion(String actorJid, String problemJid, String versionHash) {
         // Local changes were made on top of the latest version, which a restore replaces.
-        if (problemStore.userCloneExists(actorJid, problemJid)) {
-            throw new BadRequestException();
-        }
+        checkArgument(!problemStore.userCloneExists(actorJid, problemJid),
+                "Restoring a version is not allowed if there are local changes.");
 
         List<String> hashes = Lists.transform(versionStore.getVersions(null, problemJid), GitCommit::getHash);
         if (!hashes.contains(versionHash)) {
             throw new NotFoundException();
         }
         // The latest version is already the current one.
-        if (hashes.indexOf(versionHash) == 0) {
-            throw new BadRequestException();
-        }
+        checkArgument(hashes.indexOf(versionHash) != 0, "Version '%s' is already the latest one.", versionHash);
 
         versionStore.restore(problemJid, versionHash);
         tagStore.refreshDerivedTags(problemJid);
     }
 
     private void checkHasLocalChanges(String actorJid, String problemJid) {
-        if (!problemStore.userCloneExists(actorJid, problemJid)) {
-            throw new BadRequestException();
-        }
+        checkArgument(problemStore.userCloneExists(actorJid, problemJid), "There are no local changes.");
     }
 }
