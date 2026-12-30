@@ -132,6 +132,10 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
 
         assertThat(getClarificationsWithStatus(ASKED)).containsExactly(asked2, asked1);
         assertThat(getClarificationsWithStatus(ANSWERED)).containsExactly(answered2, answered1);
+
+        var params = new ContestClarificationClient.GetClarificationsParams();
+        params.status = "BOGUS";
+        assertBadRequest(() -> clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params));
     }
 
     @Test
