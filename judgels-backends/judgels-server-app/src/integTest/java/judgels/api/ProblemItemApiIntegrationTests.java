@@ -238,6 +238,9 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertNotFound(() -> itemClient.createItem(
                 adminToken, programmingProblem.getJid(), itemCreateData(ItemType.ESSAY)))
                 .hasMessageContaining("The problem is not a bundle problem.");
+
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, programmingProblem.getJid())).isFalse();
     }
 
     @Test

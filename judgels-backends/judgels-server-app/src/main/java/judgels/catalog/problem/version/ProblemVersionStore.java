@@ -14,7 +14,6 @@ import judgels.persistence.dao.ProblemDao;
 import judgels.persistence.model.ProblemModel;
 
 public class ProblemVersionStore extends BaseProblemStore {
-    private final Git problemGit;
     private final ProblemDao problemDao;
 
     @Inject
@@ -24,8 +23,7 @@ public class ProblemVersionStore extends BaseProblemStore {
             @ProblemGit Git problemGit,
             ProblemDao problemDao) {
 
-        super(mapper, problemFs);
-        this.problemGit = problemGit;
+        super(mapper, problemFs, problemGit);
         this.problemDao = problemDao;
     }
 

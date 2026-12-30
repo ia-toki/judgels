@@ -13,8 +13,10 @@ import judgels.api.catalog.problem.bundle.BundleItemsConfig;
 import judgels.api.catalog.problem.bundle.ItemConfig;
 import judgels.api.catalog.problem.bundle.ItemType;
 import judgels.catalog.problem.ProblemFs;
+import judgels.catalog.problem.ProblemGit;
 import judgels.catalog.problem.bundle.BaseBundleProblemStore;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 import judgels.persistence.JidGenerator;
 
 public class BundleItemStore extends BaseBundleProblemStore {
@@ -22,13 +24,19 @@ public class BundleItemStore extends BaseBundleProblemStore {
     private final FileSystem problemFs;
 
     @Inject
-    public BundleItemStore(ObjectMapper mapper, @ProblemFs FileSystem problemFs) {
-        super(mapper, problemFs);
+    public BundleItemStore(
+            ObjectMapper mapper,
+            @ProblemFs FileSystem problemFs,
+            @ProblemGit Git problemGit) {
+
+        super(mapper, problemFs, problemGit);
         this.mapper = mapper;
         this.problemFs = problemFs;
     }
 
     public BundleItem createItem(String userJid, String problemJid, ItemType type, ItemConfig config, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         List<BundleItem> items = new ArrayList<>(getItems(userJid, problemJid));
 
         String itemJid = JidGenerator.generateJid("ITEM");
@@ -72,6 +80,8 @@ public class BundleItemStore extends BaseBundleProblemStore {
     }
 
     public void updateItem(String userJid, String problemJid, BundleItem item, String meta, ItemConfig config, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         List<BundleItem> items = new ArrayList<>(getItems(userJid, problemJid));
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).getJid().equals(item.getJid())) {
@@ -89,6 +99,8 @@ public class BundleItemStore extends BaseBundleProblemStore {
     }
 
     public void moveItemUp(String userJid, String problemJid, String itemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         List<BundleItem> items = new ArrayList<>(getItems(userJid, problemJid));
         for (int i = 1; i < items.size(); i++) {
             if (items.get(i).getJid().equals(itemJid)) {
@@ -106,6 +118,8 @@ public class BundleItemStore extends BaseBundleProblemStore {
     }
 
     public void moveItemDown(String userJid, String problemJid, String itemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         List<BundleItem> items = new ArrayList<>(getItems(userJid, problemJid));
         for (int i = 0; i + 1 < items.size(); i++) {
             if (items.get(i).getJid().equals(itemJid)) {
@@ -123,6 +137,8 @@ public class BundleItemStore extends BaseBundleProblemStore {
     }
 
     public void removeItem(String userJid, String problemJid, String itemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         List<BundleItem> items = new ArrayList<>(getItems(userJid, problemJid));
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).getJid().equals(itemJid)) {

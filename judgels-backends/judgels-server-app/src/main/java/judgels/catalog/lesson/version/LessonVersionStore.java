@@ -14,7 +14,6 @@ import judgels.persistence.dao.LessonDao;
 import judgels.persistence.model.LessonModel;
 
 public class LessonVersionStore extends BaseLessonStore {
-    private final Git lessonGit;
     private final LessonDao lessonDao;
 
     @Inject
@@ -24,8 +23,7 @@ public class LessonVersionStore extends BaseLessonStore {
             @ProblemGit Git lessonGit,
             LessonDao lessonDao) {
 
-        super(mapper, lessonFs);
-        this.lessonGit = lessonGit;
+        super(mapper, lessonFs, lessonGit);
         this.lessonDao = lessonDao;
     }
 

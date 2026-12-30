@@ -46,6 +46,7 @@ class LessonStatementApiIntegrationTests extends BaseCatalogApiIntegrationTests 
         assertBadRequest(() -> statementClient.updateStatement(adminToken, lessonJid, "id-ID", statement))
                 .hasMessageContaining("Language 'id-ID' is not enabled. Enabled: en-US.");
         assertThat(statementClient.getStatement(adminToken, lessonJid, "en-US")).isEqualTo(defaultStatement);
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, lessonJid)).isFalse();
     }
 
     @Test
@@ -136,6 +137,7 @@ class LessonStatementApiIntegrationTests extends BaseCatalogApiIntegrationTests 
         assertBadRequest(() -> statementClient.uploadStatementMediaFile(adminToken, lessonJid, file(".hidden", "X")))
                 .hasMessageContaining("Invalid filename: '.hidden'.");
         assertThat(statementClient.getStatementMediaFiles(adminToken, lessonJid).getData()).isEmpty();
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, lessonJid)).isFalse();
     }
 
     @Test

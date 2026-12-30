@@ -8,12 +8,7 @@ import judgels.api.catalog.lesson.Lesson;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 
-/**
- * Guards the endpoints that read or write a lesson's files.
- *
- * A lesson's files are edited in the actor's own clone, which is created on their first write.
- * Every endpoint that writes them must go through {@link #checkCanEdit}, so that none writes to the origin.
- */
+/** Guards the endpoints that read or write a lesson's files. */
 public class LessonAccessChecker {
     private final ActorChecker actorChecker;
     private final LessonRoleChecker roleChecker;
@@ -37,8 +32,6 @@ public class LessonAccessChecker {
         String actorJid = actorChecker.check(authHeader);
         Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canEdit(actorJid, lesson));
-
-        lessonStore.createUserCloneIfNotExists(actorJid, lessonJid);
         return actorJid;
     }
 }

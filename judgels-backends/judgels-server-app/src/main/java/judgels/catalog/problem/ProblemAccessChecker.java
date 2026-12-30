@@ -8,12 +8,7 @@ import judgels.api.catalog.problem.Problem;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 
-/**
- * Guards the endpoints that read or write a problem's files.
- *
- * A problem's files are edited in the actor's own clone, which is created on their first write.
- * Every endpoint that writes them must go through {@link #checkCanEdit}, so that none writes to the origin.
- */
+/** Guards the endpoints that read or write a problem's files. */
 public class ProblemAccessChecker {
     private final ActorChecker actorChecker;
     private final ProblemRoleChecker roleChecker;
@@ -37,8 +32,6 @@ public class ProblemAccessChecker {
         String actorJid = actorChecker.check(authHeader);
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
-
-        problemStore.createUserCloneIfNotExists(actorJid, problemJid);
         return actorJid;
     }
 }

@@ -21,7 +21,6 @@ import judgels.persistence.dao.LessonDao.LessonQueryBuilder;
 import judgels.persistence.model.LessonModel;
 
 public final class LessonStore extends BaseLessonStore {
-    private final Git lessonGit;
     private final LessonDao lessonDao;
 
     @Inject
@@ -31,8 +30,7 @@ public final class LessonStore extends BaseLessonStore {
             @LessonGit Git lessonGit,
             LessonDao lessonDao) {
 
-        super(mapper, lessonFs);
-        this.lessonGit = lessonGit;
+        super(mapper, lessonFs, lessonGit);
         this.lessonDao = lessonDao;
     }
 
@@ -99,15 +97,6 @@ public final class LessonStore extends BaseLessonStore {
         Path root = getCloneDirPath(userJid, lessonJid);
 
         return lessonFs.directoryExists(root);
-    }
-
-    public void createUserCloneIfNotExists(String userJid, String lessonJid) {
-        Path origin = getOriginDirPath(lessonJid);
-        Path root = getCloneDirPath(userJid, lessonJid);
-
-        if (!lessonFs.directoryExists(root)) {
-            lessonGit.clone(origin, root);
-        }
     }
 
     public Map<String, String> translateAllowedSlugsToJids(Optional<String> userJid, Collection<String> slugs) {

@@ -4,10 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Path;
 import judgels.catalog.problem.BaseProblemStore;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 
 public abstract class BaseBundleProblemStore extends BaseProblemStore {
-    protected BaseBundleProblemStore(ObjectMapper mapper, FileSystem fs) {
-        super(mapper, fs);
+    protected BaseBundleProblemStore(ObjectMapper mapper, FileSystem problemFs, Git problemGit) {
+        super(mapper, problemFs, problemGit);
     }
 
     protected Path getItemsDirPath(String userJid, String problemJid) {

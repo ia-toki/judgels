@@ -18,17 +18,23 @@ import judgels.api.catalog.problem.programming.ProblemSkeleton;
 import judgels.catalog.StatementLanguageStatus;
 import judgels.catalog.problem.BaseProblemStore;
 import judgels.catalog.problem.ProblemFs;
+import judgels.catalog.problem.ProblemGit;
 import judgels.catalog.problem.bundle.statement.BundleProblemStatementUtils;
 import judgels.catalog.problem.programming.statement.ProgrammingProblemStatementUtils;
 import judgels.core.fs.FileInfo;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 import judgels.grading.languages.GradingLanguageRegistry;
 import org.apache.commons.io.FilenameUtils;
 
 public class ProblemStatementStore extends BaseProblemStore {
     @Inject
-    public ProblemStatementStore(ObjectMapper mapper, @ProblemFs FileSystem problemFs) {
-        super(mapper, problemFs);
+    public ProblemStatementStore(
+            ObjectMapper mapper,
+            @ProblemFs FileSystem problemFs,
+            @ProblemGit Git problemGit) {
+
+        super(mapper, problemFs, problemGit);
     }
 
     public void initStatements(String problemJid, ProblemType type, String language) {
@@ -67,6 +73,8 @@ public class ProblemStatementStore extends BaseProblemStore {
     }
 
     public void updateStatement(String userJid, String problemJid, String language, ProblemStatement statement) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getStatementTitleFilePath(userJid, problemJid, language), statement.getTitle());
         problemFs.writeToFile(getStatementTextFilePath(userJid, problemJid, language), statement.getText());
     }
@@ -90,6 +98,8 @@ public class ProblemStatementStore extends BaseProblemStore {
     }
 
     public void addStatementLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getStatementAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
 
@@ -100,18 +110,24 @@ public class ProblemStatementStore extends BaseProblemStore {
     }
 
     public void enableStatementLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getStatementAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.ENABLED);
         problemFs.writeToFile(getStatementAvailableLanguagesFilePath(userJid, problemJid), writeObj(availableLanguages));
     }
 
     public void disableStatementLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Map<String, StatementLanguageStatus> availableLanguages = getStatementAvailableLanguages(userJid, problemJid);
         availableLanguages.put(language, StatementLanguageStatus.DISABLED);
         problemFs.writeToFile(getStatementAvailableLanguagesFilePath(userJid, problemJid), writeObj(availableLanguages));
     }
 
     public void makeStatementDefaultLanguage(String userJid, String problemJid, String language) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         problemFs.writeToFile(getStatementDefaultLanguageFilePath(userJid, problemJid), language);
     }
 
@@ -135,16 +151,22 @@ public class ProblemStatementStore extends BaseProblemStore {
     }
 
     public void uploadStatementMediaFile(String userJid, String problemJid, InputStream mediaFile, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, problemJid);
         problemFs.uploadPublicFile(mediaDirPath.resolve(filename), mediaFile);
     }
 
     public void uploadStatementMediaFileZipped(String userJid, String problemJid, InputStream mediaFileZipped) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, problemJid);
         problemFs.uploadZippedFiles(mediaDirPath, mediaFileZipped);
     }
 
     public void deleteAllStatementMediaFiles(String userJid, String problemJid) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaDirPath = getStatementMediaDirPath(userJid, problemJid);
         problemFs.removeFile(mediaDirPath);
         problemFs.createDirectory(mediaDirPath);
@@ -152,6 +174,8 @@ public class ProblemStatementStore extends BaseProblemStore {
     }
 
     public void deleteStatementMediaFile(String userJid, String problemJid, String filename) {
+        createUserCloneIfNotExists(userJid, problemJid);
+
         Path mediaFilePath = getStatementMediaDirPath(userJid, problemJid).resolve(filename);
         problemFs.removeFile(mediaFilePath);
     }

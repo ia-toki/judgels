@@ -5,15 +5,21 @@ import jakarta.inject.Inject;
 import java.io.IOException;
 import judgels.api.catalog.problem.bundle.BundleItemsConfig;
 import judgels.catalog.problem.ProblemFs;
+import judgels.catalog.problem.ProblemGit;
 import judgels.core.fs.FileSystem;
+import judgels.core.git.Git;
 
 public final class BundleProblemStore extends BaseBundleProblemStore {
     private final ObjectMapper mapper;
     private final FileSystem problemFs;
 
     @Inject
-    public BundleProblemStore(ObjectMapper mapper, @ProblemFs FileSystem problemFs) {
-        super(mapper, problemFs);
+    public BundleProblemStore(
+            ObjectMapper mapper,
+            @ProblemFs FileSystem problemFs,
+            @ProblemGit Git problemGit) {
+
+        super(mapper, problemFs, problemGit);
         this.mapper = mapper;
         this.problemFs = problemFs;
     }
