@@ -4,7 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -33,6 +33,7 @@ import judgels.api.contest.ContestsResponse;
 import judgels.contest.contestant.ContestContestantStore;
 import judgels.contest.log.ContestLogger;
 import judgels.contest.module.ContestModuleStore;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.persistence.api.Page;
 import judgels.profile.ProfileStore;
@@ -81,8 +82,8 @@ public class ContestResource {
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
-        checkNotEmpty("slug", data.getSlug());
-        checkNotEmpty("name", data.getName());
+        checkSlugValid(data.getSlug(), contest.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
         contest = contestStore.updateContest(contestJid, data);
 
         contestLogger.log(contestJid, "UPDATE_CONTEST");
@@ -179,6 +180,8 @@ public class ContestResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(contestRoleChecker.canAdminister(actorJid));
+        checkSlugValid(data.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         Contest contest = contestStore.createContest(data);
         moduleStore.setUpStyleModule(contest.getJid(), contest.getStyle());

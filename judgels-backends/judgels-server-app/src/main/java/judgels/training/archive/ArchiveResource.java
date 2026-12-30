@@ -4,7 +4,8 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkNameValid;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -20,6 +21,7 @@ import judgels.api.training.archive.Archive;
 import judgels.api.training.archive.ArchiveCreateData;
 import judgels.api.training.archive.ArchiveUpdateData;
 import judgels.api.training.archive.ArchivesResponse;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 import judgels.user.role.TrainingAdminRoleChecker;
@@ -66,6 +68,8 @@ public class ArchiveResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
+        checkSlugValid(data.getSlug());
+        checkNameValid(data.getName());
 
         return archiveStore.createArchive(data);
     }
@@ -81,10 +85,10 @@ public class ArchiveResource {
             ArchiveUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(archiveStore.getArchiveByJid(archiveJid));
+        Archive archive = checkFound(archiveStore.getArchiveByJid(archiveJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
-        checkNotEmpty("slug", data.getSlug());
-        checkNotEmpty("name", data.getName());
+        checkSlugValid(data.getSlug(), archive.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         return archiveStore.updateArchive(archiveJid, data);
     }

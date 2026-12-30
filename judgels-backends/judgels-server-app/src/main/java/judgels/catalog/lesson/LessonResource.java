@@ -4,7 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -74,6 +74,7 @@ public class LessonResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
 
+        checkSlugValid(data.getSlug());
         CatalogLanguages.checkLanguageValid(data.getInitialLanguage());
         if (lessonStore.lessonExistsBySlug(data.getSlug())) {
             throw LessonErrors.slugAlreadyExists(data.getSlug());
@@ -129,7 +130,7 @@ public class LessonResource {
         String actorJid = actorChecker.check(authHeader);
         Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canEdit(actorJid, lesson));
-        checkNotEmpty("slug", data.getSlug());
+        checkSlugValid(data.getSlug(), lesson.getSlug());
 
         if (data.getSlug().isPresent()) {
             String newSlug = data.getSlug().get();

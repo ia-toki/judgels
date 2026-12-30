@@ -584,7 +584,7 @@ public abstract class BaseJudgelsApiIntegrationTests {
     }
 
     protected static String randomString() {
-        return "string" + (Math.random() * 1000000000);
+        return "string" + (int) (Math.random() * 1000000000);
     }
 
     protected interface ApiCall {

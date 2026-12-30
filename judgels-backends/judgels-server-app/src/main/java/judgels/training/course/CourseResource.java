@@ -4,7 +4,8 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
-import static judgels.core.JudgelsRequestChecks.checkNotEmpty;
+import static judgels.core.JudgelsRequestChecks.checkNameValid;
+import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -25,6 +26,7 @@ import judgels.api.training.course.CourseProgress;
 import judgels.api.training.course.CourseUpdateData;
 import judgels.api.training.course.CoursesResponse;
 import judgels.api.training.curriculum.Curriculum;
+import judgels.core.JudgelsRequestChecks;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
 import judgels.training.curriculum.CurriculumStore;
@@ -82,6 +84,8 @@ public class CourseResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
+        checkSlugValid(data.getSlug());
+        checkNameValid(data.getName());
 
         return courseStore.createCourse(data);
     }
@@ -97,10 +101,10 @@ public class CourseResource {
             CourseUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(courseStore.getCourseByJid(courseJid));
+        Course course = checkFound(courseStore.getCourseByJid(courseJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
-        checkNotEmpty("slug", data.getSlug());
-        checkNotEmpty("name", data.getName());
+        checkSlugValid(data.getSlug(), course.getSlug());
+        data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 
         return courseStore.updateCourse(courseJid, data);
     }
