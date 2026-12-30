@@ -1,5 +1,7 @@
 package judgels;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import io.dropwizard.core.Application;
 import io.dropwizard.core.setup.Bootstrap;
 import io.dropwizard.core.setup.Environment;
@@ -35,7 +37,8 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
     @Override
     public void initialize(Bootstrap<JudgelsServerApplicationConfiguration> bootstrap) {
         JudgelsObjectMappers.configure(bootstrap.getObjectMapper())
-                .registerModule(new PartialUpdateDataJacksonModule());
+                .registerModule(new PartialUpdateDataJacksonModule())
+                .setDefaultSetterInfo(JsonSetter.Value.forContentNulls(Nulls.FAIL));
 
         bootstrap.addBundle(hibernateBundle);
         bootstrap.addBundle(new MultiPartBundle());

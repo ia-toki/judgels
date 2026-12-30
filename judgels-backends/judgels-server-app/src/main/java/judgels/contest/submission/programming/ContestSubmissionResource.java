@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import judgels.api.catalog.problem.ProblemInfo;
+import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.programming.ProblemSubmissionConfig;
 import judgels.api.contest.Contest;
 import judgels.api.contest.module.StyleModuleConfig;
@@ -114,10 +115,12 @@ public class ContestSubmissionResource {
         checkAllowed(submissionRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = submissionRoleChecker.canSupervise(actorJid, contest);
+        Optional<String> userJid = byUserJid(username);
+        checkAllowed(canSupervise || userJid.orElse(actorJid).equals(actorJid));
 
         Page<Submission> submissions = submissionStore.getSubmissions(
                 Optional.of(contest.getJid()),
-                canSupervise ? byUserJid(username) : Optional.of(actorJid),
+                canSupervise ? userJid : Optional.of(actorJid),
                 byProblemJid(contestJid, problemAlias),
                 pageNumber,
                 PAGE_SIZE);
@@ -265,6 +268,7 @@ public class ContestSubmissionResource {
         String problemJid = problem.getProblemJid();
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
         checkAllowed(problemRoleChecker.canSubmit(actorJid, contest, problem, totalSubmissions));
+        problemService.checkProblemType(problemJid, ProblemType.PROGRAMMING);
 
         StyleModuleConfig styleConfig = moduleStore.getStyleModuleConfig(contestJid, contest.getStyle());
         LanguageRestriction contestGradingLanguageRestriction = styleConfig.getGradingLanguageRestriction();

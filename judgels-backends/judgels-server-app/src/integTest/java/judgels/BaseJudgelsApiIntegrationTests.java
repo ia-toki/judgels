@@ -503,10 +503,23 @@ public abstract class BaseJudgelsApiIntegrationTests {
     protected static HttpResponse<String> postJson(String token, String path, String json)
             throws IOException, InterruptedException {
 
+        return sendJson("POST", token, path, json);
+    }
+
+    /** Same as {@link #postJson}, but with a PUT. */
+    protected static HttpResponse<String> putJson(String token, String path, String json)
+            throws IOException, InterruptedException {
+
+        return sendJson("PUT", token, path, json);
+    }
+
+    private static HttpResponse<String> sendJson(String method, String token, String path, String json)
+            throws IOException, InterruptedException {
+
         HttpRequest request = HttpRequest.newBuilder(URI.create(getLocalUrl() + path))
                 .header("Authorization", "Bearer " + token)
                 .header("Content-Type", "application/json")
-                .POST(BodyPublishers.ofString(json))
+                .method(method, BodyPublishers.ofString(json))
                 .build();
         return HttpClient.newHttpClient().send(request, BodyHandlers.ofString());
     }

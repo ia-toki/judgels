@@ -56,6 +56,16 @@ public class ProblemSetProblemStore {
                                 Collectors.toList())));
     }
 
+    public List<String> getBundleProblemJids(String problemSetJid) {
+        return problemDao.selectByProblemSetJid(problemSetJid)
+                .orderBy(ProblemSetProblemModel_.ALIAS, OrderDir.ASC)
+                .all()
+                .stream()
+                .filter(m -> m.type.equals(ProblemType.BUNDLE.name()))
+                .map(m -> m.problemJid)
+                .toList();
+    }
+
     public Optional<ProblemSetProblem> getProblem(String problemSetJid, String problemJid) {
         return problemDao.selectByProblemSetJidAndProblemJid(problemSetJid, problemJid)
                 .map(m -> fromModel(m, getContestJids(m.problemJid)));

@@ -1,5 +1,6 @@
 package judgels.catalog.problem;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.stream.Collectors.toMap;
 import static judgels.catalog.LanguageUtils.simplifyLanguageCode;
 
@@ -70,6 +71,11 @@ public class ProblemService {
 
     public ProblemType getProblemType(String problemJid) {
         return ProblemStore.getProblemType(problemJid);
+    }
+
+    public void checkProblemType(String problemJid, ProblemType type) {
+        ProblemType actualType = getProblemType(problemJid);
+        checkArgument(actualType == type, "The type of the problem is %s, not %s.", actualType, type);
     }
 
     public ProblemInfo getProblem(String problemJid) {

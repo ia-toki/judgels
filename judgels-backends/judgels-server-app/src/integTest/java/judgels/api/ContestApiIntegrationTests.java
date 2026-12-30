@@ -120,6 +120,12 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
                 contestB.getJid(),
                 new ContestUpdateData.Builder().slug("").build()))
                 .hasMessageContaining("Invalid slug: ''");
+
+        assertBadRequest(() -> contestClient.updateContest(
+                adminToken,
+                contestB.getJid(),
+                new ContestUpdateData.Builder().duration(Duration.ofSeconds(-1)).build()))
+                .hasMessageContaining("Field 'duration' cannot be negative.");
     }
 
     @Test

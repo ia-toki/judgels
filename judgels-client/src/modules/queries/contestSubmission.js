@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { contestSubmissionAPI } from '../api/contestSubmission';
-import { NotFoundError } from '../api/error';
+import { ForbiddenError, NotFoundError } from '../api/error';
 import { getGradingLanguageEditorSubmissionFilename } from '../api/gradingLanguage';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -12,7 +12,7 @@ export const contestSubmissionsQueryOptions = (contestJid, params) => {
     queryKey: ['contest', contestJid, 'submissions', 'programming', ...(params ? [params] : [])],
     meta: { persist: false },
     queryFn: () => contestSubmissionAPI.getSubmissions(getToken(), contestJid, username, problemAlias, page),
-    throwOnError: error => error instanceof NotFoundError,
+    throwOnError: error => error instanceof ForbiddenError || error instanceof NotFoundError,
   });
 };
 

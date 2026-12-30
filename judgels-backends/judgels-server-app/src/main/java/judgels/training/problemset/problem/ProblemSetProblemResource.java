@@ -3,6 +3,7 @@ package judgels.training.problemset.problem;
 import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
+import static judgels.core.JudgelsRequestChecks.checkAliasesValid;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
@@ -242,6 +243,7 @@ public class ProblemSetProblemResource {
         Set<String> slugs = data.stream().map(ProblemSetProblemData::getSlug).collect(Collectors.toSet());
 
         checkArgument(data.size() <= 100, "Cannot set more than 100 problems.");
+        checkAliasesValid(aliases);
         checkArgument(aliases.size() == data.size(), "Problem aliases must be unique");
         checkArgument(slugs.size() == data.size(), "Problem slugs must be unique");
 

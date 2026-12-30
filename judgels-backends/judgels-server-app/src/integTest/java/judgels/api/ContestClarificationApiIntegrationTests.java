@@ -58,6 +58,15 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                         .title("Snack")
                         .question("Is snack provided?")
                         .build());
+        assertBadRequest(() -> clarificationClient.createClarification(
+                contestantAToken,
+                contest.getJid(),
+                new ContestClarificationData.Builder()
+                        .topicJid(contest.getJid())
+                        .title("a".repeat(256))
+                        .question("Is snack provided?")
+                        .build()))
+                .hasMessageContaining("The title must contain between 1 and 255 characters.");
 
         assertThat(asked.getUserJid()).isEqualTo(contestantA.getJid());
         assertThat(asked.getTopicJid()).isEqualTo(contest.getJid());

@@ -1,5 +1,6 @@
 package judgels.catalog.problem.setter;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
@@ -78,6 +79,10 @@ public class ProblemSetterResource {
         String actorJid = actorChecker.check(authHeader);
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
+
+        setterUsernamesMap.forEach((role, setterUsernames) -> checkArgument(
+                Set.copyOf(setterUsernames).size() == setterUsernames.size(),
+                "The usernames of a role must be unique: %s", role));
 
         Set<String> usernames = new HashSet<>();
         setterUsernamesMap.values().forEach(usernames::addAll);

@@ -23,6 +23,16 @@ class ProblemTagApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(tagClient.getTopicTags(adminToken, problemJid))
                 .containsExactlyInAnyOrder("topic-graph", "topic-graph: shortest path");
 
+        assertBadRequest(() -> tagClient.setTopicTags(
+                adminToken, problemJid, Set.of("topic-graph", "topic-bogus", "visibility-public")))
+                .hasMessageContaining("Unknown topic tags: topic-bogus, visibility-public");
+        assertThat(tagClient.getTopicTags(adminToken, problemJid))
+                .containsExactlyInAnyOrder("topic-graph", "topic-graph: shortest path");
+
+        executeSql("INSERT INTO sandalphon_problem_tag (problemJid, tag, createdAt) VALUES (?, 'topic-old', NOW())", problemJid);
+        tagClient.setTopicTags(adminToken, problemJid, Set.of("topic-graph", "topic-old"));
+        tagClient.setTopicTags(adminToken, problemJid, Set.of("topic-graph", "topic-graph: shortest path"));
+
         List<ProblemTagCategory> categories = tagClient.getAllTags(adminToken).getData();
         assertThat(categories)
                 .extracting(ProblemTagCategory::getTitle)

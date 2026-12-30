@@ -45,6 +45,12 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         uploadFile("hints.txt", "BETTER HINT");
         assertThat(downloadFile("hints.txt")).isEqualTo("BETTER HINT");
+
+        try (var response = fileClient.downloadFile(contest.getJid(), "bogus.txt")) {
+            assertThat(response.status()).isEqualTo(404);
+            assertThat(new String(response.body().asInputStream().readAllBytes()))
+                    .contains("File 'bogus.txt' not found.");
+        }
     }
 
     @Test

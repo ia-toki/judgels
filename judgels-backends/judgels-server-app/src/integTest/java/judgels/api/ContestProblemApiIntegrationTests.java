@@ -124,6 +124,10 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
                 .hasFieldOrPropertyWithValue("type", ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED);
+
+        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), List.of(
+                new ContestProblemData.Builder().alias("").slug(PROBLEM_1_SLUG).status(OPEN).build())))
+                .hasMessageContaining("Invalid alias: ''");
     }
 
     @Test

@@ -94,10 +94,12 @@ public class ContestItemSubmissionResource {
         checkAllowed(submissionRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = submissionRoleChecker.canSupervise(actorJid, contest);
+        Optional<String> userJid = byUserJid(username);
+        checkAllowed(canSupervise || userJid.orElse(actorJid).equals(actorJid));
 
         Page<ItemSubmission> submissions = submissionStore.getSubmissions(
                 contestJid,
-                canSupervise ? byUserJid(username) : Optional.of(actorJid),
+                canSupervise ? userJid : Optional.of(actorJid),
                 byProblemJid(contestJid, problemAlias),
                 pageNumber,
                 PAGE_SIZE);
@@ -145,7 +147,8 @@ public class ContestItemSubmissionResource {
         Map<String, String> problemAliasesMap = problemStore.getProblemAliasesByJids(contestJid, problemJids);
 
         var itemJids = Lists.transform(submissions.getPage(), ItemSubmission::getItemJid);
-        Map<String, BundleItem> itemsMap = problemService.getItems(problemJids, itemJids);
+        var submittedProblemJids = Lists.transform(submissions.getPage(), ItemSubmission::getProblemJid);
+        Map<String, BundleItem> itemsMap = problemService.getItems(submittedProblemJids, itemJids);
         Map<String, Integer> itemNumbersMap = itemsMap.entrySet().stream()
                 .collect(Collectors.toMap(
                         Map.Entry::getKey,
@@ -183,6 +186,7 @@ public class ContestItemSubmissionResource {
                 problemStore.getProblemByAlias(data.getContainerJid(), data.getProblemAlias()));
         String problemJid = problem.getProblemJid();
         checkAllowed(problemRoleChecker.canSubmit(actorJid, contest, problem, 0));
+        problemService.checkProblemType(problemJid, ProblemType.BUNDLE);
 
         Item item = checkFound("Item", data.getItemJid(), problemService.getItem(problemJid, data.getItemJid()));
 
@@ -222,6 +226,8 @@ public class ContestItemSubmissionResource {
         checkAllowed(submissionRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = submissionRoleChecker.canSupervise(actorJid, contest);
+        String userJid = byUserJid(username).orElse(actorJid);
+        checkAllowed(canSupervise || userJid.equals(actorJid));
 
         ContestProblem problem = checkFound(
                 "Problem", problemAlias, problemStore.getProblemByAlias(contestJid, problemAlias));
@@ -229,8 +235,7 @@ public class ContestItemSubmissionResource {
         List<ItemSubmission> submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(
                 contestJid,
                 problem.getProblemJid(),
-                canSupervise ? byUserJid(username).orElse(actorJid) : actorJid
-        );
+                userJid);
 
         return submissions.stream()
                 .map(ItemSubmission::withoutGrading)
@@ -253,7 +258,8 @@ public class ContestItemSubmissionResource {
         checkAllowed(submissionRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = submissionRoleChecker.canSupervise(actorJid, contest);
-        String userJid = canSupervise ? byUserJid(username).orElse(actorJid) : actorJid;
+        String userJid = byUserJid(username).orElse(actorJid);
+        checkAllowed(canSupervise || userJid.equals(actorJid));
 
         List<? extends ItemSubmission> submissions = submissionStore.getLatestSubmissionsByUserInContainer(
                 contestJid,

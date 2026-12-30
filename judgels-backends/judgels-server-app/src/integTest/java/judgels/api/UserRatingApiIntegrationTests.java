@@ -54,6 +54,15 @@ class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .build());
 
         assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
+
+        assertBadRequest(() -> ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
+                .time(Instant.ofEpochSecond(1000))
+                .eventJid("open-contest-3-jid")
+                .putRatingsMap(budi.getJid(), UserRating.of(10, 20))
+                .putRatingsMap("bogus", UserRating.of(10, 20))
+                .build()))
+                .hasMessageContaining("Users not found: bogus");
+        assertThat(ratingClient.getRatingHistory("budi")).hasSize(1);
     }
 
     @Test

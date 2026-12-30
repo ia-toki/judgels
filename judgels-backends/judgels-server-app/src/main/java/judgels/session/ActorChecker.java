@@ -9,7 +9,6 @@ import java.util.Optional;
 import judgels.api.session.Session;
 import judgels.core.PerRequestActorProvider;
 import judgels.core.api.AuthHeader;
-import org.eclipse.jetty.server.Response;
 
 public class ActorChecker {
     private final SessionStore sessionStore;
@@ -32,11 +31,11 @@ public class ActorChecker {
         PerRequestActorProvider.clearJid();
 
         if (authHeader == null) {
-            throw new NotAuthorizedException(Response.SC_UNAUTHORIZED);
+            throw new NotAuthorizedException("You are not logged in.", "Bearer");
         }
 
         Session session = sessionStore.getSessionByToken(authHeader.getBearerToken())
-                .orElseThrow(() -> new NotAuthorizedException(Response.SC_UNAUTHORIZED));
+                .orElseThrow(() -> new NotAuthorizedException("You are not logged in.", "Bearer"));
 
         String actorJid = session.getUserJid();
 

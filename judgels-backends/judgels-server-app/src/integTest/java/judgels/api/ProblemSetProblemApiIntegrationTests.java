@@ -74,6 +74,25 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
     }
 
     @Test
+    void set_problems__bad_request() throws Exception {
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("A", PROBLEM_1_SLUG)));
+        List<ProblemSetProblem> problems = getProblems(problemSet);
+
+        for (String alias : List.of("", "A B", "A".repeat(21))) {
+            assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                    problemSetProblemData(alias, PROBLEM_1_SLUG))))
+                    .hasMessageContaining("Invalid alias: '" + alias + "'");
+        }
+
+        var response = putJson(adminToken, "/api/v2/problemsets/" + problemSet.getJid() + "/problems", "[null]");
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("Field '[0]' cannot be null.").doesNotContain("send an empty string");
+
+        assertThat(getProblems(problemSet)).isEqualTo(problems);
+    }
+
+    @Test
     void set_problems__type() {
         ProblemSetProblemData problemWithoutType =
                 new ProblemSetProblemData.Builder().alias("A").slug(PROBLEM_3_SLUG).build();

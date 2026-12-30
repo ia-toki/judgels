@@ -126,6 +126,13 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
                 .canSupervise(false)
                 .canManage(false)
                 .build());
+
+        var params = new ContestSubmissionClient.GetSubmissionsParams();
+        params.username = CONTESTANT_A;
+        assertThat(submissionClient.getSubmissions(contestantAToken, contest.getJid(), params).getData().getPage())
+                .hasSize(1);
+        params.username = CONTESTANT_B;
+        assertForbidden(() -> submissionClient.getSubmissions(contestantAToken, contest.getJid(), params));
     }
 
     @Test
@@ -224,6 +231,10 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
 
         assertPermitted(submitting(ADMIN, "A"));
         assertNotFound(submitting(ADMIN, "bogus"));
+        assertBadRequest(submitting(ADMIN, "C")).hasMessageContaining("The type of the problem is BUNDLE");
+        assertBadRequest(() -> submissionClient.createSubmission(
+                adminToken, contest.getJid(), "A", "bogus", sourceFile("ac.cpp")))
+                .hasMessageContaining("Unknown grading language: 'bogus'");
         assertPermitted(submitting(MANAGER, "A"));
         assertForbidden(submitting(SUPERVISOR, "A")).hasMessageContaining("You are not a contestant");
         assertForbidden(submitting(CONTESTANT, "A")).hasMessageContaining("Contest has not started yet.");

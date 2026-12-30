@@ -57,6 +57,17 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
                 new ContestAnnouncementData.Builder().from(publishedData).status(DRAFT).build());
         assertThat(getAnnouncements(CONTESTANT)).isEmpty();
 
+        for (String title : List.of("", "a".repeat(256))) {
+            assertBadRequest(() -> createAnnouncement(title, PUBLISHED))
+                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
+            assertBadRequest(() -> announcementClient.updateAnnouncement(
+                    managerToken,
+                    contest.getJid(),
+                    draft.getJid(),
+                    new ContestAnnouncementData.Builder().from(publishedData).title(title).build()))
+                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
+        }
+
         Contest otherContest = buildContestWithRoles().build();
         assertNotFound(() -> announcementClient
                 .updateAnnouncement(managerToken, otherContest.getJid(), draft.getJid(), publishedData));

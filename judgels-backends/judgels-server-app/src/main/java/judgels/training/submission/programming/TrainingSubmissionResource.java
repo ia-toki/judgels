@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import judgels.api.catalog.problem.ProblemInfo;
+import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.programming.ProblemSubmissionConfig;
 import judgels.api.profile.Profile;
 import judgels.api.submission.programming.Submission;
@@ -248,6 +249,7 @@ public class TrainingSubmissionResource {
 
         checkContainerFound(containerJid);
         String problemJid = getProblemJidByAlias(containerJid, problemAlias);
+        problemService.checkProblemType(problemJid, ProblemType.PROGRAMMING);
 
         SubmissionData data = new SubmissionData.Builder()
                 .problemJid(problemJid)

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.ItemType;
+import judgels.api.catalog.problem.bundle.StatementItemConfig;
 import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemSubmissionData;
@@ -26,6 +27,7 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     private ProblemSet problemSet;
 
     private Problem problem;
+    private String statementJid;
     private String choiceJid;
     private String shortAnswerJid;
 
@@ -33,6 +35,8 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     void before() {
         problem = createBundleProblem(ADMIN, randomString());
         updateProblemStatement(ADMIN, problem, "Quiz", "text");
+        statementJid = createBundleProblemItem(
+                ADMIN, problem, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder().statement("text").build());
         choiceJid = createBundleProblemItem(
                 ADMIN, problem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(4, -1, "a"));
         shortAnswerJid = createBundleProblemItem(
@@ -40,6 +44,7 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
 
         problemSet = createProblemSet(createArchive("archive"), "problem-set");
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("A", PROBLEM_1_SLUG),
                 new ProblemSetProblemData.Builder().alias("C").slug(problem.getSlug()).type(BUNDLE).build()));
     }
 
@@ -64,11 +69,17 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         assertThat(summary.getSubmissionsByItemJid()).containsOnlyKeys(choiceJid);
         assertThat(summary.getConfig().getCanManage()).isFalse();
 
+        assertThat(submissionClient.getItemSubmissionSummary(userAToken, problemSet.getJid(), null)).isEqualTo(summary);
+
         submit(USER_A, choiceJid, "");
         assertThat(getLatestAnswers(USER_A, null)).isEmpty();
         assertThat(getSummary(USER_A, null).getSubmissionsByItemJid()).isEmpty();
 
         assertNotFound(() -> submit(USER_A, "bogus", choiceJid, "a"));
+        assertBadRequest(() -> submit(USER_A, "A", choiceJid, "a"))
+                .hasMessageContaining("The type of the problem is PROGRAMMING");
+        assertBadRequest(() -> submit(USER_A, statementJid, "a"))
+                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
 
         var params = new TrainingItemSubmissionClient.GetItemSubmissionSummaryParams();
         params.problemAlias = "bogus";
@@ -98,6 +109,12 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
                 .isEqualTo(Map.of(choiceJid, ItemType.MULTIPLE_CHOICE, shortAnswerJid, ItemType.SHORT_ANSWER));
         assertThat(response.getConfig().getCanManage()).isFalse();
 
+        for (String username : List.of(ADMIN, USER_B, GUEST)) {
+            assertThat(submissionClient.getItemSubmissions(tokenOf(username), problemSet.getJid(), null).getData())
+                    .as(username)
+                    .isEqualTo(response.getData());
+        }
+
         var params = new TrainingItemSubmissionClient.GetItemSubmissionsParams();
         params.username = USER_B;
         response = submissionClient.getItemSubmissions(adminToken, problemSet.getJid(), params);
@@ -115,8 +132,13 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         assertThat(getSummary(ADMIN, USER_A).getProfile().getUsername()).isEqualTo(USER_A);
         assertThat(getSummary(ADMIN, USER_A).getConfig().getCanManage()).isTrue();
 
-        assertThat(getLatestAnswers(USER_B, USER_A)).isEmpty();
-        assertThat(getSummary(USER_B, USER_A).getProfile().getUsername()).isEqualTo(USER_B);
+        assertThat(getLatestAnswers(USER_A, USER_A)).containsOnlyKeys(choiceJid);
+        assertThat(getSummary(USER_A, USER_A).getProfile().getUsername()).isEqualTo(USER_A);
+
+        assertForbidden(() -> getLatestAnswers(USER_B, USER_A));
+        assertForbidden(() -> getLatestAnswers(GUEST, USER_A));
+        assertForbidden(() -> getSummary(USER_B, USER_A));
+        assertNotFound(() -> getSummary(USER_B, "bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -156,6 +178,8 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         var params = new TrainingItemSubmissionClient.RegradeItemSubmissionsParams();
         params.containerJid = problemSet.getJid();
 
+        assertAccess(token -> submissionClient.getItemSubmissions(token, problemSet.getJid(), null))
+                .permitted(ADMIN, USER_A, USER_B, GUEST);
         assertAccess(
                 token -> submissionClient.regradeItemSubmission(token, submissionJid),
                 token -> submissionClient.regradeItemSubmissions(token, params))

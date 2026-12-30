@@ -1,10 +1,12 @@
 package judgels.catalog.problem.tag;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 
+import com.google.common.collect.Sets;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -17,6 +19,7 @@ import jakarta.ws.rs.Produces;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.tag.ProblemTagCategory;
@@ -115,6 +118,10 @@ public class ProblemTagResource {
         String actorJid = actorChecker.check(authHeader);
         Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
+
+        Set<String> knownTags = Sets.union(Set.copyOf(ProblemTags.TOPIC_TAGS), tagStore.findTopicTags(problemJid));
+        Set<String> unknownTags = Sets.difference(topicTags, knownTags);
+        checkArgument(unknownTags.isEmpty(), "Unknown topic tags: %s", String.join(", ", new TreeSet<>(unknownTags)));
 
         tagStore.updateTopicTags(problemJid, topicTags);
     }

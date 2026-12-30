@@ -9,6 +9,7 @@ import judgels.api.catalog.problem.programming.ProblemSubmissionConfig;
 import judgels.grading.api.LanguageRestriction;
 import judgels.grading.api.OutputOnlyOverrides;
 import judgels.grading.api.SubmissionSource;
+import judgels.grading.languages.GradingLanguageRegistry;
 
 public class SubmissionUtils {
     private SubmissionUtils() {}
@@ -23,6 +24,10 @@ public class SubmissionUtils {
             String gradingEngine,
             String gradingLanguage,
             LanguageRestriction restriction) {
+
+        Set<String> knownLanguages = GradingLanguageRegistry.getInstance().getLanguages().keySet();
+        checkArgument(knownLanguages.contains(gradingLanguage),
+                "Unknown grading language: '%s'. Known: %s.", gradingLanguage, String.join(", ", knownLanguages));
 
         boolean allowed;
         if (gradingEngine.startsWith(OutputOnlyOverrides.KEY)) {
