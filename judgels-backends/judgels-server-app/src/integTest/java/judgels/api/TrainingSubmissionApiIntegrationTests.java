@@ -103,6 +103,13 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
         assertThat(response.getProblemNamesMap()).containsEntry(problem1.getJid(), "Problem 1");
         assertThat(response.getContainerNamesMap()).isEqualTo(Map.of(problemSet.getJid(), "problem-set"));
         assertThat(response.getContainerPathsMap()).isEqualTo(Map.of(problemSet.getJid(), List.of("problem-set")));
+
+        var params = new TrainingSubmissionClient.GetSubmissionsParams();
+        params.problemAlias = "A";
+        assertBadRequest(() -> submissionClient.getSubmissions(userAToken, params))
+                .hasMessageContaining("containerJid is required");
+        assertBadRequest(() -> submissionClient.regradeSubmissions(adminToken, params))
+                .hasMessageContaining("containerJid is required");
     }
 
     @Test
