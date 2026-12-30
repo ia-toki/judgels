@@ -12,6 +12,14 @@ public class JudgelsRequestChecks {
         return obj.orElseThrow(NotFoundException::new);
     }
 
+    /** Checks a query param or a field of a multipart form, which is null when it is not given. */
+    public static <T> T checkRequired(String name, T value) {
+        if (value == null) {
+            throw new BadRequestException(name + " is required");
+        }
+        return value;
+    }
+
     public static void checkAllowed(boolean allowed) {
         if (!allowed) {
             throw new ForbiddenException();

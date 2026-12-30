@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -162,9 +163,7 @@ public class ProblemGradingResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());
 
         programmingProblemStore.uploadGradingTestDataFile(actorJid, problemJid, fileStream, fileDetails.getFileName());
@@ -181,9 +180,7 @@ public class ProblemGradingResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
 
         programmingProblemStore.uploadGradingTestDataFileZipped(actorJid, problemJid, fileStream);
     }
@@ -256,9 +253,7 @@ public class ProblemGradingResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());
 
         programmingProblemStore.uploadGradingHelperFile(actorJid, problemJid, fileStream, fileDetails.getFileName());
@@ -275,9 +270,7 @@ public class ProblemGradingResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
 
         programmingProblemStore.uploadGradingHelperFileZipped(actorJid, problemJid, fileStream);
     }

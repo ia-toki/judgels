@@ -7,6 +7,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.io.Files;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -98,6 +99,7 @@ public class UserAvatarResource {
 
         User user = checkFound(userStore.getUserByJid(userJid));
 
+        checkRequired("file", fileStream);
         String extension = Files.getFileExtension(fileDetails.getFileName());
         String destFilename = user.getJid() + "-" + RandomCodeGenerator.newCode() + "." + extension;
 

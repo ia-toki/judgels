@@ -36,14 +36,18 @@ import judgels.api.user.UserUpdateData;
 import judgels.api.user.UsersImportResponse;
 import judgels.api.user.UsersResponse;
 import judgels.core.api.AuthHeader;
+import judgels.persistence.Model_;
 import judgels.persistence.api.OrderDir;
 import judgels.persistence.api.Page;
+import judgels.persistence.model.UserModel_;
 import judgels.session.ActorChecker;
 import judgels.session.SessionStore;
 
 @Path("/api/v2/users")
 public class UserResource {
     private static final int PAGE_SIZE = 250;
+    private static final List<String> ORDER_BY_COLUMNS =
+            List.of(Model_.ID, UserModel_.USERNAME, UserModel_.EMAIL, Model_.CREATED_AT);
 
     @Inject protected ActorChecker actorChecker;
     @Inject protected UserRoleChecker roleChecker;
@@ -131,6 +135,10 @@ public class UserResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
+
+        orderBy.ifPresent(column -> checkArgument(
+                ORDER_BY_COLUMNS.contains(column),
+                "Unknown orderBy: '%s'. Allowed: %s.", column, String.join(", ", ORDER_BY_COLUMNS)));
 
         Page<User> users = userStore.getUsers(term, pageNumber, PAGE_SIZE, orderBy, orderDir);
 

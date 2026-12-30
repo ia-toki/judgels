@@ -74,6 +74,10 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertThat(users.getTotalCount()).isEqualTo(2);
         assertThat(users.getPage()).extracting(User::getJid).containsExactly(hana.getJid(), johan.getJid());
+
+        params.orderBy = "bogus";
+        assertBadRequest(() -> userClient.getUsers(adminToken, params))
+                .hasMessageContaining("Unknown orderBy: 'bogus'");
     }
 
     @Test
