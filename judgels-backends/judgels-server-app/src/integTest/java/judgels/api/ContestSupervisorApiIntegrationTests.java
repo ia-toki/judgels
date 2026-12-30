@@ -63,6 +63,7 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
         assertAccess(
                 token -> supervisorClient.addSupervisors(token, contest.getJid(), addData),
                 token -> supervisorClient.removeSupervisors(token, contest.getJid(), usersRemoveData(USER_A)))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }
@@ -70,6 +71,7 @@ class ContestSupervisorApiIntegrationTests extends BaseContestApiIntegrationTest
     @Test
     void get_supervisors__access() {
         assertAccess(token -> supervisorClient.getSupervisors(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR);
     }

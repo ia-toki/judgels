@@ -32,14 +32,7 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
     }
 
     @Test
-    void submit_get_graded_regrade_submission() {
-        assertNotFound(() -> submit(USER_A, "bogus", "ac.cpp"));
-        assertBadRequest(() -> submit(USER_A, "C", "ac.cpp"))
-                .hasMessageContaining("The type of the problem is BUNDLE");
-        assertBadRequest(() -> submissionClient.createSubmission(
-                userAToken, problemSet.getJid(), "A", "bogus", sourceFile("ac.cpp")))
-                .hasMessageContaining("Unknown grading language: 'bogus'");
-
+    void create_get_regrade_submission() {
         Submission submission = submit(USER_A, "A", "wa-40.cpp");
         assertThat(submission.getUserJid()).isEqualTo(userA.getJid());
         assertThat(submission.getProblemJid()).isEqualTo(problem1.getJid());
@@ -98,9 +91,6 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
         assertThat(submissionClient.getSubmissions(userAToken, params(null, "B")).getData().getPage())
                 .extracting(Submission::getJid)
                 .containsExactly(submissionB.getJid());
-
-        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params("bogus", null)));
-        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params(null, "bogus")));
     }
 
     @Test
@@ -114,32 +104,69 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
         assertThat(response.getProblemNamesMap()).containsEntry(problem1.getJid(), "Problem 1");
         assertThat(response.getContainerNamesMap()).isEqualTo(Map.of(problemSet.getJid(), "problem-set"));
         assertThat(response.getContainerPathsMap()).isEqualTo(Map.of(problemSet.getJid(), List.of("problem-set")));
+    }
 
+    @Test
+    void create_submission__bad_request() {
+        assertBadRequest(() -> submit(USER_A, "C", "ac.cpp"))
+                .hasMessageContaining("The type of the problem is BUNDLE");
+        assertBadRequest(() -> submissionClient.createSubmission(
+                userAToken, problemSet.getJid(), "A", "bogus", sourceFile("ac.cpp")))
+                .hasMessageContaining("Unknown grading language: 'bogus'");
+
+        assertThat(submissionClient.getSubmissions(userAToken, params(null, null)).getData().getPage()).isEmpty();
+    }
+
+    @Test
+    void create_submission__not_found() {
+        assertNotFound(() -> submit(USER_A, "bogus", "ac.cpp")).hasMessageContaining("Problem 'bogus' not found.");
+    }
+
+    @Test
+    void get_regrade_submissions__bad_request() {
         var params = new TrainingSubmissionClient.GetSubmissionsParams();
         params.problemAlias = "A";
+
         assertBadRequest(() -> submissionClient.getSubmissions(userAToken, params))
                 .hasMessageContaining("containerJid is required");
         assertBadRequest(() -> submissionClient.regradeSubmissions(adminToken, params))
                 .hasMessageContaining("containerJid is required");
-
-        params.problemAlias = null;
-        params.problemJid = "bogus";
-        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params));
-
-        params.problemJid = null;
-        params.containerJid = "bogus";
-        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params));
     }
 
     @Test
-    void access() {
+    void get_submissions__not_found() {
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params("bogus", null)))
+                .hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params(null, "bogus")))
+                .hasMessageContaining("Problem 'bogus' not found.");
+
+        var params = new TrainingSubmissionClient.GetSubmissionsParams();
+        params.problemJid = "bogus";
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params))
+                .hasMessageContaining("Problem 'bogus' not found.");
+
+        params.problemJid = null;
+        params.containerJid = "bogus";
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params))
+                .hasMessageContaining("Chapter 'bogus' not found.");
+    }
+
+    @Test
+    void get_submission__access() {
         String submissionJid = submit(USER_A, "A", "ac.cpp").getJid();
 
         assertAccess(token -> submissionClient.getSubmission(token, submissionJid))
                 .permitted(ADMIN, USER_A, USER_B, GUEST);
+    }
+
+    @Test
+    void regrade_submissions__access() {
+        String submissionJid = submit(USER_A, "A", "ac.cpp").getJid();
+
         assertAccess(
                 token -> submissionClient.regradeSubmission(token, submissionJid),
                 token -> submissionClient.regradeSubmissions(token, params(null, null)))
+                .unauthorized(GUEST)
                 .forbidden(USER_A, USER_B)
                 .permitted(ADMIN);
     }

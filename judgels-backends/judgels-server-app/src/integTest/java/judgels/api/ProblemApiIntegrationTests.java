@@ -82,9 +82,11 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         Problem problem = createProblem(ADMIN, "problem-b");
 
         assertBadRequest(() -> createProblem(ADMIN, "problem-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Problem slug 'problem-a' already exists.");
         assertBadRequest(() -> problemClient.updateProblem(adminToken, problem.getJid(), updateData("problem-a")))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Problem slug 'problem-a' already exists.");
         assertBadRequest(() -> createProblem(ADMIN, "problem-c", "bogus"))
                 .hasMessageContaining("Unknown grading engine: 'bogus'. Allowed: Batch, ")
                 .hasMessageContaining(", Bundle.");
@@ -95,6 +97,10 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .initialLanguage("bogus")
                 .build()))
                 .hasMessageContaining("Unknown language: 'bogus'.");
+
+        assertThat(problemClient.getProblems(adminToken, new GetProblemsParams()).getData().getPage())
+                .extracting(Problem::getSlug)
+                .containsExactly("problem-b", "problem-a");
     }
 
     @Test
@@ -127,7 +133,17 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void create_get_problems__access() {
+        assertAccess(
+                token -> problemClient.createProblem(token, createData(randomString())),
+                token -> problemClient.getProblems(token, new GetProblemsParams()))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN, WRITER);
+    }
+
+    @Test
+    void update_get_problem__access() {
         Problem problem = createProblem(AUTHOR, "problem");
         assertThat(problem.getAuthorJid()).isNotEqualTo(admin.getJid());
 
@@ -135,18 +151,14 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 token -> problemClient.getProblem(token, problem.getJid()),
                 token -> problemClient.getProblemPermissions(token, problem.getJid()),
                 token -> problemClient.updateProblem(token, problem.getJid(), updateData("problem")))
+                .unauthorized(GUEST)
                 .forbidden(USER, WRITER)
                 .permitted(ADMIN, AUTHOR);
 
         assertAccess(token -> problemClient.getProblemBySlug(token, "problem"))
+                .unauthorized(GUEST)
                 .notFound(USER, WRITER)
                 .permitted(ADMIN, AUTHOR);
-
-        assertAccess(
-                token -> problemClient.createProblem(token, createData(randomString())),
-                token -> problemClient.getProblems(token, new GetProblemsParams()))
-                .forbidden(USER)
-                .permitted(ADMIN, WRITER);
 
         assertThat(problemClient.getProblemPermissions(adminToken, problem.getJid()).getCanManage()).isTrue();
         assertThat(problemClient.getProblemPermissions(tokenOf(AUTHOR), problem.getJid()).getCanManage()).isTrue();

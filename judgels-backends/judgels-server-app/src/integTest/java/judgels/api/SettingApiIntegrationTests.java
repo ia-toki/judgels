@@ -154,37 +154,34 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void update_settings__bad_request() {
+    void update_settings__bad_request() throws Exception {
         Settings before = settingClient.getSettings(adminToken);
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
                 .app(new AppSettingsUpdateData.Builder().name("").build())
-                .build()));
+                .build()))
+                .hasMessageContaining("App name cannot be empty");
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
                 .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
                         .recaptchaEnabled(true)
                         .build())
-                .build()));
+                .build()))
+                .hasMessageContaining("reCAPTCHA cannot be enabled without the recaptcha config");
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
                 .trainingAccountRegistration(new TrainingAccountRegistrationSettingsUpdateData.Builder()
                         .activationEmailTemplate(new EmailTemplateUpdateData.Builder().body("No code").build())
                         .build())
-                .build()));
+                .build()))
+                .hasMessageContaining("Email body must contain {{emailCode}}");
 
         assertBadRequest(() -> settingClient.updateSettings(adminToken, new SettingUpdateData.Builder()
                 .trainingAccountPasswordReset(new TrainingAccountPasswordResetSettingsUpdateData.Builder()
                         .requestEmailTemplate(new EmailTemplateUpdateData.Builder().body("No code").build())
                         .build())
-                .build()));
-
-        assertThat(settingClient.getSettings(adminToken)).isEqualTo(before);
-    }
-
-    @Test
-    void update_settings__null() throws Exception {
-        Settings before = settingClient.getSettings(adminToken);
+                .build()))
+                .hasMessageContaining("Email body must contain {{emailCode}}");
 
         String path = "/api/v2/settings";
         assertNullRejected(adminToken, path, "{\"app\": null}", "app");
@@ -199,10 +196,11 @@ class SettingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void update_get_settings__access() {
         assertAccess(
                 token -> settingClient.getSettings(token),
                 token -> settingClient.updateSettings(token, new SettingUpdateData.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

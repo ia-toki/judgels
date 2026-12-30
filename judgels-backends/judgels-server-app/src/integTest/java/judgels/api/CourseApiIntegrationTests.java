@@ -39,20 +39,24 @@ class CourseApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
     @Test
     void create_update_course__bad_request() {
-        createCourse("course-a");
+        Course courseA = createCourse("course-a");
         Course courseB = createCourse("course-b");
 
         assertBadRequest(() -> createCourse("course-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Course slug 'course-a' already exists.");
         assertBadRequest(() -> courseClient.updateCourse(
                 adminToken,
                 courseB.getJid(),
                 new CourseUpdateData.Builder().slug("course-a").build()))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Course slug 'course-a' already exists.");
+
+        assertThat(courseClient.getCourses(userToken).getData()).containsExactlyInAnyOrder(courseA, courseB);
     }
 
     @Test
-    void access() {
+    void create_update_course__access() {
         Course course = createCourse("course");
 
         assertAccess(
@@ -61,6 +65,7 @@ class CourseApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                         .name("Course")
                         .build()),
                 token -> courseClient.updateCourse(token, course.getJid(), new CourseUpdateData.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

@@ -45,7 +45,10 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         uploadFile("hints.txt", "BETTER HINT");
         assertThat(downloadFile("hints.txt")).isEqualTo("BETTER HINT");
+    }
 
+    @Test
+    void download_file__not_found() throws IOException {
         try (var response = fileClient.downloadFile(contest.getJid(), "bogus.txt")) {
             assertThat(response.status()).isEqualTo(404);
             assertThat(new String(response.body().asInputStream().readAllBytes()))
@@ -54,30 +57,30 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void upload_file__access() {
+    void upload_get_files__forbidden() {
         disableModule(contest, FILE);
 
         var file = file("filename", "");
-        AccessAssert uploadFile = assertAccess(token -> fileClient.uploadFile(token, contest.getJid(), file));
+        assertAccess(
+                token -> fileClient.uploadFile(token, contest.getJid(), file),
+                token -> fileClient.getFiles(token, contest.getJid()))
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+    }
 
-        uploadFile.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+    @Test
+    void upload_file__access() {
+        var file = file("filename", "");
 
-        enableModule(contest, FILE);
-        uploadFile
+        assertAccess(token -> fileClient.uploadFile(token, contest.getJid(), file))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
 
     @Test
     void get_files__access() {
-        disableModule(contest, FILE);
-
-        AccessAssert getFiles = assertAccess(token -> fileClient.getFiles(token, contest.getJid()));
-
-        getFiles.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
-
-        enableModule(contest, FILE);
-        getFiles
+        assertAccess(token -> fileClient.getFiles(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
     }

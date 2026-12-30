@@ -34,20 +34,24 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
     @Test
     void create_update_chapter__bad_request() {
-        createChapter("chapter-a");
+        Chapter chapterA = createChapter("chapter-a");
         Chapter chapterB = createChapter("chapter-b");
 
         assertBadRequest(() -> createChapter("chapter-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Chapter slug 'chapter-a' already exists.");
         assertBadRequest(() -> chapterClient.updateChapter(
                 adminToken,
                 chapterB.getJid(),
                 new ChapterUpdateData.Builder().slug("chapter-a").build()))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Chapter slug 'chapter-a' already exists.");
+
+        assertThat(chapterClient.getChapters(adminToken).getData()).containsExactlyInAnyOrder(chapterA, chapterB);
     }
 
     @Test
-    void access() {
+    void create_update_get_chapter__access() {
         Chapter chapter = createChapter("chapter");
 
         assertAccess(
@@ -58,6 +62,7 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 token -> chapterClient.updateChapter(token, chapter.getJid(), new ChapterUpdateData.Builder().build()),
                 token -> chapterClient.getChapters(token),
                 token -> chapterClient.getChapterBySlug(token, "chapter"))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

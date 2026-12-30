@@ -68,9 +68,10 @@ class ProblemPartnerApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, "caca", "dudi")))
                 .hasFieldOrPropertyWithValue("type", PARTNER_USERNAMES_NOT_WRITERS)
-                .hasMessageContaining("caca, dudi");
+                .hasMessageContaining("Users are not problem writers: caca, dudi");
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, "bogus")))
-                .hasFieldOrPropertyWithValue("type", PARTNER_USERNAMES_NOT_FOUND);
+                .hasFieldOrPropertyWithValue("type", PARTNER_USERNAMES_NOT_FOUND)
+                .hasMessageContaining("Users not found: bogus");
         assertBadRequest(() -> partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI, ANDI)))
                 .hasMessageContaining("Partner usernames must be unique");
 
@@ -82,13 +83,14 @@ class ProblemPartnerApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void set_get_partners__access() {
         String problemJid = createProblem(ADMIN, "access-problem").getJid();
         partnerClient.setPartners(adminToken, problemJid, partnersData(ANDI));
 
         assertAccess(
                 token -> partnerClient.getPartners(token, problemJid),
                 token -> partnerClient.setPartners(token, problemJid, partnersData(ANDI)))
+                .unauthorized(GUEST)
                 .forbidden(USER, ANDI)
                 .permitted(ADMIN);
     }

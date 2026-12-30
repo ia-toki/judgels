@@ -47,9 +47,7 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
     }
 
     @Test
-    void ask_answer_clarification() {
-        assertBadRequest(() -> ask(CONTESTANT_A, "bogus")).hasMessageContaining("Topic 'bogus' is neither");
-
+    void create_answer_clarification() {
         ContestClarification asked = clarificationClient.createClarification(
                 contestantAToken,
                 contest.getJid(),
@@ -58,15 +56,6 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                         .title("Snack")
                         .question("Is snack provided?")
                         .build());
-        assertBadRequest(() -> clarificationClient.createClarification(
-                contestantAToken,
-                contest.getJid(),
-                new ContestClarificationData.Builder()
-                        .topicJid(contest.getJid())
-                        .title("a".repeat(256))
-                        .question("Is snack provided?")
-                        .build()))
-                .hasMessageContaining("The title must contain between 1 and 255 characters.");
 
         assertThat(asked.getUserJid()).isEqualTo(contestantA.getJid());
         assertThat(asked.getTopicJid()).isEqualTo(contest.getJid());
@@ -85,10 +74,6 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
 
         assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
         assertThat(getClarifications(CONTESTANT_B)).isEmpty();
-
-        assertBadRequest(() -> answer(answered, "No!"))
-                .hasFieldOrPropertyWithValue("type", ContestErrors.CLARIFICATION_ALREADY_ANSWERED);
-        assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
     }
 
     @Test
@@ -141,21 +126,29 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
 
         assertThat(getClarificationsWithStatus(ASKED)).containsExactly(asked2, asked1);
         assertThat(getClarificationsWithStatus(ANSWERED)).containsExactly(answered2, answered1);
-
-        var params = new ContestClarificationClient.GetClarificationsParams();
-        params.status = "BOGUS";
-        assertBadRequest(() -> clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params));
     }
 
     @Test
-    void create_clarification__access() {
+    void create_clarification__bad_request() {
+        assertBadRequest(() -> ask(CONTESTANT_A, "bogus")).hasMessageContaining("Topic 'bogus' is neither");
+        assertBadRequest(() -> clarificationClient.createClarification(
+                contestantAToken,
+                contest.getJid(),
+                new ContestClarificationData.Builder()
+                        .topicJid(contest.getJid())
+                        .title("a".repeat(256))
+                        .question("Is snack provided?")
+                        .build()))
+                .hasMessageContaining("The title must contain between 1 and 255 characters.");
+
+        assertThat(getClarifications(CONTESTANT_A)).isEmpty();
+    }
+
+    @Test
+    void create_clarification__forbidden() {
         contest = createUpcomingContest();
 
-        AccessAssert createClarification = assertAccess(
-                token -> clarificationClient.createClarification(
-                        token,
-                        contest.getJid(),
-                        clarificationData(contest.getJid())));
+        AccessAssert createClarification = assertAccessToCreate();
 
         contestClient.updateContest(adminToken, contest.getJid(), new ContestUpdateData.Builder()
                 .beginTime(Instant.now().minus(Duration.ofHours(3)))
@@ -164,10 +157,6 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
         createClarification.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
 
         enableModule(contest, CLARIFICATION);
-        createClarification
-                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, USER)
-                .permitted(CONTESTANT);
-
         enableModule(contest, PAUSE);
         createClarification.forbidden(CONTESTANT);
         disableModule(contest, PAUSE);
@@ -187,6 +176,46 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
     }
 
     @Test
+    void answer_clarification__bad_request() {
+        ContestClarification answered = answer(ask(CONTESTANT_A, contest.getJid()), "Yes!");
+
+        assertBadRequest(() -> answer(answered, "No!"))
+                .hasFieldOrPropertyWithValue("type", ContestErrors.CLARIFICATION_ALREADY_ANSWERED)
+                .hasMessageContaining("The clarification has already been answered.");
+
+        assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
+    }
+
+    @Test
+    void get_clarifications__bad_request() {
+        var params = new ContestClarificationClient.GetClarificationsParams();
+        params.status = "BOGUS";
+
+        assertBadRequest(() -> clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params))
+                .hasMessageContaining("Query param 'status' has an invalid value");
+    }
+
+    @Test
+    void get_clarifications__forbidden() {
+        disableModule(contest, CLARIFICATION);
+
+        assertAccess(token -> clarificationClient.getClarifications(token, contest.getJid(), null))
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+    }
+
+    @Test
+    void create_clarification__access() {
+        contest = createUpcomingContest();
+        beginContest(contest);
+        enableModule(contest, CLARIFICATION);
+
+        assertAccessToCreate()
+                .unauthorized(GUEST)
+                .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, USER)
+                .permitted(CONTESTANT);
+    }
+
+    @Test
     void answer_clarification__access() {
         contest = createUpcomingContest();
         beginContest(contest);
@@ -197,6 +226,7 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                 contest.getJid(),
                 ask(CONTESTANT, contest.getJid()).getJid(),
                 new ContestClarificationAnswerData.Builder().answer("answer").build()))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
@@ -209,10 +239,9 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                 token -> clarificationClient.getClarifications(token, contest.getJid(), null));
 
         beginContest(contest);
-        getClarifications.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
-
         enableModule(contest, CLARIFICATION);
         getClarifications
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
 
@@ -220,6 +249,13 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
         getClarifications
                 .forbidden(CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
+    }
+
+    private AccessAssert assertAccessToCreate() {
+        return assertAccess(token -> clarificationClient.createClarification(
+                token,
+                contest.getJid(),
+                clarificationData(contest.getJid())));
     }
 
     private List<ContestClarification> getClarifications(String username) {

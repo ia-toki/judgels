@@ -41,12 +41,6 @@ class UserInfoApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(updatedInfo).isEqualTo(new UserInfo.Builder().from(info).name("Andi Smith").build());
         assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
 
-        assertBadRequest(() -> infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
-                .name("a".repeat(256))
-                .build()))
-                .hasMessageContaining("Field 'name' cannot contain more than 255 characters.");
-        assertThat(infoClient.getInfo(adminToken, andi.getJid())).isEqualTo(updatedInfo);
-
         updatedInfo = infoClient.updateInfo(adminToken, andi.getJid(), new UserInfo.Builder()
                 .name("")
                 .gender("")
@@ -63,24 +57,31 @@ class UserInfoApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void update_info__null() throws Exception {
+    void update_info__bad_request() throws Exception {
         User budi = createUser("budi");
         UserInfo info = new UserInfo.Builder().name("Budi").country("ID").build();
         infoClient.updateInfo(adminToken, budi.getJid(), info);
 
+        assertBadRequest(() -> infoClient.updateInfo(adminToken, budi.getJid(), new UserInfo.Builder()
+                .name("a".repeat(256))
+                .build()))
+                .hasMessageContaining("Field 'name' cannot contain more than 255 characters.");
+
         String path = "/api/v2/users/" + budi.getJid() + "/info";
         assertNullRejected(adminToken, path, "{\"name\": \"Budi Smith\", \"country\": null}", "country");
+
         assertThat(infoClient.getInfo(adminToken, budi.getJid())).isEqualTo(info);
     }
 
     @Test
-    void access() {
+    void update_get_info__access() {
         User owner = createUser(OWNER);
         getToken(owner);
 
         assertAccess(
                 token -> infoClient.getInfo(token, owner.getJid()),
                 token -> infoClient.updateInfo(token, owner.getJid(), new UserInfo.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, OWNER);
     }

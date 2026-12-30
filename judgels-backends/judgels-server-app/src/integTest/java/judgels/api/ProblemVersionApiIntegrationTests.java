@@ -26,9 +26,7 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(response.getData().get(0).getDescription()).isEmpty();
         assertThat(response.getProfilesMap()).containsOnlyKeys(admin.getJid());
 
-        // There is nothing to commit or rebase yet, and asking must not start any local changes.
-        assertBadRequest(() -> versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("Empty")));
-        assertBadRequest(() -> versionClient.rebaseVersionLocalChanges(adminToken, problemJid));
+        // There is nothing to discard yet, and asking must not start any local changes.
         assertPermitted(() -> versionClient.discardVersionLocalChanges(adminToken, problemJid));
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
 
@@ -70,10 +68,6 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         statementClient.updateStatement(superadminToken, problemJid, "en-US", statement("By superadmin"));
         versionClient.commitVersionLocalChanges(superadminToken, problemJid, commitData("Update statement"));
 
-        assertBadRequest(() -> versionClient
-                .commitVersionLocalChanges(adminToken, problemJid, commitData("Add language")))
-                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_OUTDATED);
-
         versionClient.rebaseVersionLocalChanges(adminToken, problemJid);
 
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isTrue();
@@ -86,18 +80,36 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .containsExactly("Add language", "Update statement", "Initial commit");
         assertThat(statementClient.getStatementLanguages(superadminToken, problemJid).getEnabledLanguages())
                 .containsExactlyInAnyOrder("en-US", "id-ID");
+    }
 
-        // Now both write the same statement, so the admin's changes cannot be rebased.
+    @Test
+    void commit_rebase_local_changes__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        assertBadRequest(() -> versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("Empty")))
+                .hasMessageContaining("There are no local changes.");
+        assertBadRequest(() -> versionClient.rebaseVersionLocalChanges(adminToken, problemJid))
+                .hasMessageContaining("There are no local changes.");
+        assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
+
+        // Both write the same statement, so the admin's changes cannot be rebased.
         statementClient.updateStatement(adminToken, problemJid, "en-US", statement("By admin"));
 
-        statementClient.updateStatement(superadminToken, problemJid, "en-US", statement("By superadmin again"));
-        versionClient.commitVersionLocalChanges(superadminToken, problemJid, commitData("Update statement again"));
+        statementClient.updateStatement(superadminToken, problemJid, "en-US", statement("By superadmin"));
+        versionClient.commitVersionLocalChanges(superadminToken, problemJid, commitData("Update statement"));
 
+        assertBadRequest(() -> versionClient
+                .commitVersionLocalChanges(adminToken, problemJid, commitData("Update statement again")))
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_OUTDATED)
+                .hasMessageContaining("There are newer committed changes.");
         assertBadRequest(() -> versionClient.rebaseVersionLocalChanges(adminToken, problemJid))
-                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_CONFLICT);
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_CONFLICT)
+                .hasMessageContaining("Your local changes conflict with the newer committed changes.");
 
-        // The failed rebase leaves the local changes as they were.
         assertThat(statementClient.getStatement(adminToken, problemJid, "en-US")).isEqualTo(statement("By admin"));
+        assertThat(versionClient.getVersions(adminToken, problemJid).getData())
+                .extracting(CatalogVersion::getTitle)
+                .containsExactly("Update statement", "Initial commit");
     }
 
     @Test
@@ -110,17 +122,7 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         statementClient.updateStatement(adminToken, problemJid, "en-US", statement("Second"));
         versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("Second"));
 
-        List<CatalogVersion> versions = versionClient.getVersions(adminToken, problemJid).getData();
-        String latestHash = versions.get(0).getHash();
-        String firstHash = versions.get(1).getHash();
-
-        assertNotFound(() -> versionClient.restoreVersion(adminToken, problemJid, "bogus"));
-        assertBadRequest(() -> versionClient.restoreVersion(adminToken, problemJid, latestHash));
-
-        // A restore replaces the version that local changes were made on.
-        statementClient.addStatementLanguage(adminToken, problemJid, "id-ID");
-        assertBadRequest(() -> versionClient.restoreVersion(adminToken, problemJid, firstHash));
-        versionClient.discardVersionLocalChanges(adminToken, problemJid);
+        String firstHash = versionClient.getVersions(adminToken, problemJid).getData().get(1).getHash();
 
         versionClient.restoreVersion(adminToken, problemJid, firstHash);
 
@@ -131,18 +133,63 @@ class ProblemVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void restore_version__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        statementClient.updateStatement(adminToken, problemJid, "en-US", statement("First"));
+        versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("First"));
+
+        List<CatalogVersion> versions = versionClient.getVersions(adminToken, problemJid).getData();
+        String latestHash = versions.get(0).getHash();
+        String initialHash = versions.get(1).getHash();
+
+        assertBadRequest(() -> versionClient.restoreVersion(adminToken, problemJid, latestHash))
+                .hasMessageContaining("Version '" + latestHash + "' is already the latest one.");
+
+        // A restore replaces the version that local changes were made on.
+        statementClient.addStatementLanguage(adminToken, problemJid, "id-ID");
+        assertBadRequest(() -> versionClient.restoreVersion(adminToken, problemJid, initialHash))
+                .hasMessageContaining("Restoring a version is not allowed if there are local changes.");
+
+        assertThat(versionClient.getVersions(adminToken, problemJid).getData()).isEqualTo(versions);
+    }
+
+    @Test
+    void restore_version__not_found() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        assertNotFound(() -> versionClient.restoreVersion(adminToken, problemJid, "bogus"))
+                .hasMessageContaining("Version 'bogus' not found.");
+    }
+
+    @Test
+    void commit_rebase_discard_local_changes__access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        statementClient.updateStatement(adminToken, problemJid, "en-US", statement("Title"));
+
+        assertAccess(
+                token -> versionClient.hasVersionLocalChanges(token, problemJid),
+                token -> versionClient.rebaseVersionLocalChanges(token, problemJid),
+                token -> versionClient.commitVersionLocalChanges(token, problemJid, commitData("Commit")),
+                token -> versionClient.discardVersionLocalChanges(token, problemJid))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void restore_get_versions__access() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
         String versionHash = versionClient.getVersions(adminToken, problemJid).getData().get(0).getHash();
+        statementClient.updateStatement(adminToken, problemJid, "en-US", statement("Title"));
+        versionClient.commitVersionLocalChanges(adminToken, problemJid, commitData("Commit"));
 
         assertAccess(
                 token -> versionClient.getVersions(token, problemJid),
-                token -> versionClient.hasVersionLocalChanges(token, problemJid),
-                token -> versionClient.commitVersionLocalChanges(token, problemJid, commitData("Commit")),
-                token -> versionClient.rebaseVersionLocalChanges(token, problemJid),
-                token -> versionClient.discardVersionLocalChanges(token, problemJid),
                 token -> versionClient.restoreVersion(token, problemJid, versionHash))
-                .forbidden(USER);
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 
     private static ProblemStatement statement(String title) {

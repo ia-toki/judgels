@@ -42,20 +42,24 @@ class ArchiveApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
     @Test
     void create_update_archive__bad_request() {
-        createArchive("archive-a");
+        Archive archiveA = createArchive("archive-a");
         Archive archiveB = createArchive("archive-b");
 
         assertBadRequest(() -> createArchive("archive-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Archive slug 'archive-a' already exists.");
         assertBadRequest(() -> archiveClient.updateArchive(
                 adminToken,
                 archiveB.getJid(),
                 new ArchiveUpdateData.Builder().slug("archive-a").build()))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Archive slug 'archive-a' already exists.");
+
+        assertThat(archiveClient.getArchives(userToken).getData()).containsExactlyInAnyOrder(archiveA, archiveB);
     }
 
     @Test
-    void access() {
+    void create_update_archive__access() {
         Archive archive = createArchive("archive");
 
         assertAccess(
@@ -65,6 +69,7 @@ class ArchiveApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                         .category("Category")
                         .build()),
                 token -> archiveClient.updateArchive(token, archive.getJid(), new ArchiveUpdateData.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

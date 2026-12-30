@@ -73,8 +73,6 @@ class ContestLogApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(getLogs(null, "A"))
                 .extracting(ContestLog::getEvent)
                 .containsExactly("CREATE_CLARIFICATION");
-        assertNotFound(() -> getLogs("bogus", null));
-        assertNotFound(() -> getLogs(null, "bogus"));
 
         var config = logClient.getLogs(managerToken, contest.getJid(), null).getConfig();
         assertThat(config.getUserJids()).containsExactlyInAnyOrder(
@@ -86,8 +84,15 @@ class ContestLogApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void get_logs__not_found() {
+        assertNotFound(() -> getLogs("bogus", null)).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> getLogs(null, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
+    }
+
+    @Test
+    void get_logs__access() {
         assertAccess(token -> logClient.getLogs(token, contest.getJid(), null))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }

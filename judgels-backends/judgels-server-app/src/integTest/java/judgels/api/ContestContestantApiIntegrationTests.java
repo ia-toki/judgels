@@ -36,7 +36,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
-    void register_unregister_myself() {
+    void register_unregister_myself_as_contestant() {
         assertThat(getMyState(USER)).isEqualTo(NONE);
 
         enableModule(contest, REGISTRATION);
@@ -57,7 +57,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
 
     // User A is in division 1, user B is in division 2, and an unrated user counts as division 2.
     @Test
-    void register_myself__with_division() {
+    void register_myself_as_contestant__with_division() {
         enableModule(contest, REGISTRATION);
 
         setDivision(new DivisionModuleConfig.Builder().division(1).build());
@@ -132,12 +132,50 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
+    void register_myself_as_contestant__forbidden() {
+        addContestant(CONTESTANT);
+
+        AccessAssert register = assertAccess(
+                token -> contestantClient.registerMyselfAsContestant(token, contest.getJid()));
+
+        register.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, REGISTRATION);
+        setDivision(new DivisionModuleConfig.Builder().division(1).build());
+        register
+                .forbidden(USER, USER_B)
+                .permitted(USER_A);
+        disableModule(contest, DIVISION);
+
+        endContest(contest);
+        register.forbidden(USER);
+    }
+
+    @Test
+    void unregister_myself_as_contestant__forbidden() {
+        addContestant(CONTESTANT);
+
+        AccessAssert unregister = assertAccess(
+                token -> contestantClient.unregisterMyselfAsContestant(token, contest.getJid()));
+
+        unregister.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
+
+        enableModule(contest, REGISTRATION);
+        beginContest(contest);
+        unregister.forbidden(CONTESTANT);
+
+        endContest(contest);
+        unregister.forbidden(CONTESTANT);
+    }
+
+    @Test
     void add_remove_contestants__access() {
         addContestant(CONTESTANT);
 
         assertAccess(
                 token -> contestantClient.addContestants(token, contest.getJid(), usersAddData(USER_A)),
                 token -> contestantClient.removeContestants(token, contest.getJid(), usersRemoveData(USER_A)))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
@@ -147,6 +185,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
         addContestant(CONTESTANT);
 
         assertAccess(token -> contestantClient.getContestants(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B);
     }
@@ -160,6 +199,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
                 token -> contestantClient.getApprovedContestantsCount(token, contest.getJid()));
 
         getApprovedContestants
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
 
@@ -170,54 +210,30 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     @Test
     void register_myself_as_contestant__access() {
         addContestant(CONTESTANT);
+        enableModule(contest, REGISTRATION);
 
         AccessAssert register = assertAccess(
                 token -> contestantClient.registerMyselfAsContestant(token, contest.getJid()));
 
-        register.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
-
-        enableModule(contest, REGISTRATION);
         register
+                .unauthorized(GUEST)
                 .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT)
                 .permitted(USER);
         removeContestant(USER);
 
-        enableModule(contest, DIVISION, new ContestModulesConfig.Builder()
-                .division(new DivisionModuleConfig.Builder().division(1).build())
-                .build());
-        register
-                .forbidden(USER, USER_B)
-                .permitted(USER_A);
-        disableModule(contest, DIVISION);
-
         beginContest(contest);
         register.permitted(USER);
-        removeContestant(USER);
-
-        endContest(contest);
-        register.forbidden(USER);
     }
 
     @Test
     void unregister_myself_as_contestant__access() {
         addContestant(CONTESTANT);
-
-        AccessAssert unregister = assertAccess(
-                token -> contestantClient.unregisterMyselfAsContestant(token, contest.getJid()));
-
-        unregister.forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER);
-
         enableModule(contest, REGISTRATION);
-        unregister
+
+        assertAccess(token -> contestantClient.unregisterMyselfAsContestant(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, USER)
                 .permitted(CONTESTANT);
-        addContestant(CONTESTANT);
-
-        beginContest(contest);
-        unregister.forbidden(CONTESTANT);
-
-        endContest(contest);
-        unregister.forbidden(CONTESTANT);
     }
 
     private void setDivision(DivisionModuleConfig config) {

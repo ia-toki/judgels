@@ -16,10 +16,14 @@ class TrainingUserStatsApiIntegrationTests extends BaseTrainingApiIntegrationTes
                 .totalScores(0)
                 .totalProblemsTried(0)
                 .build());
-        assertNotFound(() -> userStatsClient.getUserStats("bogus"));
 
         var response = userStatsClient.getTopUserStats(1, 10);
         assertThat(response.getData().getPage()).isEmpty();
         assertThat(response.getProfilesMap()).isEmpty();
+    }
+
+    @Test
+    void get_user_stats__not_found() {
+        assertNotFound(() -> userStatsClient.getUserStats("bogus"));
     }
 }

@@ -31,7 +31,6 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(chapter.getJid()).isEqualTo(chapterA.getJid());
         assertThat(chapter.getName()).isEqualTo("chapter-a");
         assertThat(chapter.getLessonAliases()).containsExactly("X", "Y");
-        assertNotFound(() -> courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "C"));
 
         courseChapterClient.setChapters(adminToken, course.getJid(), List.of(
                 courseChapterData("B", "chapter-b")));
@@ -56,7 +55,7 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void set_chapters__unknown_slugs() {
+    void set_chapters__bad_request() {
         Course course = createCourse("course");
         createChapter("chapter-a");
         createChapter("chapter-b");
@@ -76,10 +75,20 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void get_chapter__not_found() {
+        Course course = createCourse("course");
+        createChapter("chapter");
+        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterData("A", "chapter")));
+
+        assertNotFound(() -> courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "C"));
+    }
+
+    @Test
+    void set_chapters__access() {
         Course course = createCourse("course");
 
         assertAccess(token -> courseChapterClient.setChapters(token, course.getJid(), List.of()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

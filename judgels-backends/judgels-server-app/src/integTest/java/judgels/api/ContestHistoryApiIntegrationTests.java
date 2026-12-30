@@ -19,8 +19,6 @@ class ContestHistoryApiIntegrationTests extends BaseContestApiIntegrationTests {
 
     @Test
     void get_public_history() {
-        assertNotFound(() -> historyClient.getPublicHistory("bogus"));
-
         var empty = historyClient.getPublicHistory(CONTESTANT);
         assertThat(empty.getData()).isEmpty();
         assertThat(empty.getContestsMap()).isEmpty();
@@ -53,6 +51,11 @@ class ContestHistoryApiIntegrationTests extends BaseContestApiIntegrationTests {
                         .contestJid(contest.getJid())
                         .rank(0)
                         .build());
+    }
+
+    @Test
+    void get_public_history__not_found() {
+        assertNotFound(() -> historyClient.getPublicHistory("bogus"));
     }
 
     // No API sets the final rank.

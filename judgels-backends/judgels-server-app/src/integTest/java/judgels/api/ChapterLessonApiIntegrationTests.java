@@ -45,7 +45,7 @@ class ChapterLessonApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void set_lessons__unknown_slugs() {
+    void set_lessons__bad_request() {
         Chapter chapter = createChapter("chapter");
         chapterLessonClient.setLessons(adminToken, chapter.getJid(), List.of(chapterLessonData("A", LESSON_1_SLUG)));
         List<ChapterLesson> lessons = getLessons(chapter);
@@ -63,10 +63,11 @@ class ChapterLessonApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void set_lessons__access() {
         Chapter chapter = createChapter("chapter");
 
         assertAccess(token -> chapterLessonClient.setLessons(token, chapter.getJid(), List.of()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

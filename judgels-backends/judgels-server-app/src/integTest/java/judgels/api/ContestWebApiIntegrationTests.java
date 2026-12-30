@@ -56,9 +56,6 @@ class ContestWebApiIntegrationTests extends BaseContestApiIntegrationTests {
         response = webClient.getContestByJidWithWebConfig(contestantToken, contest.getJid());
         assertThat(response.getContest()).isEqualTo(contest);
         assertThat(response.getConfig().getRole()).isEqualTo(ContestRole.CONTESTANT);
-
-        enableModule(contest, ContestModuleType.HIDDEN);
-        assertNotFound(() -> webClient.getContestBySlugWithWebConfig(contestantToken, contest.getSlug()));
     }
 
     @Test
@@ -175,7 +172,16 @@ class ContestWebApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void get_contest_with_web_config__access() {
+        enableModule(contest, HIDDEN);
+
+        assertAccess(token -> webClient.getContestBySlugWithWebConfig(token, contest.getSlug()))
+                .notFound(CONTESTANT, GUEST)
+                .permitted(ADMIN, MANAGER);
+    }
+
+    @Test
+    void get_web_config__access() {
         contest = createContestWithRoles();
         AccessAssert getWebConfig = assertAccess(token -> webClient.getWebConfig(token, contest.getJid()));
 

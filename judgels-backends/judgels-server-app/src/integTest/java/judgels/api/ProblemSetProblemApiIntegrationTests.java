@@ -49,7 +49,6 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
                 .build();
         assertThat(getProblems(problemSet)).containsExactly(problemA, problemB);
         assertThat(problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "A")).isEqualTo(problemA);
-        assertNotFound(() -> problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "C"));
 
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("B", PROBLEM_2_SLUG)));
@@ -59,7 +58,22 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
     }
 
     @Test
-    void set_problems__unknown_slugs() {
+    void set_problems__without_type() {
+        ProblemSetProblemData problemWithoutType =
+                new ProblemSetProblemData.Builder().alias("A").slug(PROBLEM_3_SLUG).build();
+        ProblemSetProblem bundleProblem =
+                new ProblemSetProblem.Builder().alias("A").problemJid(problem3.getJid()).type(BUNDLE).build();
+
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(problemWithoutType));
+        assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
+
+        executeSql("UPDATE jerahmeel_problem_set_problem SET type = 'PROGRAMMING'");
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(problemWithoutType));
+        assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
+    }
+
+    @Test
+    void set_problems__bad_request() throws Exception {
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG)));
         List<ProblemSetProblem> problems = getProblems(problemSet);
@@ -70,14 +84,19 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
                 problemSetProblemData("C", "bogus-1"))))
                 .hasFieldOrPropertyWithValue("type", ProblemSetErrors.PROBLEM_SLUGS_NOT_ALLOWED)
                 .hasMessageContaining("bogus-1, bogus-2");
-        assertThat(getProblems(problemSet)).isEqualTo(problems);
-    }
 
-    @Test
-    void set_problems__bad_request() throws Exception {
-        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                problemSetProblemData("A", PROBLEM_1_SLUG)));
-        List<ProblemSetProblem> problems = getProblems(problemSet);
+        assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                new ProblemSetProblemData.Builder()
+                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
+                        .addContestSlugs("bogus")
+                        .build())))
+                .hasFieldOrPropertyWithValue("type", ProblemSetErrors.CONTEST_SLUGS_NOT_ALLOWED)
+                .hasMessageContaining("Contests not found or not allowed: bogus");
+
+        assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("B", PROBLEM_3_SLUG))))
+                .hasFieldOrPropertyWithValue("type", ProblemErrors.TYPES_MISMATCHED)
+                .hasMessageContaining(PROBLEM_3_SLUG);
 
         for (String alias : List.of("", "A B", "A".repeat(21))) {
             assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
@@ -93,38 +112,15 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
     }
 
     @Test
-    void set_problems__type() {
-        ProblemSetProblemData problemWithoutType =
-                new ProblemSetProblemData.Builder().alias("A").slug(PROBLEM_3_SLUG).build();
-        ProblemSetProblem bundleProblem =
-                new ProblemSetProblem.Builder().alias("A").problemJid(problem3.getJid()).type(BUNDLE).build();
+    void get_problem__not_found() {
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("A", PROBLEM_1_SLUG)));
 
-        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(problemWithoutType));
-        assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
-
-        assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                problemSetProblemData("B", PROBLEM_3_SLUG))))
-                .hasFieldOrPropertyWithValue("type", ProblemErrors.TYPES_MISMATCHED)
-                .hasMessageContaining(PROBLEM_3_SLUG);
-        assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
-
-        executeSql("UPDATE jerahmeel_problem_set_problem SET type = 'PROGRAMMING'");
-        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(problemWithoutType));
-        assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
+        assertNotFound(() -> problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "C"));
     }
 
     @Test
-    void set_problems__unknown_contest() {
-        assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                new ProblemSetProblemData.Builder()
-                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
-                        .addContestSlugs("bogus")
-                        .build())))
-                .hasFieldOrPropertyWithValue("type", ProblemSetErrors.CONTEST_SLUGS_NOT_ALLOWED);
-    }
-
-    @Test
-    void get_problem_editorial__without_editorial() {
+    void get_problem_editorial__not_found() {
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG)));
 
@@ -132,8 +128,9 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
     }
 
     @Test
-    void access() {
+    void set_problems__access() {
         assertAccess(token -> problemSetProblemClient.setProblems(token, problemSet.getJid(), List.of()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

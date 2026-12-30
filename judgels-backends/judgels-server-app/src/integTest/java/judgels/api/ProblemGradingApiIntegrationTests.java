@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import feign.form.FormData;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import judgels.api.catalog.CatalogFile;
-import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.programming.grading.ProblemGradingConfig;
 import judgels.api.catalog.problem.programming.grading.ProblemGradingEngineUpdateData;
 import judgels.client.ProblemGradingClient;
@@ -24,7 +24,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private final ProblemVersionClient versionClient = createClient(ProblemVersionClient.class);
 
     @Test
-    void update_grading_engine_and_config() throws IOException {
+    void update_get_grading_engine_and_config() throws IOException {
         String problemJid = createProblem(ADMIN, "problem").getJid();
 
         ProblemGradingConfig gradingConfig = gradingClient.getGradingConfig(adminToken, problemJid);
@@ -45,23 +45,6 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(gradingClient.getGradingConfig(adminToken, problemJid)).isEqualTo(newGradingConfig);
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isTrue();
 
-        // The config must be for the engine of the problem, and parsable by it.
-        assertBadRequest(() -> gradingClient.updateGradingConfig(
-                adminToken,
-                problemJid,
-                new ProblemGradingConfig.Builder()
-                        .engine("Interactive")
-                        .config(config)
-                        .build()));
-        assertBadRequest(() -> gradingClient.updateGradingConfig(
-                adminToken,
-                problemJid,
-                new ProblemGradingConfig.Builder()
-                        .engine("Batch")
-                        .config(MAPPER.readTree("{\"timeLimit\":\"fast\"}"))
-                        .build()))
-                .hasMessageContaining("Field 'config.timeLimit' has an invalid value");
-
         // Setting the same engine keeps the config.
         gradingClient.updateGradingEngine(adminToken, problemJid, engineData("Batch"));
         assertThat(gradingClient.getGradingConfig(adminToken, problemJid)).isEqualTo(newGradingConfig);
@@ -71,11 +54,43 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(gradingConfig.getEngine()).isEqualTo("BatchWithSubtasks");
         assertThat(gradingConfig.getConfig().get("timeLimit").asInt()).isEqualTo(2000);
         assertThat(gradingConfig.getConfig().has("subtaskPoints")).isTrue();
+    }
 
-        assertBadRequest(() -> gradingClient.updateGradingEngine(adminToken, problemJid, engineData("bogus")));
+    @Test
+    void update_grading_engine_and_config__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        ProblemGradingConfig gradingConfig = gradingClient.getGradingConfig(adminToken, problemJid);
 
-        Problem bundleProblem = createBundleProblem(ADMIN, "bundle-problem");
-        assertNotFound(() -> gradingClient.getGradingConfig(adminToken, bundleProblem.getJid()));
+        // The config must be for the engine of the problem, and parsable by it.
+        assertBadRequest(() -> gradingClient.updateGradingConfig(
+                adminToken,
+                problemJid,
+                new ProblemGradingConfig.Builder()
+                        .engine("Interactive")
+                        .config(gradingConfig.getConfig())
+                        .build()))
+                .hasMessageContaining("The grading engine of the problem is 'Batch', not 'Interactive'.");
+        assertBadRequest(() -> gradingClient.updateGradingConfig(
+                adminToken,
+                problemJid,
+                new ProblemGradingConfig.Builder()
+                        .engine("Batch")
+                        .config(MAPPER.readTree("{\"timeLimit\":\"fast\"}"))
+                        .build()))
+                .hasMessageContaining("Field 'config.timeLimit' has an invalid value");
+
+        assertBadRequest(() -> gradingClient.updateGradingEngine(adminToken, problemJid, engineData("bogus")))
+                .hasMessageContaining("Unknown grading engine: 'bogus'.");
+
+        assertThat(gradingClient.getGradingConfig(adminToken, problemJid)).isEqualTo(gradingConfig);
+    }
+
+    @Test
+    void get_grading_config__not_found() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
+
+        assertNotFound(() -> gradingClient.getGradingConfig(adminToken, problemJid))
+                .hasMessageContaining("The problem is not a programming problem.");
     }
 
     @Test
@@ -99,7 +114,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void manage_grading_test_data_files() throws IOException {
+    void upload_download_delete_grading_test_data_files() throws IOException {
         String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertThat(gradingClient.getGradingTestDataFiles(adminToken, problemJid).getData()).isEmpty();
@@ -118,8 +133,6 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
             assertThat(response.body().asInputStream().readAllBytes()).isEqualTo("INPUT".getBytes());
         }
 
-        assertBadRequest(() -> gradingClient.uploadGradingTestDataFile(adminToken, problemJid, file(".hidden", "X")));
-
         gradingClient.deleteGradingTestDataFile(adminToken, problemJid, "2.in");
         assertThat(gradingClient.getGradingTestDataFiles(adminToken, problemJid).getData())
                 .extracting(CatalogFile::getName)
@@ -130,7 +143,16 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void manage_grading_helper_files() throws IOException {
+    void upload_grading_test_data_file__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        assertBadRequest(() -> gradingClient.uploadGradingTestDataFile(adminToken, problemJid, file(".hidden", "X")))
+                .hasMessageContaining("Invalid filename: '.hidden'.");
+        assertThat(gradingClient.getGradingTestDataFiles(adminToken, problemJid).getData()).isEmpty();
+    }
+
+    @Test
+    void upload_download_delete_grading_helper_files() throws IOException {
         String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertThat(gradingClient.getGradingHelperFiles(adminToken, problemJid).getData()).isEmpty();
@@ -158,7 +180,7 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void update_grading_language_restriction() {
+    void update_get_grading_language_restriction() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertThat(gradingClient.getGradingLanguageRestriction(adminToken, problemJid))
@@ -167,15 +189,23 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         LanguageRestriction restriction = LanguageRestriction.of(Set.of("Cpp17", "Python3"));
         gradingClient.updateGradingLanguageRestriction(adminToken, problemJid, restriction);
         assertThat(gradingClient.getGradingLanguageRestriction(adminToken, problemJid)).isEqualTo(restriction);
+    }
+
+    @Test
+    void update_grading_language_restriction__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertBadRequest(() -> gradingClient.updateGradingLanguageRestriction(
                 adminToken,
                 problemJid,
-                LanguageRestriction.of(Set.of("bogus"))));
+                LanguageRestriction.of(Set.of("bogus"))))
+                .hasMessageContaining("Unknown grading languages: bogus.");
+        assertThat(gradingClient.getGradingLanguageRestriction(adminToken, problemJid))
+                .isEqualTo(LanguageRestriction.noRestriction());
     }
 
     @Test
-    void access() {
+    void update_get_grading_engine_and_config__access() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
         ProblemGradingConfig config = gradingClient.getGradingConfig(adminToken, problemJid);
 
@@ -183,28 +213,71 @@ class ProblemGradingApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 token -> gradingClient.getGradingConfig(token, problemJid),
                 token -> gradingClient.updateGradingConfig(token, problemJid, config),
                 token -> gradingClient.updateGradingEngine(token, problemJid, engineData("Batch")),
-                token -> gradingClient.autoPopulateGradingConfig(token, problemJid),
-                token -> gradingClient.getGradingTestDataFiles(token, problemJid),
-                token -> gradingClient.uploadGradingTestDataFile(token, problemJid, file("3.in", "A")),
-                token -> gradingClient.uploadGradingTestDataZip(token, problemJid, file("a.zip", "A")),
-                token -> gradingClient.deleteGradingTestDataFile(token, problemJid, "1.in"),
-                token -> gradingClient.deleteGradingTestDataFiles(token, problemJid),
-                token -> gradingClient.getGradingHelperFiles(token, problemJid),
-                token -> gradingClient.uploadGradingHelperFile(token, problemJid, file("a.cpp", "A")),
-                token -> gradingClient.uploadGradingHelperZip(token, problemJid, file("a.zip", "A")),
-                token -> gradingClient.deleteGradingHelperFile(token, problemJid, "scorer.cpp"),
-                token -> gradingClient.deleteGradingHelperFiles(token, problemJid),
-                token -> gradingClient.getGradingLanguageRestriction(token, problemJid),
-                token -> gradingClient.updateGradingLanguageRestriction(
-                        token, problemJid, LanguageRestriction.noRestriction()))
-                .forbidden(USER);
+                token -> gradingClient.autoPopulateGradingConfig(token, problemJid))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
 
+    @Test
+    void upload_download_delete_grading_test_data_files__access() throws IOException {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        gradingClient.uploadGradingTestDataFile(adminToken, problemJid, file("1.in", "A"));
+        FormData zipFile = zipFile("a.zip", Map.of("2.in", "A"));
+
+        try (var response = gradingClient.downloadGradingTestDataFile(tokenOf(GUEST), problemJid, "1.in")) {
+            assertThat(response.status()).isEqualTo(401);
+        }
         try (var response = gradingClient.downloadGradingTestDataFile(userToken, problemJid, "1.in")) {
             assertThat(response.status()).isEqualTo(403);
+        }
+
+        assertAccess(
+                token -> gradingClient.getGradingTestDataFiles(token, problemJid),
+                token -> gradingClient.uploadGradingTestDataFile(token, problemJid, file("3.in", "A")),
+                token -> gradingClient.uploadGradingTestDataZip(token, problemJid, zipFile),
+                token -> gradingClient.deleteGradingTestDataFile(token, problemJid, "1.in"),
+                token -> gradingClient.deleteGradingTestDataFiles(token, problemJid))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void upload_download_delete_grading_helper_files__access() throws IOException {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        gradingClient.uploadGradingHelperFile(adminToken, problemJid, file("scorer.cpp", "A"));
+        FormData zipFile = zipFile("a.zip", Map.of("communicator.cpp", "A"));
+
+        try (var response = gradingClient.downloadGradingHelperFile(tokenOf(GUEST), problemJid, "scorer.cpp")) {
+            assertThat(response.status()).isEqualTo(401);
         }
         try (var response = gradingClient.downloadGradingHelperFile(userToken, problemJid, "scorer.cpp")) {
             assertThat(response.status()).isEqualTo(403);
         }
+
+        assertAccess(
+                token -> gradingClient.getGradingHelperFiles(token, problemJid),
+                token -> gradingClient.uploadGradingHelperFile(token, problemJid, file("a.cpp", "A")),
+                token -> gradingClient.uploadGradingHelperZip(token, problemJid, zipFile),
+                token -> gradingClient.deleteGradingHelperFile(token, problemJid, "scorer.cpp"),
+                token -> gradingClient.deleteGradingHelperFiles(token, problemJid))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void update_get_grading_language_restriction__access() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+
+        assertAccess(
+                token -> gradingClient.getGradingLanguageRestriction(token, problemJid),
+                token -> gradingClient.updateGradingLanguageRestriction(
+                        token, problemJid, LanguageRestriction.noRestriction()))
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 
     private static ProblemGradingEngineUpdateData engineData(String engine) {

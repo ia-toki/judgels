@@ -35,7 +35,7 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
     }
 
     @Test
-    void submit_get_graded_regrade_submission() {
+    void create_get_regrade_submission() {
         String problemJid = createProblemWithPartner("problem").getJid();
 
         assertThat(submissionClient.getSubmissionConfig(adminToken, problemJid).getSourceKeys())
@@ -73,7 +73,7 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
     }
 
     @Test
-    void get_regrade_submission__of_other_problem() {
+    void create_get_regrade_submission__not_found() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
         String otherProblemJid = createProblem(ADMIN, "other-problem").getJid();
         Submission otherSubmission = submit(ADMIN, otherProblemJid, "ac.cpp");
@@ -82,10 +82,20 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
         assertNotFound(() -> submissionClient
                 .getSubmissionWithSourceById(adminToken, problemJid, otherSubmission.getId()));
         assertNotFound(() -> submissionClient.regradeSubmission(adminToken, problemJid, otherSubmission.getJid()));
+
+        String bundleProblemJid = createBundleProblem(ADMIN, "bundle-problem").getJid();
+        assertNotFound(() -> submissionClient.getSubmissions(adminToken, bundleProblemJid))
+                .hasMessageContaining("The problem is not a programming problem.");
+        assertNotFound(() -> submissionClient.getSubmissionConfig(adminToken, bundleProblemJid))
+                .hasMessageContaining("The problem is not a programming problem.");
+        assertNotFound(() -> submit(ADMIN, bundleProblemJid, "ac.cpp"))
+                .hasMessageContaining("The problem is not a programming problem.");
+        assertNotFound(() -> submissionClient.regradeSubmissions(adminToken, bundleProblemJid))
+                .hasMessageContaining("The problem is not a programming problem.");
     }
 
     @Test
-    void submit__with_local_changes() {
+    void create_submission__forbidden() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
         Submission submission = submit(ADMIN, problemJid, "ac.cpp");
 
@@ -97,7 +107,8 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
         // A submission is graded against the committed version, so the actor's local changes would be left out.
         assertThat(problemClient.getProblemPermissions(adminToken, problemJid).getReasonNotAllowedToSubmit())
                 .isPresent();
-        assertForbidden(() -> submit(ADMIN, problemJid, "ac.cpp"));
+        assertForbidden(() -> submit(ADMIN, problemJid, "ac.cpp"))
+                .hasMessageContaining("Submission not allowed if there are local changes.");
 
         assertPermitted(() -> submit("superadmin", problemJid, "ac.cpp"));
         assertPermitted(() -> submissionClient.regradeSubmission(adminToken, problemJid, submission.getJid()));
@@ -109,17 +120,7 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
     }
 
     @Test
-    void submit__bundle_problem() {
-        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
-
-        assertNotFound(() -> submissionClient.getSubmissions(adminToken, problemJid));
-        assertNotFound(() -> submissionClient.getSubmissionConfig(adminToken, problemJid));
-        assertNotFound(() -> submit(ADMIN, problemJid, "ac.cpp"));
-        assertNotFound(() -> submissionClient.regradeSubmissions(adminToken, problemJid));
-    }
-
-    @Test
-    void access() {
+    void create_get_regrade_submission__access() {
         String problemJid = createProblemWithPartner("problem").getJid();
         Submission submission = submit(ADMIN, problemJid, "ac.cpp");
 
@@ -130,6 +131,7 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
                 token -> submissionClient.getSubmissionWithSourceById(token, problemJid, submission.getId()),
                 token -> submissionClient.regradeSubmission(token, problemJid, submission.getJid()),
                 token -> submissionClient.regradeSubmissions(token, problemJid))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, PARTNER);
     }

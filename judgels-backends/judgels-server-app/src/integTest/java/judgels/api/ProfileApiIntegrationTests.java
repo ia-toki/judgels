@@ -46,8 +46,6 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertThat(profileClient.getProfileByUsername("andi")).isEqualTo(andiProfile);
         assertThat(profileClient.getProfileByUsername("budi")).isEqualTo(budiProfile);
-        assertNotFound(() -> profileClient.getProfile("bogus"));
-        assertNotFound(() -> profileClient.getProfileByUsername("bogus"));
 
         Instant firstTime = Instant.ofEpochSecond(10);
         ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
@@ -92,5 +90,11 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .country("ID")
                         .rating(UserRating.of(2100, 1500))
                         .build());
+    }
+
+    @Test
+    void get_profile__not_found() {
+        assertNotFound(() -> profileClient.getProfile("bogus"));
+        assertNotFound(() -> profileClient.getProfileByUsername("bogus"));
     }
 }

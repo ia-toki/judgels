@@ -52,25 +52,35 @@ class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .eventJid("open-contest-1-jid")
                         .rating(UserRating.of(10, 20))
                         .build());
+    }
 
-        assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
+    @Test
+    void update_ratings__bad_request() {
+        User caca = createUser("caca");
 
         assertBadRequest(() -> ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
                 .time(Instant.ofEpochSecond(1000))
                 .eventJid("open-contest-3-jid")
-                .putRatingsMap(budi.getJid(), UserRating.of(10, 20))
+                .putRatingsMap(caca.getJid(), UserRating.of(10, 20))
                 .putRatingsMap("bogus", UserRating.of(10, 20))
                 .build()))
                 .hasMessageContaining("Users not found: bogus");
-        assertThat(ratingClient.getRatingHistory("budi")).hasSize(1);
+
+        assertThat(ratingClient.getRatingHistory("caca")).isEmpty();
     }
 
     @Test
-    void access() {
+    void get_rating_history__not_found() {
+        assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
+    }
+
+    @Test
+    void update_ratings__access() {
         assertAccess(token -> ratingClient.updateRatings(token, new UserRatingUpdateData.Builder()
                 .time(Instant.now())
                 .eventJid("event-jid")
                 .build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

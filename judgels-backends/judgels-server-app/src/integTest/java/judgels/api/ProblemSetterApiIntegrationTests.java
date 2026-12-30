@@ -44,25 +44,35 @@ class ProblemSetterApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         response = setterClient.getSetters(adminToken, problemJid);
         assertThat(response.getData()).isEqualTo(Map.of(ProblemSetterRole.TESTER, List.of(tester.getJid())));
 
-        assertBadRequest(() -> setterClient
-                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.EDITORIALIST, List.of("bogus"))))
-                .hasFieldOrPropertyWithValue("type", SETTER_USERNAMES_NOT_FOUND);
-        assertBadRequest(() -> setterClient
-                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.TESTER, List.of("tester", "tester"))))
-                .hasMessageContaining("must be unique: TESTER");
-        assertThat(setterClient.getSetters(adminToken, problemJid)).isEqualTo(response);
-
         // Setters are not part of the problem's files.
         assertThat(versionClient.hasVersionLocalChanges(adminToken, problemJid)).isFalse();
     }
 
     @Test
-    void access() {
+    void set_setters__bad_request() {
+        String problemJid = createProblem(ADMIN, "problem").getJid();
+        setterClient.setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.WRITER, List.of(USER)));
+
+        assertBadRequest(() -> setterClient
+                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.EDITORIALIST, List.of("bogus"))))
+                .hasFieldOrPropertyWithValue("type", SETTER_USERNAMES_NOT_FOUND)
+                .hasMessageContaining("Users not found: bogus");
+        assertBadRequest(() -> setterClient
+                .setSetters(adminToken, problemJid, Map.of(ProblemSetterRole.TESTER, List.of(USER, USER))))
+                .hasMessageContaining("The usernames of a role must be unique: TESTER");
+
+        assertThat(setterClient.getSetters(adminToken, problemJid).getData())
+                .isEqualTo(Map.of(ProblemSetterRole.WRITER, List.of(user.getJid())));
+    }
+
+    @Test
+    void set_get_setters__access() {
         String problemJid = createProblem(ADMIN, "problem").getJid();
 
         assertAccess(
                 token -> setterClient.getSetters(token, problemJid),
                 token -> setterClient.setSetters(token, problemJid, Map.of()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }

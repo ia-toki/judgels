@@ -108,29 +108,6 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void set_problems__unknown_slug() {
-        List<ContestProblemData> data = List.of(
-                new ContestProblemData.Builder()
-                        .alias("A")
-                        .slug(PROBLEM_1_SLUG)
-                        .status(OPEN)
-                        .build(),
-                new ContestProblemData.Builder()
-                        .alias("B")
-                        .slug("bogus")
-                        .status(OPEN)
-                        .points(11)
-                        .build());
-
-        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
-                .hasFieldOrPropertyWithValue("type", ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED);
-
-        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), List.of(
-                new ContestProblemData.Builder().alias("").slug(PROBLEM_1_SLUG).status(OPEN).build())))
-                .hasMessageContaining("Invalid alias: ''");
-    }
-
-    @Test
     void get_programming_problem_worksheet() {
         updateProblemStatement(MANAGER, problem1,
                 "Problem 1",
@@ -370,8 +347,58 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
+    void set_problems__bad_request() {
+        List<ContestProblemData> data = List.of(
+                new ContestProblemData.Builder()
+                        .alias("A")
+                        .slug(PROBLEM_1_SLUG)
+                        .status(OPEN)
+                        .build(),
+                new ContestProblemData.Builder()
+                        .alias("B")
+                        .slug("bogus")
+                        .status(OPEN)
+                        .points(11)
+                        .build());
+
+        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
+                .hasFieldOrPropertyWithValue("type", ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED)
+                .hasMessageContaining("Problems not found or not allowed: bogus");
+
+        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), List.of(
+                new ContestProblemData.Builder().alias("").slug(PROBLEM_1_SLUG).status(OPEN).build())))
+                .hasMessageContaining("Invalid alias: ''");
+
+        assertThat(problemClient.getProblems(managerToken, contest.getJid()).getData()).isEmpty();
+    }
+
+    @Test
+    void get_problems__forbidden__virtual() {
+        contest = createUpcomingContest();
+        AccessAssert getProblems = assertAccessToGetProblems();
+
+        enableModule(contest, VIRTUAL, new ContestModulesConfig.Builder()
+                .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(2)).build())
+                .build());
+        getProblems.forbidden(CONTESTANT);
+
+        beginContest(contest);
+        getProblems.forbidden(CONTESTANT);
+
+        contestClient.startVirtualContest(contestantToken, contest.getJid());
+        getProblems.permitted(CONTESTANT);
+
+        contestClient.resetVirtualContest(managerToken, contest.getJid());
+        getProblems.forbidden(CONTESTANT);
+
+        endContest(contest);
+        getProblems.permitted(CONTESTANT);
+    }
+
+    @Test
     void set_problems__access() {
         assertAccess(token -> problemClient.setProblems(token, contest.getJid(), List.of()))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
@@ -401,29 +428,6 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         enableModule(contest, REGISTRATION);
         getProblems.permitted(USER, GUEST);
-    }
-
-    @Test
-    void get_problems__access__virtual() {
-        contest = createUpcomingContest();
-        AccessAssert getProblems = assertAccessToGetProblems();
-
-        enableModule(contest, VIRTUAL, new ContestModulesConfig.Builder()
-                .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(2)).build())
-                .build());
-        getProblems.forbidden(CONTESTANT);
-
-        beginContest(contest);
-        getProblems.forbidden(CONTESTANT);
-
-        contestClient.startVirtualContest(contestantToken, contest.getJid());
-        getProblems.permitted(CONTESTANT);
-
-        contestClient.resetVirtualContest(managerToken, contest.getJid());
-        getProblems.forbidden(CONTESTANT);
-
-        endContest(contest);
-        getProblems.permitted(CONTESTANT);
     }
 
     private static String getRenderUrl(Problem problem, String filename) {

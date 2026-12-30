@@ -16,12 +16,8 @@ class SessionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void log_in_log_out() {
-        Credentials credentials = Credentials.of("andi", "pass");
-        assertForbidden(() -> sessionClient.logIn(credentials));
-
         User user = createUser("andi");
-
-        assertForbidden(() -> sessionClient.logIn(Credentials.of("andi", "wrong")));
+        Credentials credentials = Credentials.of("andi", "pass");
 
         Session session = sessionClient.logIn(credentials);
         assertThat(session.getUserJid()).isEqualTo(user.getJid());
@@ -40,5 +36,14 @@ class SessionApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertUnauthorized(() -> userClient.getUser(token, user.getJid()));
 
         assertPermitted(() -> sessionClient.logIn(Credentials.of(user.getEmail(), "pass")));
+    }
+
+    @Test
+    void log_in__forbidden() {
+        assertForbidden(() -> sessionClient.logIn(Credentials.of("budi", "pass")));
+
+        createUser("budi");
+
+        assertForbidden(() -> sessionClient.logIn(Credentials.of("budi", "wrong")));
     }
 }

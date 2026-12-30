@@ -48,7 +48,7 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
-    void submit_get_scoreboard() {
+    void refresh_get_scoreboard() {
         submit(CONTESTANT_A, "A", "wa-30.cpp");
         submit(CONTESTANT_A, "B", "ac.cpp");
         submit(CONTESTANT_B, "A", "ac.cpp");
@@ -181,6 +181,7 @@ class ContestScoreboardApiIntegrationTests extends BaseContestApiIntegrationTest
     @Test
     void refresh_scoreboard__access() {
         assertAccess(token -> scoreboardClient.refreshScoreboard(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }
