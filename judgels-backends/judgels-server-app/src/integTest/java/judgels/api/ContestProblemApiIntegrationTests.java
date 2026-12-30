@@ -122,7 +122,7 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
                         .points(11)
                         .build());
 
-        assertForbidden(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
+        assertBadRequest(() -> problemClient.setProblems(managerToken, contest.getJid(), data))
                 .hasFieldOrPropertyWithValue("type", ContestErrors.PROBLEM_SLUGS_NOT_ALLOWED);
     }
 

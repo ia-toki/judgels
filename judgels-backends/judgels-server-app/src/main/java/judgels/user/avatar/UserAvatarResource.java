@@ -55,6 +55,7 @@ public class UserAvatarResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
+        checkFound(userStore.getUserByJid(userJid));
 
         userStore.updateUserAvatar(userJid, null);
     }

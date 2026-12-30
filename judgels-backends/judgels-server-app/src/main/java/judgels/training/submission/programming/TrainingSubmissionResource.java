@@ -39,6 +39,7 @@ import judgels.api.training.problemset.problem.ProblemSetProblem;
 import judgels.api.training.submission.TrainingSubmissionConfig;
 import judgels.api.training.submission.programming.TrainingSubmissionsResponse;
 import judgels.catalog.problem.ProblemService;
+import judgels.catalog.problem.ProblemStore;
 import judgels.catalog.problem.ProblemUtils;
 import judgels.core.api.AuthHeader;
 import judgels.grading.api.GradingOptions;
@@ -72,6 +73,7 @@ public class TrainingSubmissionResource {
     @Inject protected ProfileStore profileStore;
     @Inject protected UserStore userStore;
     @Inject protected ProblemService problemService;
+    @Inject protected ProblemStore problemStore;
 
     @Inject protected ProblemSetStore problemSetStore;
     @Inject protected ProblemSetProblemStore problemSetProblemStore;
@@ -94,6 +96,7 @@ public class TrainingSubmissionResource {
             @QueryParam("afterId") Optional<Long> afterId) {
 
         String actorJid = actorChecker.check(authHeader);
+        containerJid.ifPresent(this::checkContainerFound);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
 
@@ -243,7 +246,8 @@ public class TrainingSubmissionResource {
         String problemAlias = checkRequired("problemAlias", parts.getField("problemAlias")).getValue();
         String gradingLanguage = checkRequired("gradingLanguage", parts.getField("gradingLanguage")).getValue();
 
-        String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias));
+        checkContainerFound(containerJid);
+        String problemJid = getProblemJidByAlias(containerJid, problemAlias);
 
         SubmissionData data = new SubmissionData.Builder()
                 .problemJid(problemJid)
@@ -287,6 +291,7 @@ public class TrainingSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(submissionRoleChecker.canManage(actorJid));
+        containerJid.ifPresent(this::checkContainerFound);
 
         Map<String, ProblemSubmissionConfig> configsMap = new HashMap<>();
 
@@ -310,8 +315,16 @@ public class TrainingSubmissionResource {
         }
     }
 
+    private void checkContainerFound(String containerJid) {
+        if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
+            checkFound("Problem set", containerJid, problemSetStore.getProblemSetByJid(containerJid));
+        } else {
+            checkFound("Chapter", containerJid, chapterStore.getChapterByJid(containerJid));
+        }
+    }
+
     private Optional<String> byUserJid(Optional<String> username) {
-        return username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
+        return username.map(u -> checkFound("User", u, userStore.translateUsernameToJid(u)));
     }
 
     private Optional<String> byProblemJid(
@@ -322,18 +335,21 @@ public class TrainingSubmissionResource {
             if (!containerJid.isPresent()) {
                 throw new BadRequestException("containerJid is required when problemAlias is given");
             }
-            return Optional.of(getProblemJidByAlias(containerJid.get(), problemAlias.get()).orElse(""));
+            return Optional.of(getProblemJidByAlias(containerJid.get(), problemAlias.get()));
         }
+        problemJid.ifPresent(jid -> checkFound("Problem", jid, problemStore.getProblemByJid(jid)));
         return problemJid;
     }
 
-    private Optional<String> getProblemJidByAlias(String containerJid, String problemAlias) {
+    private String getProblemJidByAlias(String containerJid, String problemAlias) {
         if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
-            return problemSetProblemStore.getProblemByAlias(containerJid, problemAlias)
-                    .map(ProblemSetProblem::getProblemJid);
+            return checkFound(
+                    "Problem", problemAlias, problemSetProblemStore.getProblemByAlias(containerJid, problemAlias))
+                    .getProblemJid();
         } else {
-            return chapterProblemStore.getProblemByAlias(containerJid, problemAlias)
-                    .map(ChapterProblem::getProblemJid);
+            return checkFound(
+                    "Problem", problemAlias, chapterProblemStore.getProblemByAlias(containerJid, problemAlias))
+                    .getProblemJid();
         }
     }
 }

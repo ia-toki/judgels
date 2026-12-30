@@ -39,8 +39,9 @@ public class ContestWebResource {
             @PathParam("contestSlug") String contestSlug) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestBySlug(contestSlug));
-        checkAllowed(contestRoleChecker.canView(actorJid, contest));
+        // Not a 403, which would tell that the slug exists.
+        Contest contest = checkFound(contestStore.getContestBySlug(contestSlug)
+                .filter(c -> contestRoleChecker.canView(actorJid, c)));
         return new ContestWithWebConfig.Builder()
                 .contest(contest)
                 .config(webConfigFetcher.fetchConfig(actorJid, contest))

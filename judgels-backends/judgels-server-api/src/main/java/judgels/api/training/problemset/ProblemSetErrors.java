@@ -35,7 +35,7 @@ public class ProblemSetErrors {
 
     public static JudgelsApiException contestSlugsNotAllowed(Collection<String> contestSlugs) {
         return new JudgelsApiException(
-                Status.FORBIDDEN,
+                Status.BAD_REQUEST,
                 CONTEST_SLUGS_NOT_ALLOWED,
                 "Contests not found or not allowed: " + String.join(", ", contestSlugs));
     }

@@ -2,6 +2,7 @@ package judgels.contest.history;
 
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -38,6 +39,7 @@ public class ContestHistoryResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ContestHistoryResponse getPublicHistory(@QueryParam("username") String username) {
+        checkRequired("username", username);
         String userJid = checkFound(userStore.translateUsernameToJid(username));
 
         List<Contest> contests = contestStore.getPubliclyParticipatedContests(userJid);

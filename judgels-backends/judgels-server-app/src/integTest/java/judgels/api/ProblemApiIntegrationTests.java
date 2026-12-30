@@ -133,10 +133,13 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         assertAccess(
                 token -> problemClient.getProblem(token, problem.getJid()),
-                token -> problemClient.getProblemBySlug(token, "problem"),
                 token -> problemClient.getProblemPermissions(token, problem.getJid()),
                 token -> problemClient.updateProblem(token, problem.getJid(), updateData("problem")))
                 .forbidden(USER, WRITER)
+                .permitted(ADMIN, AUTHOR);
+
+        assertAccess(token -> problemClient.getProblemBySlug(token, "problem"))
+                .notFound(USER, WRITER)
                 .permitted(ADMIN, AUTHOR);
 
         assertAccess(

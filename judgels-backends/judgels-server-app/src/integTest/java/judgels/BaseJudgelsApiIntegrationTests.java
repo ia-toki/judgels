@@ -359,8 +359,8 @@ public abstract class BaseJudgelsApiIntegrationTests {
         return assertThatThrownBy(callable).hasFieldOrPropertyWithValue("code", 403);
     }
 
-    protected static void assertNotFound(ThrowingCallable callable) {
-        assertThatThrownBy(callable).hasFieldOrPropertyWithValue("code", 404);
+    protected static AbstractThrowableAssert<?, ? extends Throwable> assertNotFound(ThrowingCallable callable) {
+        return assertThatThrownBy(callable).hasFieldOrPropertyWithValue("code", 404);
     }
 
     protected static User createUser(String username) {
@@ -611,6 +611,15 @@ public abstract class BaseJudgelsApiIntegrationTests {
                     .assertThatCode(callable)
                     .as("%s should be forbidden", description)
                     .hasFieldOrPropertyWithValue("code", 403)));
+            return this;
+        }
+
+        /** For calls that hide what exists from the users who may not see it. */
+        public AccessAssert notFound(String... usernames) {
+            assertSoftly(softly -> forEachCall(usernames, (description, callable) -> softly
+                    .assertThatCode(callable)
+                    .as("%s should get a not found error", description)
+                    .hasFieldOrPropertyWithValue("code", 404)));
             return this;
         }
 

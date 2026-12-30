@@ -216,19 +216,27 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         Contest contest = createContestWithRoles();
         AccessAssert getContest = assertAccess(
                 token -> contestClient.getContest(token, contest.getJid()),
-                token -> contestClient.getContestBySlug(token, contest.getSlug()),
                 token -> contestClient.getContestDescription(token, contest.getJid()));
+        AccessAssert getContestBySlug = assertAccess(
+                token -> contestClient.getContestBySlug(token, contest.getSlug()));
 
         getContest
                 .forbidden(USER, GUEST)
                 .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
+        getContestBySlug
+                .notFound(USER, GUEST)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
         enableModule(contest, REGISTRATION);
         getContest.permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST);
+        getContestBySlug.permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST);
 
         enableModule(contest, HIDDEN);
         getContest
                 .forbidden(SUPERVISOR, CONTESTANT, USER, GUEST)
+                .permitted(ADMIN, MANAGER);
+        getContestBySlug
+                .notFound(SUPERVISOR, CONTESTANT, USER, GUEST)
                 .permitted(ADMIN, MANAGER);
     }
 
@@ -238,7 +246,6 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         assertAccess(
                 token -> contestClient.getContest(token, contest.getJid()),
-                token -> contestClient.getContestBySlug(token, contest.getSlug()),
                 token -> contestClient.getContestDescription(token, contest.getJid()))
                 .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST)
                 .permitted(ADMIN);

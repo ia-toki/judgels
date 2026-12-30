@@ -103,6 +103,8 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         response = submissionClient.getItemSubmissions(adminToken, problemSet.getJid(), params);
         assertThat(response.getData().getPage()).isEmpty();
         assertThat(response.getConfig().getCanManage()).isTrue();
+
+        assertNotFound(() -> submissionClient.getItemSubmissions(userAToken, "bogus", null));
     }
 
     @Test
@@ -134,8 +136,8 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         assertBadRequest(() -> submissionClient.regradeItemSubmissions(
                 adminToken, new TrainingItemSubmissionClient.RegradeItemSubmissionsParams()));
 
-        regrade("bogus", "C");
-        regrade(USER_A, "bogus");
+        assertNotFound(() -> regrade("bogus", "C"));
+        assertNotFound(() -> regrade(USER_A, "bogus"));
         assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
 
         regrade(USER_A, "C");

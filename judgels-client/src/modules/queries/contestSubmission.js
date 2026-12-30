@@ -12,6 +12,7 @@ export const contestSubmissionsQueryOptions = (contestJid, params) => {
     queryKey: ['contest', contestJid, 'submissions', 'programming', ...(params ? [params] : [])],
     meta: { persist: false },
     queryFn: () => contestSubmissionAPI.getSubmissions(getToken(), contestJid, username, problemAlias, page),
+    throwOnError: error => error instanceof NotFoundError,
   });
 };
 

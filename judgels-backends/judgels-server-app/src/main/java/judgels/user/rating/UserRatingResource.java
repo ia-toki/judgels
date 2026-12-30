@@ -4,6 +4,7 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -47,6 +48,7 @@ public class UserRatingResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public List<UserRatingEvent> getRatingHistory(@QueryParam("username") String username) {
+        checkRequired("username", username);
         String userJid = checkFound(userStore.translateUsernameToJid(username));
         return ratingStore.getUserRatingEvents(userJid);
     }
