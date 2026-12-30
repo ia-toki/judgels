@@ -23,16 +23,16 @@ class TrainingProblemApiIntegrationTests extends BaseTrainingApiIntegrationTests
 
         var response = problemClient.getProblems(userToken);
 
-        assertThat(response.getData().getPage()).containsExactlyInAnyOrder(
-                new ProblemSetProblemInfo.Builder()
-                        .problemSetSlug("problem-set")
-                        .problemAlias("A")
-                        .problemJid(problem1.getJid())
-                        .build(),
+        assertThat(response.getData().getPage()).containsExactly(
                 new ProblemSetProblemInfo.Builder()
                         .problemSetSlug("problem-set")
                         .problemAlias("B")
                         .problemJid(problem2.getJid())
+                        .build(),
+                new ProblemSetProblemInfo.Builder()
+                        .problemSetSlug("problem-set")
+                        .problemAlias("A")
+                        .problemJid(problem1.getJid())
                         .build());
         assertThat(response.getProblemsMap()).containsOnlyKeys(problem1.getJid(), problem2.getJid());
         assertThat(response.getProblemsMap().get(problem1.getJid()).getSlug()).contains(PROBLEM_1_SLUG);

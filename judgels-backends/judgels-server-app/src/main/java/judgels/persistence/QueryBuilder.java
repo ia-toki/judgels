@@ -109,9 +109,10 @@ public class QueryBuilder<M> {
     }
 
     private void applyOrders(CriteriaBuilder cb, CriteriaQuery<?> cq, Root<M> root) {
-        if (orderColumns.isEmpty()) {
+        if (!orderColumns.contains(UnmodifiableModel_.ID)) {
+            OrderDir lastDir = orderDirs.isEmpty() ? OrderDir.DESC : orderDirs.get(orderDirs.size() - 1);
             orderColumns.add(UnmodifiableModel_.ID);
-            orderDirs.add(OrderDir.DESC);
+            orderDirs.add(lastDir);
         }
 
         List<Order> orders = new ArrayList<>();

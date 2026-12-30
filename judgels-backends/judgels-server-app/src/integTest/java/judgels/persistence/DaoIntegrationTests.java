@@ -171,21 +171,22 @@ class DaoIntegrationTests {
         ExampleModel model1 = insertModel("b");
         ExampleModel model2 = insertModel("a");
         ExampleModel model3 = insertModel("c");
+        ExampleModel model4 = insertModel("b");
 
         List<ExampleModel> models = dao.select().all();
-        assertThat(models).containsExactly(model3, model2, model1);
+        assertThat(models).containsExactly(model4, model3, model2, model1);
 
         models = dao
                 .select()
                 .orderBy(ExampleModel_.COLUMN1, OrderDir.ASC)
                 .all();
-        assertThat(models).containsExactly(model2, model1, model3);
+        assertThat(models).containsExactly(model2, model1, model4, model3);
 
         models = dao
                 .select()
                 .orderBy(ExampleModel_.COLUMN1, OrderDir.DESC)
                 .all();
-        assertThat(models).containsExactly(model3, model1, model2);
+        assertThat(models).containsExactly(model3, model4, model1, model2);
     }
 
     private ExampleModel insertModel(String column1) {

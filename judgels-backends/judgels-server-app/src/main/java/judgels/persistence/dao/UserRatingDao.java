@@ -54,7 +54,7 @@ public class UserRatingDao extends UnmodifiableDao<UserRatingModel> {
                         + "LEFT OUTER JOIN jophiel_user_rating t2 "
                         + "ON (t1.userJid = t2.userJid AND t1.time < t2.time AND t2.time < :time) "
                         + "WHERE t1.time < :time AND t2.userJid IS NULL "
-                        + "ORDER BY t1.publicRating DESC",
+                        + "ORDER BY t1.publicRating DESC, t1.id DESC",
                 UserRatingModel.class);
 
         dataQuery.setParameter("time", time);
