@@ -61,6 +61,7 @@ public interface JudgelsServerComponent {
     judgels.user.role.UserRoleResource userRoleResource();
     judgels.user.web.UserWebResource userWebResource();
     judgels.profile.ProfileResource profileResource();
+    judgels.profile.LegacyProfileResource legacyProfileResource();
 
     judgels.catalog.problem.ProblemResource problemResource();
     judgels.catalog.problem.ProblemRenderResource problemRenderResource();

@@ -12,7 +12,7 @@ import {
   lessonQueryOptions,
   updateLessonMutationOptions,
 } from '../../../../../../modules/queries/lesson';
-import { basicProfileQueryOptions } from '../../../../../../modules/queries/profile';
+import { profileQueryOptions } from '../../../../../../modules/queries/profile';
 import LessonGeneralEditForm from '../LessonGeneralEditForm/LessonGeneralEditForm';
 
 import * as toastActions from '../../../../../../modules/toast/toastActions';
@@ -27,7 +27,7 @@ export default function LessonGeneralPage() {
 
   const { data: lesson } = useSuspenseQuery(lessonQueryOptions(lessonJid));
 
-  const { data: authorProfile } = useSuspenseQuery(basicProfileQueryOptions(lesson.authorJid));
+  const { data: authorProfile } = useSuspenseQuery(profileQueryOptions(lesson.authorJid));
 
   const updateLessonMutation = useMutation(updateLessonMutationOptions(lessonJid, lessonSlug));
 

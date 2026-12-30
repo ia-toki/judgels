@@ -9,7 +9,7 @@ import { UserRef } from '../../../../../../components/UserRef/UserRef';
 import { FormTable } from '../../../../../../components/forms/FormTable/FormTable';
 import { problemTypeNamesMap } from '../../../../../../modules/api/problem';
 import { problemQueryOptions, updateProblemMutationOptions } from '../../../../../../modules/queries/problem';
-import { basicProfileQueryOptions } from '../../../../../../modules/queries/profile';
+import { profileQueryOptions } from '../../../../../../modules/queries/profile';
 import ProblemGeneralEditForm from '../ProblemGeneralEditForm/ProblemGeneralEditForm';
 
 import * as toastActions from '../../../../../../modules/toast/toastActions';
@@ -20,7 +20,7 @@ export default function ProblemGeneralSection({ problemJid }) {
 
   const { data: problem } = useSuspenseQuery(problemQueryOptions(problemJid));
 
-  const { data: authorProfile } = useSuspenseQuery(basicProfileQueryOptions(problem.authorJid));
+  const { data: authorProfile } = useSuspenseQuery(profileQueryOptions(problem.authorJid));
 
   const updateProblemMutation = useMutation(updateProblemMutationOptions(problemJid, problemSlug));
 

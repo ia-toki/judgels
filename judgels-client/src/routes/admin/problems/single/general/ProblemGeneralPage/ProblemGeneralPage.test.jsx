@@ -23,7 +23,7 @@ describe('ProblemGeneralPage', () => {
       authorJid: 'JIDUSER1',
       additionalNote: 'A note',
     });
-    nockApi().get('/v2/profiles/JIDUSER1/basic').reply(200, { username: 'author' });
+    nockApi().get('/v2/profiles/JIDUSER1').reply(200, { username: 'author' });
     nockApi()
       .get('/v4/problems/JIDPROG1/setters')
       .reply(200, {

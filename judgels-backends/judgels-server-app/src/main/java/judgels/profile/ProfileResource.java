@@ -12,8 +12,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.time.Clock;
-import judgels.api.profile.BasicProfile;
 import judgels.api.profile.Profile;
+import judgels.api.profile.ProfileDetails;
 import judgels.persistence.api.Page;
 
 @Path("/api/v2/profiles")
@@ -24,7 +24,6 @@ public class ProfileResource {
     @Inject public ProfileResource() {}
 
     @GET
-    @Path("/top")
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public Page<Profile> getTopRatedProfiles(
@@ -35,18 +34,18 @@ public class ProfileResource {
     }
 
     @GET
-    @Path("/username/{username}/basic")
+    @Path("/username/{username}")
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
-    public BasicProfile getBasicProfileByUsername(@PathParam("username") String username) {
-        return checkFound(profileStore.getBasicProfileByUsername(clock.instant(), username));
+    public ProfileDetails getProfileByUsername(@PathParam("username") String username) {
+        return checkFound(profileStore.getProfileDetailsByUsername(clock.instant(), username));
     }
 
     @GET
-    @Path("/{userJid}/basic")
+    @Path("/{userJid}")
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
-    public BasicProfile getBasicProfile(@PathParam("userJid") String userJid) {
-        return checkFound(profileStore.getBasicProfile(clock.instant(), userJid));
+    public ProfileDetails getProfile(@PathParam("userJid") String userJid) {
+        return checkFound(profileStore.getProfileDetails(clock.instant(), userJid));
     }
 }

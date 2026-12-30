@@ -49,7 +49,7 @@ import {
   problemHasVersionLocalChangesQueryOptions,
   problemVersionsQueryOptions,
 } from '../../modules/queries/problemVersion';
-import { basicProfileQueryOptions } from '../../modules/queries/profile';
+import { profileQueryOptions } from '../../modules/queries/profile';
 import { userByUsernameQueryOptions } from '../../modules/queries/user';
 import { userInfoQueryOptions } from '../../modules/queries/userInfo';
 import { queryClient } from '../../modules/queryClient';
@@ -328,7 +328,7 @@ export const createAdminRoutes = appRoute => {
       const { jid: problemJid } = await queryClient.ensureQueryData(problemBySlugQueryOptions(problemSlug));
       const problem = await queryClient.ensureQueryData(problemQueryOptions(problemJid));
       await Promise.all([
-        queryClient.ensureQueryData(basicProfileQueryOptions(problem.authorJid)),
+        queryClient.ensureQueryData(profileQueryOptions(problem.authorJid)),
         queryClient.ensureQueryData(problemSettersQueryOptions(problemJid)),
         queryClient.ensureQueryData(problemTopicTagsQueryOptions(problemJid)),
       ]);
@@ -628,7 +628,7 @@ export const createAdminRoutes = appRoute => {
     loader: async ({ params: { lessonSlug } }) => {
       const { jid: lessonJid } = await queryClient.ensureQueryData(lessonBySlugQueryOptions(lessonSlug));
       const lesson = await queryClient.ensureQueryData(lessonQueryOptions(lessonJid));
-      await queryClient.ensureQueryData(basicProfileQueryOptions(lesson.authorJid));
+      await queryClient.ensureQueryData(profileQueryOptions(lesson.authorJid));
     },
   });
 

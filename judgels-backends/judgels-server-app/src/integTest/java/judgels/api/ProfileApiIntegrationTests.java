@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import judgels.BaseJudgelsApiIntegrationTests;
-import judgels.api.profile.BasicProfile;
 import judgels.api.profile.Profile;
+import judgels.api.profile.ProfileDetails;
 import judgels.api.user.User;
 import judgels.api.user.rating.UserRating;
 import judgels.api.user.rating.UserRatingUpdateData;
@@ -30,23 +30,24 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 + "andi,Andi,ID\n"
                 + "caca,Caca,SG\n");
 
-        BasicProfile andiBasicProfile = profileClient.getBasicProfile(andi.getJid());
-        assertThat(andiBasicProfile).isEqualTo(new BasicProfile.Builder()
+        ProfileDetails andiProfile = profileClient.getProfile(andi.getJid());
+        assertThat(andiProfile).isEqualTo(new ProfileDetails.Builder()
                 .userJid(andi.getJid())
                 .username("andi")
                 .country("ID")
                 .name("Andi")
                 .build());
 
-        BasicProfile budiBasicProfile = profileClient.getBasicProfile(budi.getJid());
-        assertThat(budiBasicProfile).isEqualTo(new BasicProfile.Builder()
+        ProfileDetails budiProfile = profileClient.getProfile(budi.getJid());
+        assertThat(budiProfile).isEqualTo(new ProfileDetails.Builder()
                 .userJid(budi.getJid())
                 .username("budi")
                 .build());
 
-        assertThat(profileClient.getBasicProfileByUsername("andi")).isEqualTo(andiBasicProfile);
-        assertThat(profileClient.getBasicProfileByUsername("budi")).isEqualTo(budiBasicProfile);
-        assertNotFound(() -> profileClient.getBasicProfileByUsername("bogus"));
+        assertThat(profileClient.getProfileByUsername("andi")).isEqualTo(andiProfile);
+        assertThat(profileClient.getProfileByUsername("budi")).isEqualTo(budiProfile);
+        assertNotFound(() -> profileClient.getProfile("bogus"));
+        assertNotFound(() -> profileClient.getProfileByUsername("bogus"));
 
         Instant firstTime = Instant.ofEpochSecond(10);
         ratingClient.updateRatings(adminToken, new UserRatingUpdateData.Builder()
@@ -64,8 +65,8 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .putRatingsMap(budi.getJid(), UserRating.of(2700, 1800))
                 .build());
 
-        andiBasicProfile = profileClient.getBasicProfile(andi.getJid());
-        assertThat(andiBasicProfile).isEqualTo(new BasicProfile.Builder()
+        andiProfile = profileClient.getProfile(andi.getJid());
+        assertThat(andiProfile).isEqualTo(new ProfileDetails.Builder()
                 .userJid(andi.getJid())
                 .username("andi")
                 .country("ID")
@@ -73,8 +74,8 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .rating(UserRating.of(2100, 1500))
                 .build());
 
-        budiBasicProfile = profileClient.getBasicProfile(budi.getJid());
-        assertThat(budiBasicProfile).isEqualTo(new BasicProfile.Builder()
+        budiProfile = profileClient.getProfile(budi.getJid());
+        assertThat(budiProfile).isEqualTo(new ProfileDetails.Builder()
                 .userJid(budi.getJid())
                 .username("budi")
                 .rating(UserRating.of(2700, 1800))

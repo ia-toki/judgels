@@ -84,6 +84,7 @@ public class JudgelsServerApplication extends Application<JudgelsServerApplicati
         env.jersey().register(component.userRoleResource());
         env.jersey().register(component.userWebResource());
         env.jersey().register(component.profileResource());
+        env.jersey().register(component.legacyProfileResource());
 
         env.jersey().register(component.problemResource());
         env.jersey().register(component.problemRenderResource());

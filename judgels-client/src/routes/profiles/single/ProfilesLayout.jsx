@@ -5,13 +5,13 @@ import { useEffect } from 'react';
 
 import ContentWithSidebar from '../../../components/ContentWithSidebar/ContentWithSidebar';
 import { FullPageLayout } from '../../../components/FullPageLayout/FullPageLayout';
-import { basicProfileByUsernameQueryOptions } from '../../../modules/queries/profile';
+import { profileByUsernameQueryOptions } from '../../../modules/queries/profile';
 import { isTrainingEnabled } from '../../../modules/webConfig';
 import { createDocumentTitle } from '../../../utils/title';
 
 export default function ProfilesLayout() {
   const { username } = useParams({ strict: false });
-  useSuspenseQuery(basicProfileByUsernameQueryOptions(username));
+  useSuspenseQuery(profileByUsernameQueryOptions(username));
 
   useEffect(() => {
     document.title = createDocumentTitle(username);

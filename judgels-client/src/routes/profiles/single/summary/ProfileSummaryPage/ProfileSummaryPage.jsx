@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 
 import { LoadingState } from '../../../../../components/LoadingState/LoadingState';
-import { basicProfileByUsernameQueryOptions } from '../../../../../modules/queries/profile';
+import { profileByUsernameQueryOptions } from '../../../../../modules/queries/profile';
 import { trainingUserStatsQueryOptions } from '../../../../../modules/queries/trainingUserStats';
 import { userAvatarUrlQueryOptions } from '../../../../../modules/queries/userAvatar';
 import { isTrainingEnabled } from '../../../../../modules/webConfig';
@@ -13,20 +13,20 @@ import './ProfileSummaryPage.scss';
 
 export default function ProfileSummaryPage() {
   const { username } = useParams({ strict: false });
-  const { data: basicProfile } = useSuspenseQuery(basicProfileByUsernameQueryOptions(username));
+  const { data: profile } = useSuspenseQuery(profileByUsernameQueryOptions(username));
 
-  const { data: avatarUrl } = useQuery(userAvatarUrlQueryOptions(basicProfile.userJid));
+  const { data: avatarUrl } = useQuery(userAvatarUrlQueryOptions(profile.userJid));
   const { data: userStats } = useQuery({
     ...trainingUserStatsQueryOptions(username),
     enabled: isTrainingEnabled(),
   });
 
   const renderBasicProfile = () => {
-    if (!avatarUrl || !basicProfile) {
+    if (!avatarUrl || !profile) {
       return <LoadingState />;
     }
 
-    return <BasicProfilePanel basicProfile={basicProfile} avatarUrl={avatarUrl} />;
+    return <BasicProfilePanel profile={profile} avatarUrl={avatarUrl} />;
   };
 
   const renderProblemStats = () => {
