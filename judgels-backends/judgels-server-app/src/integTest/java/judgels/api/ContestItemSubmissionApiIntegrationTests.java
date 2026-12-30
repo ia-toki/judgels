@@ -114,6 +114,8 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertThat(summary.getSubmissionsByItemJid()).isEmpty();
         assertThat(summary.getConfig().getCanSupervise()).isTrue();
         assertThat(summary.getConfig().getCanManage()).isTrue();
+
+        assertNotFound(() -> getSummary(MANAGER, "bogus"));
     }
 
     @Test
@@ -155,8 +157,8 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertThat(getSubmitterJids(null, "B")).containsExactly(contestantA.getJid(), contestant.getJid());
         assertThat(getSubmitterJids(CONTESTANT, "B")).containsExactly(contestant.getJid());
 
-        assertThat(getSubmitterJids("bogus", null)).isEmpty();
-        assertThat(getSubmitterJids(null, "bogus")).isEmpty();
+        assertNotFound(() -> getSubmitterJids("bogus", null)).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> getSubmitterJids(null, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
     }
 
     @Test
@@ -200,11 +202,12 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
-        assertNotFound(() -> submissionClient.regradeItemSubmissions(adminToken, params));
+        assertBadRequest(() -> submissionClient.regradeItemSubmissions(adminToken, params))
+                .hasMessageContaining("contestJid is required");
 
         params.contestJid = contest.getJid();
         params.problemAlias = "bogus";
-        submissionClient.regradeItemSubmissions(managerToken, params);
+        assertNotFound(() -> submissionClient.regradeItemSubmissions(managerToken, params));
         assertThat(getGradings()).containsEntry(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1));
 
         params.problemAlias = "B";

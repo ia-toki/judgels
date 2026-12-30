@@ -6,6 +6,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
 import static judgels.core.JudgelsRequestChecks.checkNameValid;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 import static judgels.core.JudgelsRequestChecks.checkSlugValid;
 
 import com.google.common.collect.Collections2;
@@ -76,10 +77,9 @@ public class ProblemSetResource {
 
         String actorJid = actorChecker.check(authHeader);
 
-        Optional<Archive> archive = archiveSlug.flatMap(archiveStore::getArchiveBySlug);
-        Optional<String> archiveJid = archiveSlug.isPresent()
-                ? Optional.of(archive.map(Archive::getJid).orElse(""))
-                : Optional.empty();
+        Optional<Archive> archive =
+                archiveSlug.map(slug -> checkFound("Archive", slug, archiveStore.getArchiveBySlug(slug)));
+        Optional<String> archiveJid = archive.map(Archive::getJid);
 
         Page<ProblemSet> problemSets = problemSetStore.getProblemSets(archiveJid, term, pageNumber, PAGE_SIZE);
 
@@ -122,6 +122,8 @@ public class ProblemSetResource {
             @PathParam("problemSetJid") String problemSetJid) {
 
         String actorJid = actorChecker.check(authHeader);
+        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+
         ProblemSetProgress progress = statsStore
                 .getProblemSetProgressesMap(actorJid, ImmutableSet.of(problemSetJid))
                 .get(problemSetJid);
@@ -143,6 +145,7 @@ public class ProblemSetResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ProblemSet searchProblemSet(@QueryParam("contestJid") String contestJid) {
+        checkRequired("contestJid", contestJid);
         return checkFound(problemSetStore.getProblemSetByContestJid(contestJid));
     }
 

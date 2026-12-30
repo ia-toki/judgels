@@ -56,6 +56,9 @@ class ContestWebApiIntegrationTests extends BaseContestApiIntegrationTests {
         response = webClient.getContestByJidWithWebConfig(contestantToken, contest.getJid());
         assertThat(response.getContest()).isEqualTo(contest);
         assertThat(response.getConfig().getRole()).isEqualTo(ContestRole.CONTESTANT);
+
+        enableModule(contest, ContestModuleType.HIDDEN);
+        assertNotFound(() -> webClient.getContestBySlugWithWebConfig(contestantToken, contest.getSlug()));
     }
 
     @Test

@@ -17,6 +17,11 @@ public class JudgelsRequestChecks {
         return obj.orElseThrow(NotFoundException::new);
     }
 
+    /** Same as above, for a request that refers to several things: the message says which one is not found. */
+    public static <T> T checkFound(String type, String id, Optional<T> obj) {
+        return obj.orElseThrow(() -> new NotFoundException(type + " '" + id + "' not found."));
+    }
+
     /** Checks a query param or a field of a multipart form, which is null when it is not given. */
     public static <T> T checkRequired(String name, T value) {
         if (value == null) {

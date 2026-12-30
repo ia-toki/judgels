@@ -73,6 +73,8 @@ class ContestLogApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(getLogs(null, "A"))
                 .extracting(ContestLog::getEvent)
                 .containsExactly("CREATE_CLARIFICATION");
+        assertNotFound(() -> getLogs("bogus", null));
+        assertNotFound(() -> getLogs(null, "bogus"));
 
         var config = logClient.getLogs(managerToken, contest.getJid(), null).getConfig();
         assertThat(config.getUserJids()).containsExactlyInAnyOrder(

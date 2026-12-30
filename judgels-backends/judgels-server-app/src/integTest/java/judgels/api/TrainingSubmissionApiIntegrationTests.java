@@ -90,6 +90,9 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
         assertThat(submissionClient.getSubmissions(userAToken, params(null, "B")).getData().getPage())
                 .extracting(Submission::getJid)
                 .containsExactly(submissionB.getJid());
+
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params("bogus", null)));
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params(null, "bogus")));
     }
 
     @Test
@@ -110,6 +113,14 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
                 .hasMessageContaining("containerJid is required");
         assertBadRequest(() -> submissionClient.regradeSubmissions(adminToken, params))
                 .hasMessageContaining("containerJid is required");
+
+        params.problemAlias = null;
+        params.problemJid = "bogus";
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params));
+
+        params.problemJid = null;
+        params.containerJid = "bogus";
+        assertNotFound(() -> submissionClient.getSubmissions(userAToken, params));
     }
 
     @Test

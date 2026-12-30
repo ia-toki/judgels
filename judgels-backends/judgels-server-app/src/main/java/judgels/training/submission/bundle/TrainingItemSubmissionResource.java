@@ -34,8 +34,6 @@ import judgels.api.profile.Profile;
 import judgels.api.submission.bundle.Grading;
 import judgels.api.submission.bundle.ItemSubmission;
 import judgels.api.submission.bundle.ItemSubmissionData;
-import judgels.api.training.chapter.problem.ChapterProblem;
-import judgels.api.training.problemset.problem.ProblemSetProblem;
 import judgels.api.training.submission.TrainingSubmissionConfig;
 import judgels.api.training.submission.bundle.TrainingItemSubmissionsResponse;
 import judgels.api.training.submission.bundle.TrainingSubmissionSummaryResponse;
@@ -48,7 +46,9 @@ import judgels.submission.bundle.ItemSubmissionConsumer;
 import judgels.submission.bundle.ItemSubmissionGraderRegistry;
 import judgels.submission.bundle.ItemSubmissionRegrader;
 import judgels.submission.bundle.ItemSubmissionStore;
+import judgels.training.chapter.ChapterStore;
 import judgels.training.chapter.problem.ChapterProblemStore;
+import judgels.training.problemset.ProblemSetStore;
 import judgels.training.problemset.problem.ProblemSetProblemStore;
 import judgels.training.submission.TrainingSubmissionRoleChecker;
 import judgels.training.submission.TrainingSubmissionUtils;
@@ -68,7 +68,9 @@ public class TrainingItemSubmissionResource {
     @Inject protected ProblemService problemService;
     @Inject protected ItemSubmissionConsumer itemSubmissionConsumer;
 
+    @Inject protected ProblemSetStore problemSetStore;
     @Inject protected ProblemSetProblemStore problemSetProblemStore;
+    @Inject protected ChapterStore chapterStore;
     @Inject protected ChapterProblemStore chapterProblemStore;
 
     @Inject public TrainingItemSubmissionResource() {}
@@ -85,6 +87,7 @@ public class TrainingItemSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkRequired("containerJid", containerJid);
+        checkContainerFound(containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
 
@@ -136,9 +139,10 @@ public class TrainingItemSubmissionResource {
             ItemSubmissionData data) {
 
         String actorJid = actorChecker.check(authHeader);
+        checkContainerFound(data.getContainerJid());
 
-        String problemJid = checkFound(getProblemJidByAlias(data.getContainerJid(), data.getProblemAlias()));
-        Item item = checkFound(problemService.getItem(problemJid, data.getItemJid()));
+        String problemJid = getProblemJidByAlias(data.getContainerJid(), data.getProblemAlias());
+        Item item = checkFound("Item", data.getItemJid(), problemService.getItem(problemJid, data.getItemJid()));
 
         if (data.getAnswer().trim().isEmpty()) {
             submissionStore.deleteSubmission(
@@ -185,16 +189,19 @@ public class TrainingItemSubmissionResource {
             @QueryParam("problemAlias") String problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
+        checkRequired("containerJid", containerJid);
+        checkRequired("problemAlias", problemAlias);
+        checkContainerFound(containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
         String userJid;
         if (canManage && username.isPresent()) {
-            userJid = checkFound(userStore.translateUsernameToJid(username.get()));
+            userJid = checkFound("User", username.get(), userStore.translateUsernameToJid(username.get()));
         } else {
             userJid = actorJid;
         }
 
-        String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias));
+        String problemJid = getProblemJidByAlias(containerJid, problemAlias);
 
         List<ItemSubmission> submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(
                 containerJid,
@@ -218,11 +225,13 @@ public class TrainingItemSubmissionResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
+        checkRequired("containerJid", containerJid);
+        checkContainerFound(containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
         String userJid;
         if (canManage && username.isPresent()) {
-            userJid = checkFound(userStore.translateUsernameToJid(username.get()));
+            userJid = checkFound("User", username.get(), userStore.translateUsernameToJid(username.get()));
         } else {
             userJid = actorJid;
         }
@@ -230,7 +239,7 @@ public class TrainingItemSubmissionResource {
         List<? extends ItemSubmission> submissions;
         List<String> problemJids;
         if (problemAlias.isPresent()) {
-            String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias.get()));
+            String problemJid = getProblemJidByAlias(containerJid, problemAlias.get());
             problemJids = List.of(problemJid);
             submissions = submissionStore.getLatestSubmissionsByUserForProblemInContainer(containerJid, problemJid, userJid);
         } else {
@@ -300,6 +309,7 @@ public class TrainingItemSubmissionResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(submissionRoleChecker.canManage(actorJid));
         checkRequired("containerJid", containerJid);
+        checkContainerFound(containerJid);
 
         itemSubmissionRegrader.regradeSubmissions(
                 containerJid,
@@ -307,21 +317,31 @@ public class TrainingItemSubmissionResource {
                 byProblemJid(containerJid, problemAlias));
     }
 
+    private void checkContainerFound(String containerJid) {
+        if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
+            checkFound("Problem set", containerJid, problemSetStore.getProblemSetByJid(containerJid));
+        } else {
+            checkFound("Chapter", containerJid, chapterStore.getChapterByJid(containerJid));
+        }
+    }
+
     private Optional<String> byUserJid(Optional<String> username) {
-        return username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
+        return username.map(u -> checkFound("User", u, userStore.translateUsernameToJid(u)));
     }
 
     private Optional<String> byProblemJid(String containerJid, Optional<String> problemAlias) {
-        return problemAlias.map(alias -> getProblemJidByAlias(containerJid, alias).orElse(""));
+        return problemAlias.map(alias -> getProblemJidByAlias(containerJid, alias));
     }
 
-    private Optional<String> getProblemJidByAlias(String containerJid, String problemAlias) {
+    private String getProblemJidByAlias(String containerJid, String problemAlias) {
         if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
-            return problemSetProblemStore.getProblemByAlias(containerJid, problemAlias)
-                    .map(ProblemSetProblem::getProblemJid);
+            return checkFound(
+                    "Problem", problemAlias, problemSetProblemStore.getProblemByAlias(containerJid, problemAlias))
+                    .getProblemJid();
         } else {
-            return chapterProblemStore.getProblemByAlias(containerJid, problemAlias)
-                    .map(ChapterProblem::getProblemJid);
+            return checkFound(
+                    "Problem", problemAlias, chapterProblemStore.getProblemByAlias(containerJid, problemAlias))
+                    .getProblemJid();
         }
     }
 

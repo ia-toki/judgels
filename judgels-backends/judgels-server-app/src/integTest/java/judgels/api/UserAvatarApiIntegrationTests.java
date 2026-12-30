@@ -32,6 +32,8 @@ class UserAvatarApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         avatarClient.deleteAvatar(andiToken, andi.getJid());
         assertThat(avatarClient.hasAvatar(andi.getJid())).isFalse();
         assertThat(fetch(avatarUrl).body()).isEqualTo(defaultAvatar.body());
+
+        assertNotFound(() -> avatarClient.deleteAvatar(superadminToken, "bogus"));
     }
 
     @Test

@@ -109,9 +109,12 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         assertAccess(
                 token -> lessonClient.getLesson(token, lesson.getJid()),
-                token -> lessonClient.getLessonBySlug(token, "lesson"),
                 token -> lessonClient.updateLesson(token, lesson.getJid(), updateData("lesson")))
                 .forbidden(USER)
+                .permitted(ADMIN, AUTHOR);
+
+        assertAccess(token -> lessonClient.getLessonBySlug(token, "lesson"))
+                .notFound(USER)
                 .permitted(ADMIN, AUTHOR);
 
         assertAccess(token -> lessonClient.createLesson(token, createData(randomString())))

@@ -109,7 +109,8 @@ public class ContestSubmissionResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkRequired("contestJid", contestJid);
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(submissionRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = submissionRoleChecker.canSupervise(actorJid, contest);
@@ -180,11 +181,15 @@ public class ContestSubmissionResource {
             @QueryParam("problemAlias") String problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkRequired("contestJid", contestJid);
+        checkRequired("username", username);
+        checkRequired("problemAlias", problemAlias);
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(submissionRoleChecker.canViewOthers(actorJid, contest));
 
-        String userJid = checkFound(userStore.translateUsernameToJid(username));
-        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+        String userJid = checkFound("User", username, userStore.translateUsernameToJid(username));
+        ContestProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(contestJid, problemAlias));
 
         List<Submission> submissions = submissionStore.getUserProblemSubmissions(
                 contest.getJid(),
@@ -254,8 +259,9 @@ public class ContestSubmissionResource {
         String problemAlias = checkRequired("problemAlias", parts.getField("problemAlias")).getValue();
         String gradingLanguage = checkRequired("gradingLanguage", parts.getField("gradingLanguage")).getValue();
 
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
-        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
+        ContestProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(contestJid, problemAlias));
         String problemJid = problem.getProblemJid();
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
         checkAllowed(problemRoleChecker.canSubmit(actorJid, contest, problem, totalSubmissions));
@@ -308,7 +314,8 @@ public class ContestSubmissionResource {
             @QueryParam("problemAlias") Optional<String> problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkRequired("contestJid", contestJid);
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(submissionRoleChecker.canManage(actorJid, contest));
 
         Optional<String> problemJid = byProblemJid(contestJid, problemAlias);
@@ -374,7 +381,8 @@ public class ContestSubmissionResource {
             @QueryParam("limit") Optional<Integer> limit) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkRequired("contestJid", contestJid);
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(submissionRoleChecker.canSupervise(actorJid, contest));
 
         int pageSize = Math.min(MAX_DOWNLOAD_SUBMISSIONS_LIMIT, limit.orElse(MAX_DOWNLOAD_SUBMISSIONS_LIMIT));
@@ -406,15 +414,13 @@ public class ContestSubmissionResource {
     }
 
     private Optional<String> byUserJid(Optional<String> username) {
-        return username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
+        return username.map(u -> checkFound("User", u, userStore.translateUsernameToJid(u)));
     }
 
     private Optional<String> byProblemJid(
             String contestJid,
             Optional<String> problemAlias) {
-        return problemAlias.map(alias -> problemStore
-                .getProblemByAlias(contestJid, alias)
-                .map(ContestProblem::getProblemJid)
-                .orElse(""));
+        return problemAlias.map(alias -> checkFound("Problem", alias, problemStore.getProblemByAlias(contestJid, alias)))
+                .map(ContestProblem::getProblemJid);
     }
 }

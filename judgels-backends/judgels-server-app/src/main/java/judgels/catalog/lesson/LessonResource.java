@@ -111,10 +111,9 @@ public class LessonResource {
             @PathParam("lessonSlug") String lessonSlug) {
 
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonBySlug(lessonSlug));
-        checkAllowed(roleChecker.canView(actorJid, lesson));
-
-        return lesson;
+        // Not a 403, which would tell that the slug exists.
+        return checkFound(lessonStore.getLessonBySlug(lessonSlug)
+                .filter(lesson -> roleChecker.canView(actorJid, lesson)));
     }
 
     @POST

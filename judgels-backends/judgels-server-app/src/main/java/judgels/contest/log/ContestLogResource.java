@@ -64,15 +64,14 @@ public class ContestLogResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
 
-        Optional<String> userJid = username.map(u -> userStore.translateUsernameToJid(u).orElse(""));
-        Optional<String> problemJid = problemAlias.map(alias -> problemStore
-                .getProblemByAlias(contestJid, alias)
-                .map(ContestProblem::getProblemJid)
-                .orElse(""));
+        Optional<String> userJid = username.map(u -> checkFound("User", u, userStore.translateUsernameToJid(u)));
+        Optional<String> problemJid = problemAlias
+                .map(alias -> checkFound("Problem", alias, problemStore.getProblemByAlias(contestJid, alias)))
+                .map(ContestProblem::getProblemJid);
 
         Page<ContestLog> logs = logStore.getLogs(contestJid, userJid, problemJid, pageNumber, PAGE_SIZE);
 

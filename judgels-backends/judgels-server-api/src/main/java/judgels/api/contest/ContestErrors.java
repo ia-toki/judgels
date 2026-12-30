@@ -20,7 +20,7 @@ public class ContestErrors {
 
     public static JudgelsApiException problemSlugsNotAllowed(Collection<String> slugs) {
         return new JudgelsApiException(
-                Status.FORBIDDEN,
+                Status.BAD_REQUEST,
                 PROBLEM_SLUGS_NOT_ALLOWED,
                 "Problems not found or not allowed: " + String.join(", ", slugs));
     }

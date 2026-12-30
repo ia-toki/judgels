@@ -96,7 +96,7 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
 
     @Test
     void set_problems__unknown_contest() {
-        assertForbidden(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+        assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 new ProblemSetProblemData.Builder()
                         .from(problemSetProblemData("A", PROBLEM_1_SLUG))
                         .addContestSlugs("bogus")

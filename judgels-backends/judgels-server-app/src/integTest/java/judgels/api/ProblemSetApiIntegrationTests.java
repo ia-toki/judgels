@@ -104,6 +104,9 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(getProblemSets("archive-b", null)).containsExactly(
                 problemSet10, problemSet9, problemSet2B, problemSet0);
         assertThat(getProblemSets(null, "Set 2")).containsExactly(problemSet2B, problemSet2A);
+
+        assertNotFound(() -> getProblemSets("bogus", null));
+        assertNotFound(() -> problemSetClient.getProblemSetStats(userToken, "bogus"));
     }
 
     @Test

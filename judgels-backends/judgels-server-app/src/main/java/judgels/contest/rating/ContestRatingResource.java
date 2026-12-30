@@ -5,6 +5,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.api.contest.scoreboard.ContestScoreboardType.OFFICIAL;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -65,6 +66,7 @@ public class ContestRatingResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ContestRatingHistoryResponse getRatingHistory(@QueryParam("username") String username) {
+        checkRequired("username", username);
         String userJid = checkFound(userStore.translateUsernameToJid(username));
 
         List<UserRatingEvent> userRatingEvents = userRatingStore.getUserRatingEvents(userJid);

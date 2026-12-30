@@ -138,6 +138,9 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
         assertThat(getSubmissionJids(CONTESTANT_A, null)).containsExactly(a2.getJid(), a1.getJid());
         assertThat(getSubmissionJids(null, "A")).containsExactly(b1.getJid(), a1.getJid());
         assertThat(getSubmissionJids(CONTESTANT_B, "B")).containsExactly(b2.getJid());
+
+        assertNotFound(() -> getSubmissionJids("bogus", null));
+        assertNotFound(() -> getSubmissionJids(null, "bogus"));
     }
 
     @Test
@@ -201,10 +204,10 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
             assertThat(getZipEntryNames(response)).containsExactly("B/" + b.getId() + "_contestantB_100_ac.cpp");
         }
         try (var response = downloadSubmissions("bogus", null)) {
-            assertThat(response.status()).isEqualTo(204);
+            assertThat(response.status()).isEqualTo(404);
         }
         try (var response = downloadSubmissions(null, "bogus")) {
-            assertThat(response.status()).isEqualTo(204);
+            assertThat(response.status()).isEqualTo(404);
         }
 
         params.lastSubmissionId = c.getId();

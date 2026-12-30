@@ -12,6 +12,7 @@ export const problemSetsQueryOptions = params => {
   return queryOptions({
     queryKey: ['problem-sets', ...(params ? [params] : [])],
     queryFn: () => problemSetAPI.getProblemSets(getToken(), archiveSlug, term, page),
+    throwOnError: error => error instanceof NotFoundError,
   });
 };
 

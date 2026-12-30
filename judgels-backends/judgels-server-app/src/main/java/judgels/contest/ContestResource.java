@@ -100,10 +100,9 @@ public class ContestResource {
             @PathParam("contestSlug") String contestSlug) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestBySlug(contestSlug));
-
-        checkAllowed(contestRoleChecker.canView(actorJid, contest));
-        return contest;
+        // Not a 403, which would tell that the slug exists.
+        return checkFound(contestStore.getContestBySlug(contestSlug)
+                .filter(contest -> contestRoleChecker.canView(actorJid, contest)));
     }
 
     @POST

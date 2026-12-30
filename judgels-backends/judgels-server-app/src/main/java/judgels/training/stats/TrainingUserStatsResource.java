@@ -2,6 +2,7 @@ package judgels.training.stats;
 
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -51,6 +52,7 @@ public class TrainingUserStatsResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public UserStats getUserStats(@QueryParam("username") String username) {
+        checkRequired("username", username);
         String userJid = checkFound(userStore.translateUsernameToJid(username));
         return statsStore.getUserStats(userJid);
     }

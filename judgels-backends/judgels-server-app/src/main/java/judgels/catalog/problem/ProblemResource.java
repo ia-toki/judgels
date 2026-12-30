@@ -138,10 +138,9 @@ public class ProblemResource {
             @PathParam("problemSlug") String problemSlug) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemBySlug(problemSlug));
-        checkAllowed(roleChecker.canView(actorJid, problem));
-
-        return problem;
+        // Not a 403, which would tell that the slug exists.
+        return checkFound(problemStore.getProblemBySlug(problemSlug)
+                .filter(problem -> roleChecker.canView(actorJid, problem)));
     }
 
     @POST
