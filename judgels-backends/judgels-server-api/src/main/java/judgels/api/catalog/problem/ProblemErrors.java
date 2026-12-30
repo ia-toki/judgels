@@ -2,8 +2,6 @@ package judgels.api.catalog.problem;
 
 import jakarta.ws.rs.core.Response.Status;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import judgels.core.api.JudgelsApiException;
 
 public class ProblemErrors {
@@ -18,40 +16,52 @@ public class ProblemErrors {
     public static final String VERSION_LOCAL_CHANGES_CONFLICT = "ProblemVersionLocalChangesConflict";
 
     public static JudgelsApiException slugAlreadyExists(String slug) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("slug", slug);
-        return new JudgelsApiException(Status.BAD_REQUEST, SLUG_ALREADY_EXISTS, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                SLUG_ALREADY_EXISTS,
+                "Problem slug '" + slug + "' already exists.");
     }
 
     public static JudgelsApiException typesMismatched(Collection<String> slugs) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("slugs", String.join(", ", slugs));
-        return new JudgelsApiException(Status.BAD_REQUEST, TYPES_MISMATCHED, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                TYPES_MISMATCHED,
+                "Wrong type for problems: " + String.join(", ", slugs));
     }
 
     public static JudgelsApiException setterUsernamesNotFound(Collection<String> usernames) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("usernames", String.join(", ", usernames));
-        return new JudgelsApiException(Status.BAD_REQUEST, SETTER_USERNAMES_NOT_FOUND, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                SETTER_USERNAMES_NOT_FOUND,
+                "Users not found: " + String.join(", ", usernames));
     }
 
     public static JudgelsApiException partnerUsernamesNotFound(Collection<String> usernames) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("usernames", String.join(", ", usernames));
-        return new JudgelsApiException(Status.BAD_REQUEST, PARTNER_USERNAMES_NOT_FOUND, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                PARTNER_USERNAMES_NOT_FOUND,
+                "Users not found: " + String.join(", ", usernames));
     }
 
     public static JudgelsApiException partnerUsernamesNotWriters(Collection<String> usernames) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("usernames", String.join(", ", usernames));
-        return new JudgelsApiException(Status.BAD_REQUEST, PARTNER_USERNAMES_NOT_WRITERS, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                PARTNER_USERNAMES_NOT_WRITERS,
+                "Users are not problem writers: " + String.join(", ", usernames));
     }
 
     public static JudgelsApiException versionLocalChangesOutdated() {
-        return new JudgelsApiException(Status.BAD_REQUEST, VERSION_LOCAL_CHANGES_OUTDATED);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                VERSION_LOCAL_CHANGES_OUTDATED,
+                "There are newer committed changes. Rebase your local changes first.");
     }
 
     public static JudgelsApiException versionLocalChangesConflict() {
-        return new JudgelsApiException(Status.BAD_REQUEST, VERSION_LOCAL_CHANGES_CONFLICT);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                VERSION_LOCAL_CHANGES_CONFLICT,
+                "Your local changes conflict with the newer committed changes. "
+                        + "Save them elsewhere, discard them, then reapply them.");
     }
 }

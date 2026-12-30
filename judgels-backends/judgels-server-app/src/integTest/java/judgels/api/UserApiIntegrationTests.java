@@ -14,7 +14,6 @@ import judgels.client.SessionClient;
 import judgels.client.UserClient;
 import judgels.client.UserClient.GetUsersParams;
 import judgels.client.UserInfoClient;
-import judgels.user.UserErrors;
 import org.junit.jupiter.api.Test;
 
 class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
@@ -89,35 +88,35 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .password("pass")
                 .email("other@domain2.com")
                 .build()))
-                .hasMessageContaining(UserErrors.USERNAME_ALREADY_EXISTS);
+                .hasMessageContaining("Username '");
 
         assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("hani")
                 .password("pass")
                 .email("gita@domain.com")
                 .build()))
-                .hasMessageContaining(UserErrors.EMAIL_ALREADY_EXISTS);
+                .hasMessageContaining("Email '");
 
         assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("bad user!")
                 .password("pass")
                 .email("bad@domain.com")
                 .build()))
-                .hasMessageContaining(UserErrors.INVALID_USERNAME);
+                .hasMessageContaining("Invalid username: 'bad user!'");
 
         assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("hani")
                 .password("pass")
                 .email("")
                 .build()))
-                .hasMessageContaining(UserErrors.INVALID_EMAIL);
+                .hasMessageContaining("Invalid email: ''");
 
         assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
                 .username("hani")
                 .password("")
                 .email("hani@domain.com")
                 .build()))
-                .hasMessageContaining(UserErrors.EMPTY_PASSWORD);
+                .hasMessageContaining("The password cannot be empty.");
     }
 
     @Test
@@ -165,19 +164,19 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
                 .username("kiki")
                 .build()))
-                .hasMessageContaining(UserErrors.USERNAME_ALREADY_EXISTS);
+                .hasMessageContaining("Username '");
         assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
                 .email("kiki@domain.com")
                 .build()))
-                .hasMessageContaining(UserErrors.EMAIL_ALREADY_EXISTS);
+                .hasMessageContaining("Email '");
         assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
                 .username("bad user!")
                 .build()))
-                .hasMessageContaining(UserErrors.INVALID_USERNAME);
+                .hasMessageContaining("Invalid username: 'bad user!'");
         assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
                 .password("")
                 .build()))
-                .hasMessageContaining(UserErrors.EMPTY_PASSWORD);
+                .hasMessageContaining("The password cannot be empty.");
 
         assertThat(userClient.getUser(adminToken, lala.getJid())).isEqualTo(lala);
         assertPermitted(() -> sessionClient.logIn(Credentials.of("lala", "pass")));
@@ -275,30 +274,30 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "oki,123,mimi@domain.com\n"))
-                .hasMessageContaining("Row 2: email 'mimi@domain.com' already exists.");
+                .hasMessageContaining("Row 2: Email 'mimi@domain.com' already exists.");
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "oki,123,same@domain.com\n"
                 + "putu,123,same@domain.com\n"))
-                .hasMessageContaining("Row 3: email 'same@domain.com' already exists.");
+                .hasMessageContaining("Row 3: Email 'same@domain.com' already exists.");
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,email\n"
                 + "nana,mimi@domain.com\n"))
-                .hasMessageContaining("Row 2: email 'mimi@domain.com' already exists.");
+                .hasMessageContaining("Row 2: Email 'mimi@domain.com' already exists.");
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "jid,username\n"
                 + nana.getJid() + ",mimi\n"))
-                .hasMessageContaining("Row 2: username 'mimi' already exists.");
+                .hasMessageContaining("Row 2: Username 'mimi' already exists.");
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "bad user!,123,bad@domain.com\n"))
-                .hasMessageContaining("Row 2: username 'bad user!' is invalid");
+                .hasMessageContaining("Row 2: Invalid username: 'bad user!'");
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "oki,,oki@domain.com\n"))
-                .hasMessageContaining("Row 2: password cannot be empty.");
+                .hasMessageContaining("Row 2: The password cannot be empty.");
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password\n"
                 + "mimi,newpass\n"
                 + "nana,\n"))
-                .hasMessageContaining("Row 3: password cannot be empty.");
+                .hasMessageContaining("Row 3: The password cannot be empty.");
         assertPermitted(() -> sessionClient.logIn(Credentials.of("mimi", "pass")));
         assertPermitted(() -> sessionClient.logIn(Credentials.of("nana", "pass")));
     }

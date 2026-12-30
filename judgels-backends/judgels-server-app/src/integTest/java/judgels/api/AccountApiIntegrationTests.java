@@ -78,7 +78,7 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .password("pass")
                 .email("caca@domain.com")
                 .build()))
-                .hasMessageContaining(AccountRegistrationErrors.USERNAME_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.USERNAME_ALREADY_EXISTS);
 
         assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
                 .username("caca")
@@ -86,7 +86,7 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .password("pass")
                 .email("budi@domain.com")
                 .build()))
-                .hasMessageContaining(AccountRegistrationErrors.EMAIL_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.EMAIL_ALREADY_EXISTS);
     }
 
     @Test
@@ -100,7 +100,7 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         Credentials credentials = Credentials.of("dudi", "pass");
 
         assertForbidden(() -> sessionClient.logIn(credentials))
-                .hasMessageContaining(SessionWithRegistrationErrors.USER_NOT_ACTIVATED);
+                .hasFieldOrPropertyWithValue("type", SessionWithRegistrationErrors.USER_NOT_ACTIVATED);
 
         String email = readEmail(0);
         String emailCode = extractEmailCode(email);

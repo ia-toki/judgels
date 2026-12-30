@@ -5,7 +5,6 @@ import static judgels.api.catalog.problem.ProblemType.PROGRAMMING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Map;
 import judgels.api.catalog.problem.ProblemErrors;
 import judgels.api.contest.Contest;
 import judgels.api.training.problemset.ProblemSet;
@@ -69,8 +68,8 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
                 problemSetProblemData("A", PROBLEM_2_SLUG),
                 problemSetProblemData("B", "bogus-2"),
                 problemSetProblemData("C", "bogus-1"))))
-                .hasMessageContaining(ProblemSetErrors.PROBLEM_SLUGS_NOT_ALLOWED)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", "bogus-1, bogus-2"));
+                .hasFieldOrPropertyWithValue("type", ProblemSetErrors.PROBLEM_SLUGS_NOT_ALLOWED)
+                .hasMessageContaining("bogus-1, bogus-2");
         assertThat(getProblems(problemSet)).isEqualTo(problems);
     }
 
@@ -86,8 +85,8 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
 
         assertBadRequest(() -> problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("B", PROBLEM_3_SLUG))))
-                .hasMessageContaining(ProblemErrors.TYPES_MISMATCHED)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", PROBLEM_3_SLUG));
+                .hasFieldOrPropertyWithValue("type", ProblemErrors.TYPES_MISMATCHED)
+                .hasMessageContaining(PROBLEM_3_SLUG);
         assertThat(getProblems(problemSet)).containsExactly(bundleProblem);
 
         executeSql("UPDATE jerahmeel_problem_set_problem SET type = 'PROGRAMMING'");
@@ -102,7 +101,7 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
                         .from(problemSetProblemData("A", PROBLEM_1_SLUG))
                         .addContestSlugs("bogus")
                         .build())))
-                .hasMessageContaining(ProblemSetErrors.CONTEST_SLUGS_NOT_ALLOWED);
+                .hasFieldOrPropertyWithValue("type", ProblemSetErrors.CONTEST_SLUGS_NOT_ALLOWED);
     }
 
     @Test

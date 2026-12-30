@@ -46,12 +46,12 @@ class ArchiveApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         Archive archiveB = createArchive("archive-b");
 
         assertBadRequest(() -> createArchive("archive-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> archiveClient.updateArchive(
                 adminToken,
                 archiveB.getJid(),
                 new ArchiveUpdateData.Builder().slug("archive-a").build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
     }
 
     @Test

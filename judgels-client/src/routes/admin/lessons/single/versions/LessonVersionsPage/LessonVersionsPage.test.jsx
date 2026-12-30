@@ -94,9 +94,10 @@ describe('LessonVersionsPage', () => {
 
     await user.type(screen.getByRole('textbox', { name: /title/i }), 'Fix typo');
 
-    nockApi()
-      .post('/v4/lessons/JIDLESS1/versions/local/commit', { title: 'Fix typo', description: '' })
-      .reply(400, { message: 'LessonVersionLocalChangesOutdated' });
+    nockApi().post('/v4/lessons/JIDLESS1/versions/local/commit', { title: 'Fix typo', description: '' }).reply(400, {
+      type: 'LessonVersionLocalChangesOutdated',
+      message: 'There are newer committed changes. Rebase your local changes first.',
+    });
 
     await user.click(screen.getByRole('button', { name: 'Commit' }));
 

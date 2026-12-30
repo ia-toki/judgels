@@ -176,13 +176,14 @@ describe('ProblemSetPage', () => {
     await user.clear(problems);
     await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
 
-    nockApi()
-      .put('/v2/problemsets/JIDPROBLEMSET1/problems')
-      .reply(400, { message: 'ProblemSetProblemSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+    nockApi().put('/v2/problemsets/JIDPROBLEMSET1/problems').reply(400, {
+      type: 'ProblemSetProblemSlugsNotAllowed',
+      message: 'Problems not found or not allowed: bogus-1, bogus-2',
+    });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    expect(await screen.findByText('Problems not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(await screen.findByText('Problems not found or not allowed: bogus-1, bogus-2')).toBeInTheDocument();
     expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 });

@@ -3,7 +3,6 @@ package judgels.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Map;
 import judgels.api.training.chapter.Chapter;
 import judgels.api.training.course.Course;
 import judgels.api.training.course.CourseErrors;
@@ -68,8 +67,8 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 courseChapterData("A", "chapter-b"),
                 courseChapterData("B", "bogus-2"),
                 courseChapterData("C", "bogus-1"))))
-                .hasMessageContaining(CourseErrors.CHAPTER_SLUGS_NOT_FOUND)
-                .hasFieldOrPropertyWithValue("args", Map.of("slugs", "bogus-1, bogus-2"));
+                .hasFieldOrPropertyWithValue("type", CourseErrors.CHAPTER_SLUGS_NOT_FOUND)
+                .hasMessageContaining("bogus-1, bogus-2");
         assertThat(getChapters(course)).isEqualTo(chapters);
     }
 

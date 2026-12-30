@@ -154,7 +154,7 @@ describe('ProblemGeneralPage', () => {
 
     nockApi()
       .put('/v4/problems/JIDPROG1/setters')
-      .reply(400, { message: 'ProblemSetterUsernamesNotFound', args: { usernames: 'ghost' } });
+      .reply(400, { type: 'ProblemSetterUsernamesNotFound', message: 'Users not found: ghost' });
 
     await user.click(within(section).getByRole('button', { name: /save/i }));
 

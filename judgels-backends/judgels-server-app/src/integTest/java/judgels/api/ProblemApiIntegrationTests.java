@@ -82,9 +82,9 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         Problem problem = createProblem(ADMIN, "problem-b");
 
         assertBadRequest(() -> createProblem(ADMIN, "problem-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> problemClient.updateProblem(adminToken, problem.getJid(), updateData("problem-a")))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> createProblem(ADMIN, "problem-c", "bogus"))
                 .hasMessageContaining("Unknown grading engine: 'bogus'. Allowed: Batch, ")
                 .hasMessageContaining(", Bundle.");

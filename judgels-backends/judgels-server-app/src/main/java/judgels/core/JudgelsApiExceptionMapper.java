@@ -11,7 +11,7 @@ public class JudgelsApiExceptionMapper implements ExceptionMapper<JudgelsApiExce
     public Response toResponse(JudgelsApiException e) {
         return Response
                 .status(e.getCode())
-                .entity(new JudgelsApiError(e.getCode(), e.getMessage(), e.getArgs()))
+                .entity(new JudgelsApiError(e.getCode(), e.getType(), e.getMessage(), e.getArgs()))
                 .type(MediaType.APPLICATION_JSON)
                 .build();
     }

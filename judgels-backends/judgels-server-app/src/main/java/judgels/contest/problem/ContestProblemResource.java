@@ -167,9 +167,8 @@ public class ContestProblemResource {
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
-        if (problemInfo.getType() != ProblemType.PROGRAMMING) {
-            throw ContestErrors.wrongProblemType(problemInfo.getType());
-        }
+        checkArgument(problemInfo.getType() == ProblemType.PROGRAMMING,
+                "The type of the problem is %s, not %s.", problemInfo.getType(), ProblemType.PROGRAMMING);
 
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
 
@@ -226,9 +225,8 @@ public class ContestProblemResource {
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
-        if (problemInfo.getType() != ProblemType.BUNDLE) {
-            throw ContestErrors.wrongProblemType(problemInfo.getType());
-        }
+        checkArgument(problemInfo.getType() == ProblemType.BUNDLE,
+                "The type of the problem is %s, not %s.", problemInfo.getType(), ProblemType.BUNDLE);
 
         long totalSubmissions = submissionStore.getTotalSubmissions(contestJid, actorJid, problemJid);
 

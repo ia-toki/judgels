@@ -69,24 +69,24 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         ProblemSet problemSetB = createProblemSet(archiveA, "problem-set-b");
 
         assertBadRequest(() -> createProblemSet(archiveA, "problem-set-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> problemSetClient.updateProblemSet(
                 adminToken,
                 problemSetB.getJid(),
                 new ProblemSetUpdateData.Builder().slug("problem-set-a").build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
 
         assertBadRequest(() -> problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
                 .slug("problem-set-c")
                 .name("Problem Set C")
                 .archiveSlug("bogus")
                 .build()))
-                .hasMessageContaining(ARCHIVE_SLUG_NOT_FOUND);
+                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND);
         assertBadRequest(() -> problemSetClient.updateProblemSet(
                 adminToken,
                 problemSetB.getJid(),
                 new ProblemSetUpdateData.Builder().archiveSlug("bogus").build()))
-                .hasMessageContaining(ARCHIVE_SLUG_NOT_FOUND);
+                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND);
     }
 
     @Test

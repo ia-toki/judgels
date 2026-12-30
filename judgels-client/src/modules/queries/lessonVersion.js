@@ -1,7 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { FORM_ERROR } from 'final-form';
 
-import { BadRequestError } from '../api/error';
 import { LessonErrors } from '../api/lesson';
 import { lessonVersionAPI } from '../api/lessonVersion';
 import { SubmissionError } from '../form/submissionError';
@@ -14,9 +13,6 @@ import { lessonQueryOptions } from './lesson';
 const invalidateLesson = lessonJid => () => {
   queryClient.invalidateQueries(lessonQueryOptions(lessonJid));
 };
-
-const LOCAL_CHANGES_CONFLICT_ERROR =
-  'Your local changes conflict with the newer committed changes. Save them elsewhere, discard them, then reapply them.';
 
 export const lessonVersionsQueryOptions = lessonJid =>
   queryOptions({
@@ -40,13 +36,11 @@ export const commitLessonVersionLocalChangesMutationOptions = lessonJid => ({
     try {
       return await lessonVersionAPI.commitVersionLocalChanges(getToken(), lessonJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === LessonErrors.VersionLocalChangesOutdated) {
-        throw new SubmissionError({
-          [FORM_ERROR]: 'There are newer committed changes. Rebase your local changes first.',
-        });
-      }
-      if (error instanceof BadRequestError && error.message === LessonErrors.VersionLocalChangesConflict) {
-        throw new SubmissionError({ [FORM_ERROR]: LOCAL_CHANGES_CONFLICT_ERROR });
+      if (
+        error.type === LessonErrors.VersionLocalChangesOutdated ||
+        error.type === LessonErrors.VersionLocalChangesConflict
+      ) {
+        throw new SubmissionError({ [FORM_ERROR]: error.message });
       }
       throw error;
     }
@@ -55,16 +49,7 @@ export const commitLessonVersionLocalChangesMutationOptions = lessonJid => ({
 });
 
 export const rebaseLessonVersionLocalChangesMutationOptions = lessonJid => ({
-  mutationFn: async () => {
-    try {
-      return await lessonVersionAPI.rebaseVersionLocalChanges(getToken(), lessonJid);
-    } catch (error) {
-      if (error instanceof BadRequestError && error.message === LessonErrors.VersionLocalChangesConflict) {
-        throw new Error(LOCAL_CHANGES_CONFLICT_ERROR);
-      }
-      throw error;
-    }
-  },
+  mutationFn: () => lessonVersionAPI.rebaseVersionLocalChanges(getToken(), lessonJid),
   onSuccess: invalidateLesson(lessonJid),
 });
 

@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { BadRequestError } from '../api/error';
 import { ProblemErrors } from '../api/problem';
 import { problemPartnerAPI } from '../api/problemPartner';
 import { SubmissionError } from '../form/submissionError';
@@ -18,11 +17,11 @@ export const setProblemPartnersMutationOptions = problemJid => ({
     try {
       return await problemPartnerAPI.setPartners(getToken(), problemJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ProblemErrors.PartnerUsernamesNotFound) {
-        throw new SubmissionError({ usernames: 'Users not found: ' + error.args.usernames });
+      if (error.type === ProblemErrors.PartnerUsernamesNotFound) {
+        throw new SubmissionError({ usernames: error.message });
       }
-      if (error instanceof BadRequestError && error.message === ProblemErrors.PartnerUsernamesNotWriters) {
-        throw new SubmissionError({ usernames: 'Users not problem writers: ' + error.args.usernames });
+      if (error.type === ProblemErrors.PartnerUsernamesNotWriters) {
+        throw new SubmissionError({ usernames: error.message });
       }
       throw error;
     }

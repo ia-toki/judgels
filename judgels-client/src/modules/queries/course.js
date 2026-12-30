@@ -1,7 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { CourseErrors, courseAPI } from '../api/course';
-import { BadRequestError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -23,8 +22,8 @@ export const createCourseMutationOptions = () => ({
     try {
       await courseAPI.createCourse(getToken(), data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === CourseErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === CourseErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }
@@ -39,8 +38,8 @@ export const updateCourseMutationOptions = (courseJid, courseSlug) => ({
     try {
       await courseAPI.updateCourse(getToken(), courseJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === CourseErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === CourseErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }

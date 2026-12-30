@@ -133,7 +133,9 @@ describe('ChapterPage', () => {
     await user.clear(slug);
     await user.type(slug, 'old-chapter');
 
-    nockApi().post('/v2/chapters/JIDCHAPTER1').reply(400, { message: 'ChapterSlugAlreadyExists' });
+    nockApi()
+      .post('/v2/chapters/JIDCHAPTER1')
+      .reply(400, { type: 'ChapterSlugAlreadyExists', message: 'Chapter slug already exists.' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -196,13 +198,14 @@ describe('ChapterPage', () => {
     await user.clear(lessons);
     await user.type(lessons, 'A,bogus-1{enter}B,bogus-2');
 
-    nockApi()
-      .put('/v2/chapters/JIDCHAPTER1/lessons')
-      .reply(400, { message: 'ChapterLessonSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+    nockApi().put('/v2/chapters/JIDCHAPTER1/lessons').reply(400, {
+      type: 'ChapterLessonSlugsNotAllowed',
+      message: 'Lessons not found or not allowed: bogus-1, bogus-2',
+    });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    expect(await screen.findByText('Lessons not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(await screen.findByText('Lessons not found or not allowed: bogus-1, bogus-2')).toBeInTheDocument();
     expect(lessons).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 
@@ -218,13 +221,14 @@ describe('ChapterPage', () => {
     await user.clear(problems);
     await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
 
-    nockApi()
-      .put('/v2/chapters/JIDCHAPTER1/problems')
-      .reply(400, { message: 'ChapterProblemSlugsNotAllowed', args: { slugs: 'bogus-1, bogus-2' } });
+    nockApi().put('/v2/chapters/JIDCHAPTER1/problems').reply(400, {
+      type: 'ChapterProblemSlugsNotAllowed',
+      message: 'Problems not found or not allowed: bogus-1, bogus-2',
+    });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    expect(await screen.findByText('Problems not found/allowed: bogus-1, bogus-2')).toBeInTheDocument();
+    expect(await screen.findByText('Problems not found or not allowed: bogus-1, bogus-2')).toBeInTheDocument();
     expect(problems).toHaveValue('A,bogus-1{enter}B,bogus-2'.replace('{enter}', '\n'));
   });
 
@@ -242,7 +246,7 @@ describe('ChapterPage', () => {
 
     nockApi()
       .put('/v2/chapters/JIDCHAPTER1/problems')
-      .reply(400, { message: 'ProblemTypesMismatched', args: { slugs: 'bogus-1, bogus-2' } });
+      .reply(400, { type: 'ProblemTypesMismatched', message: 'Wrong type for problems: bogus-1, bogus-2' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -262,9 +266,10 @@ describe('ChapterPage', () => {
     await user.clear(problems);
     await user.type(problems, 'A,bogus-1{enter}B,bogus-2');
 
-    nockApi()
-      .put('/v2/chapters/JIDCHAPTER1/problems')
-      .reply(400, { message: 'ChapterProblemSlugsAlreadyUsed', args: { slugs: 'bogus-1, bogus-2' } });
+    nockApi().put('/v2/chapters/JIDCHAPTER1/problems').reply(400, {
+      type: 'ChapterProblemSlugsAlreadyUsed',
+      message: 'Problems already in another chapter: bogus-1, bogus-2',
+    });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 

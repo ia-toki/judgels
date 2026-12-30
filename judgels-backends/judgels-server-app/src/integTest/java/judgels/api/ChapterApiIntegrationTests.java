@@ -38,12 +38,12 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         Chapter chapterB = createChapter("chapter-b");
 
         assertBadRequest(() -> createChapter("chapter-a"))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
         assertBadRequest(() -> chapterClient.updateChapter(
                 adminToken,
                 chapterB.getJid(),
                 new ChapterUpdateData.Builder().slug("chapter-a").build()))
-                .hasMessageContaining(SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
     }
 
     @Test

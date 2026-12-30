@@ -34,7 +34,7 @@ public class InvalidJsonExceptionMapper extends JsonProcessingExceptionMapper {
 
         return Response
                 .status(Status.BAD_REQUEST)
-                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), getMessage(e), null))
+                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), getMessage(e)))
                 .type(MediaType.APPLICATION_JSON)
                 .build();
     }

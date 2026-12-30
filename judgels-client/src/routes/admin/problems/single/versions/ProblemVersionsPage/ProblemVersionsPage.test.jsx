@@ -97,9 +97,10 @@ describe('ProblemVersionsPage', () => {
 
     await user.type(screen.getByRole('textbox', { name: /title/i }), 'Fix typo');
 
-    nockApi()
-      .post('/v4/problems/JIDPROG1/versions/local/commit', { title: 'Fix typo', description: '' })
-      .reply(400, { message: 'ProblemVersionLocalChangesOutdated' });
+    nockApi().post('/v4/problems/JIDPROG1/versions/local/commit', { title: 'Fix typo', description: '' }).reply(400, {
+      type: 'ProblemVersionLocalChangesOutdated',
+      message: 'There are newer committed changes. Rebase your local changes first.',
+    });
 
     await user.click(screen.getByRole('button', { name: 'Commit' }));
 

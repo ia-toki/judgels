@@ -34,7 +34,7 @@ public class ContestClarificationStore {
     public ContestClarification answerClarification(String contestJid, String clarificationJid, String answer) {
         ContestClarificationModel model = clarificationDao.selectByContestJidAndClarificationJid(contestJid, clarificationJid).get();
         if (model.status.equals(ContestClarificationStatus.ANSWERED.name())) {
-            throw ContestErrors.clarificationAlreadyAnswered(clarificationJid);
+            throw ContestErrors.clarificationAlreadyAnswered();
         }
 
         model.answer = answer;

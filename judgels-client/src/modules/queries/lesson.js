@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { BadRequestError } from '../api/error';
 import { LessonErrors, lessonAPI } from '../api/lesson';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
@@ -31,8 +30,8 @@ export const createLessonMutationOptions = () => ({
     try {
       return await lessonAPI.createLesson(getToken(), data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === LessonErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === LessonErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }
@@ -47,8 +46,8 @@ export const updateLessonMutationOptions = (lessonJid, lessonSlug) => ({
     try {
       return await lessonAPI.updateLesson(getToken(), lessonJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === LessonErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === LessonErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }

@@ -2,7 +2,6 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { ContestErrors } from '../api/contest';
 import { contestClarificationAPI } from '../api/contestClarification';
-import { BadRequestError } from '../api/error';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
 
@@ -26,7 +25,7 @@ export const answerContestClarificationMutationOptions = (contestJid, clarificat
     try {
       await contestClarificationAPI.answerClarification(getToken(), contestJid, clarificationJid, { answer });
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ContestErrors.ClarificationAlreadyAnswered) {
+      if (error.type === ContestErrors.ClarificationAlreadyAnswered) {
         throw new Error('This clarification has already been answered. Please refresh this page.');
       }
       throw error;

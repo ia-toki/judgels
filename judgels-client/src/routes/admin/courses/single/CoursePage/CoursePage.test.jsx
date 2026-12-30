@@ -162,7 +162,7 @@ describe('CoursePage', () => {
 
     nockApi()
       .put('/v2/courses/JIDCOURSE1/chapters')
-      .reply(400, { message: 'CourseChapterSlugsNotFound', args: { slugs: 'bogus-1, bogus-2' } });
+      .reply(400, { type: 'CourseChapterSlugsNotFound', message: 'Chapters not found: bogus-1, bogus-2' });
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 

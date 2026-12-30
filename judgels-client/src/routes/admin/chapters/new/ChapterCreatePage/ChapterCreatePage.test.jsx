@@ -51,7 +51,9 @@ describe('ChapterCreatePage', () => {
     await user.type(screen.getByRole('textbox', { name: /slug/i }), 'old-chapter');
     await user.type(screen.getByRole('textbox', { name: /name/i }), 'Old Chapter');
 
-    nockApi().post('/v2/chapters').reply(400, { message: 'ChapterSlugAlreadyExists' });
+    nockApi()
+      .post('/v2/chapters')
+      .reply(400, { type: 'ChapterSlugAlreadyExists', message: 'Chapter slug already exists.' });
 
     await user.click(screen.getByRole('button', { name: /create/i }));
 

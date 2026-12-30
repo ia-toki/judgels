@@ -2,8 +2,6 @@ package judgels.api.training.course;
 
 import jakarta.ws.rs.core.Response.Status;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import judgels.core.api.JudgelsApiException;
 
 public class CourseErrors {
@@ -13,14 +11,16 @@ public class CourseErrors {
     public static final String CHAPTER_SLUGS_NOT_FOUND = "CourseChapterSlugsNotFound";
 
     public static JudgelsApiException slugAlreadyExists(String slug) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("slug", slug);
-        return new JudgelsApiException(Status.BAD_REQUEST, SLUG_ALREADY_EXISTS, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                SLUG_ALREADY_EXISTS,
+                "Course slug '" + slug + "' already exists.");
     }
 
     public static JudgelsApiException chapterSlugsNotFound(Collection<String> slugs) {
-        Map<String, Object> args = new HashMap<>();
-        args.put("slugs", String.join(", ", slugs));
-        return new JudgelsApiException(Status.BAD_REQUEST, CHAPTER_SLUGS_NOT_FOUND, args);
+        return new JudgelsApiException(
+                Status.BAD_REQUEST,
+                CHAPTER_SLUGS_NOT_FOUND,
+                "Chapters not found: " + String.join(", ", slugs));
     }
 }

@@ -71,7 +71,7 @@ class LessonVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
         assertBadRequest(() -> versionClient
                 .commitVersionLocalChanges(adminToken, lessonJid, commitData("Add language")))
-                .hasMessageContaining(VERSION_LOCAL_CHANGES_OUTDATED);
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_OUTDATED);
 
         versionClient.rebaseVersionLocalChanges(adminToken, lessonJid);
 
@@ -93,7 +93,7 @@ class LessonVersionApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         versionClient.commitVersionLocalChanges(superadminToken, lessonJid, commitData("Update statement again"));
 
         assertBadRequest(() -> versionClient.rebaseVersionLocalChanges(adminToken, lessonJid))
-                .hasMessageContaining(VERSION_LOCAL_CHANGES_CONFLICT);
+                .hasFieldOrPropertyWithValue("type", VERSION_LOCAL_CHANGES_CONFLICT);
 
         // The failed rebase leaves the local changes as they were.
         assertThat(statementClient.getStatement(adminToken, lessonJid, "en-US")).isEqualTo(statement("By admin"));

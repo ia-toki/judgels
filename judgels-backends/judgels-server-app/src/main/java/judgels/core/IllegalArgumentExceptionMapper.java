@@ -13,7 +13,7 @@ public class IllegalArgumentExceptionMapper implements ExceptionMapper<IllegalAr
     public Response toResponse(IllegalArgumentException exception) {
         return Response
                 .status(Status.BAD_REQUEST)
-                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), exception.getMessage(), null))
+                .entity(new JudgelsApiError(Status.BAD_REQUEST.getStatusCode(), exception.getMessage()))
                 .type(MediaType.APPLICATION_JSON)
                 .build();
     }

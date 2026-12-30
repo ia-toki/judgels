@@ -78,7 +78,7 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
         assertThat(getClarifications(CONTESTANT_B)).isEmpty();
 
         assertBadRequest(() -> answer(answered, "No!"))
-                .hasMessageContaining(ContestErrors.CLARIFICATION_ALREADY_ANSWERED);
+                .hasFieldOrPropertyWithValue("type", ContestErrors.CLARIFICATION_ALREADY_ANSWERED);
         assertThat(getClarifications(CONTESTANT_A)).containsExactly(answered);
     }
 

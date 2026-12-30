@@ -1,7 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { ChapterErrors, chapterAPI } from '../api/chapter';
-import { BadRequestError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
 import { queryClient } from '../queryClient';
 import { getToken } from '../session';
@@ -23,8 +22,8 @@ export const createChapterMutationOptions = () => ({
     try {
       return await chapterAPI.createChapter(getToken(), data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ChapterErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === ChapterErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }
@@ -39,8 +38,8 @@ export const updateChapterMutationOptions = chapterJid => ({
     try {
       return await chapterAPI.updateChapter(getToken(), chapterJid, data);
     } catch (error) {
-      if (error instanceof BadRequestError && error.message === ChapterErrors.SlugAlreadyExists) {
-        throw new SubmissionError({ slug: 'Slug already exists' });
+      if (error.type === ChapterErrors.SlugAlreadyExists) {
+        throw new SubmissionError({ slug: error.message });
       }
       throw error;
     }

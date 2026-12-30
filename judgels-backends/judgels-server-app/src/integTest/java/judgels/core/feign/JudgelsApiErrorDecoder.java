@@ -17,6 +17,7 @@ public class JudgelsApiErrorDecoder implements ErrorDecoder {
             JudgelsApiError error = MAPPER.readValue(response.body().asInputStream(), JudgelsApiError.class);
             return new JudgelsApiException(
                     jakarta.ws.rs.core.Response.Status.fromStatusCode(error.getCode()),
+                    error.getType(),
                     error.getMessage(),
                     error.getArgs());
         } catch (IOException e) {

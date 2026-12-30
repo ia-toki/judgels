@@ -3,6 +3,7 @@ package judgels.user;
 import com.google.common.collect.Lists;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 import java.util.Collection;
@@ -176,33 +177,35 @@ public class UserStore {
     // A user without a password is fine, e.g. one who registered with Google. They can't log in with a password.
     private static void checkPasswordValid(Optional<String> password) {
         if (password.isPresent() && password.get().isEmpty()) {
-            throw UserErrors.emptyPassword();
+            throw new BadRequestException("The password cannot be empty.");
         }
     }
 
     private static void checkUsernameValid(String username) {
         if (!USERNAME_PATTERN.matcher(username).matches()) {
-            throw UserErrors.invalidUsername(username);
+            throw new BadRequestException("Invalid username: '" + username + "'. "
+                    + "It must contain between 3 and 20 alphanumeric characters, dots, or underscores.");
         }
     }
 
     private void checkUsernameAvailable(String username, Optional<String> ownerJid) {
         Optional<String> existingJid = userDao.selectByUsername(username).map(m -> m.jid);
         if (existingJid.isPresent() && !existingJid.equals(ownerJid)) {
-            throw UserErrors.usernameAlreadyExists(username);
+            throw new BadRequestException("Username '" + username + "' already exists.");
         }
     }
 
     private static void checkEmailValid(String email) {
         if (!EMAIL_PATTERN.matcher(email).matches() || email.length() > MAX_EMAIL_LENGTH) {
-            throw UserErrors.invalidEmail(email);
+            throw new BadRequestException("Invalid email: '" + email + "'. "
+                    + "It must be an email address of at most " + MAX_EMAIL_LENGTH + " characters.");
         }
     }
 
     private void checkEmailAvailable(String email, Optional<String> ownerJid) {
         Optional<String> existingJid = userDao.selectByEmail(email).map(m -> m.jid);
         if (existingJid.isPresent() && !existingJid.equals(ownerJid)) {
-            throw UserErrors.emailAlreadyExists(email);
+            throw new BadRequestException("Email '" + email + "' already exists.");
         }
     }
 

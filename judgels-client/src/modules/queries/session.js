@@ -14,10 +14,10 @@ export const logInMutationOptions = () => ({
       session = await sessionAPI.logIn(usernameOrEmail, password);
     } catch (error) {
       if (error instanceof ForbiddenError) {
-        if (error.message === SessionErrors.UserNotActivated) {
+        if (error.type === SessionErrors.UserNotActivated) {
           return { redirect: '/need-activation', email: error.args.email };
-        } else if (error.message === SessionErrors.UserMaxConcurrentSessionsExceeded) {
-          throw new Error('Login failed because you are trying to log in from too many places at once.');
+        } else if (error.type === SessionErrors.UserMaxConcurrentSessionsExceeded) {
+          throw new Error(error.message);
         } else {
           throw new Error('Invalid username/password.');
         }
@@ -44,10 +44,8 @@ export const logOutMutationOptions = () => ({
     try {
       await sessionAPI.logOut(getToken());
     } catch (error) {
-      if (error instanceof ForbiddenError) {
-        if (error.message === SessionErrors.LogoutDisabled) {
-          throw new Error('Logout is currently disabled.');
-        }
+      if (error.type === SessionErrors.LogoutDisabled) {
+        throw new Error(error.message);
       }
       throw error;
     }
