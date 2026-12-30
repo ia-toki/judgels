@@ -130,6 +130,7 @@ public class UserStore {
         if (data.getEmail().isPresent()) {
             checkEmailAvailable(data.getEmail().get(), Optional.of(userJid));
         }
+        checkPasswordValid(data.getPassword());
 
         toModel(data, model);
         return fromModel(userDao.updateByJid(userJid, model));
@@ -165,6 +166,14 @@ public class UserStore {
         checkUsernameValid(data.getUsername());
         checkUsernameAvailable(data.getUsername(), Optional.empty());
         checkEmailAvailable(data.getEmail(), Optional.empty());
+        checkPasswordValid(data.getPassword());
+    }
+
+    // A user without a password is fine, e.g. one who registered with Google. They can't log in with a password.
+    private static void checkPasswordValid(Optional<String> password) {
+        if (password.isPresent() && password.get().isEmpty()) {
+            throw UserErrors.emptyPassword();
+        }
     }
 
     private static void checkUsernameValid(String username) {

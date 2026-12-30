@@ -100,6 +100,13 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .email("bad@domain.com")
                 .build()))
                 .hasMessageContaining(UserErrors.INVALID_USERNAME);
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("hani")
+                .password("")
+                .email("hani@domain.com")
+                .build()))
+                .hasMessageContaining(UserErrors.EMPTY_PASSWORD);
     }
 
     @Test
@@ -156,8 +163,13 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .username("bad user!")
                 .build()))
                 .hasMessageContaining(UserErrors.INVALID_USERNAME);
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .password("")
+                .build()))
+                .hasMessageContaining(UserErrors.EMPTY_PASSWORD);
 
         assertThat(userClient.getUser(adminToken, lala.getJid())).isEqualTo(lala);
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("lala", "pass")));
     }
 
     @Test
@@ -268,6 +280,16 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "bad user!,123,bad@domain.com\n"))
                 .hasMessageContaining("Row 2: username 'bad user!' is invalid");
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
+                + "oki,,oki@domain.com\n"))
+                .hasMessageContaining("Row 2: password cannot be empty.");
+        assertBadRequest(() -> userClient.importUsers(adminToken, "username,password\n"
+                + "mimi,newpass\n"
+                + "nana,\n"))
+                .hasMessageContaining("Row 3: password cannot be empty.");
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("mimi", "pass")));
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("nana", "pass")));
     }
 
     @Test

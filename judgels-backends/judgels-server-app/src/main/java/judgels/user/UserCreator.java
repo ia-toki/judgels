@@ -164,6 +164,7 @@ public class UserCreator {
                     "username '" + e.getArgs().get("username") + "' already exists.";
             case UserErrors.EMAIL_ALREADY_EXISTS ->
                     "email '" + e.getArgs().get("email") + "' already exists.";
+            case UserErrors.EMPTY_PASSWORD -> "password cannot be empty.";
             default -> e.getMessage();
         };
         return "Row " + row + ": " + reason;
