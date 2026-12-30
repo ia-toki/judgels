@@ -24,7 +24,7 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     void get_profiles() {
         User andi = createUser("andi");
         User budi = createUser("budi");
-        createUser("caca");
+        User caca = createUser("caca");
 
         userClient.importUsers(adminToken, "username,name,country\n"
                 + "andi,Andi,ID\n"
@@ -63,6 +63,7 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .eventJid("contest-2-jid")
                 .putRatingsMap(andi.getJid(), UserRating.of(2100, 1500))
                 .putRatingsMap(budi.getJid(), UserRating.of(2700, 1800))
+                .putRatingsMap(caca.getJid(), UserRating.of(2100, 1600))
                 .build());
 
         andiProfile = profileClient.getProfile(andi.getJid());
@@ -86,6 +87,11 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 new Profile.Builder()
                         .username("budi")
                         .rating(UserRating.of(2700, 1800))
+                        .build(),
+                new Profile.Builder()
+                        .username("caca")
+                        .country("SG")
+                        .rating(UserRating.of(2100, 1600))
                         .build(),
                 new Profile.Builder()
                         .username("andi")

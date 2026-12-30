@@ -74,7 +74,7 @@ public class ProblemSetProblemDao extends Dao<ProblemSetProblemModel> {
                 + "WHERE type='PROGRAMMING' "
                 + "AND %s "
                 + "GROUP BY a.problemSetJid, a.problemJid "
-                + "ORDER BY SUM(s.score) %s, COUNT(s.userJid) %s";
+                + "ORDER BY SUM(s.score) %s, COUNT(s.userJid) %s, MAX(a.id) %s";
 
         String where = "1=1";
         if (allowedProblemJids != null) {
@@ -84,7 +84,7 @@ public class ProblemSetProblemDao extends Dao<ProblemSetProblemModel> {
         String orderDir = "DESC";
 
         countQ = String.format(countQ, where);
-        dataQ = String.format(dataQ, where, orderDir, orderDir);
+        dataQ = String.format(dataQ, where, orderDir, orderDir, orderDir);
 
         if (allowedProblemJids == null || !allowedProblemJids.isEmpty()) {
             Query<Long> countQuery = currentSession().createQuery(countQ, Long.class);
