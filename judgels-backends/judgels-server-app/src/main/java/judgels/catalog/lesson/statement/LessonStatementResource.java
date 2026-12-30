@@ -3,6 +3,7 @@ package judgels.catalog.lesson.statement;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -187,9 +188,7 @@ public class LessonStatementResource {
 
         String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());
 
         statementStore.uploadStatementMediaFile(actorJid, lessonJid, fileStream, fileDetails.getFileName());
@@ -206,9 +205,7 @@ public class LessonStatementResource {
 
         String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
 
         statementStore.uploadStatementMediaFileZipped(actorJid, lessonJid, fileStream);
     }

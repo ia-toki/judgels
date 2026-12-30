@@ -6,6 +6,7 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -107,6 +108,7 @@ public class ContestFileResource {
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         checkAllowed(fileRoleChecker.canManage(actorJid, contest));
+        checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());
 
         fileFs.uploadPrivateFile(Paths.get(contestJid, fileDetails.getFileName()), fileStream);

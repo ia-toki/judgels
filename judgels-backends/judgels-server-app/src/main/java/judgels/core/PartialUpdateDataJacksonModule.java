@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.google.common.collect.ImmutableList;
 import judgels.core.api.PartialUpdateData;
 
-/** Rejects a null in a {@link PartialUpdateData}; see {@link InvalidNullExceptionMapper} for the response. */
+/** Rejects a null in a {@link PartialUpdateData}; see {@link InvalidJsonExceptionMapper} for the response. */
 public class PartialUpdateDataJacksonModule extends SimpleModule {
     public PartialUpdateDataJacksonModule() {
         super(PartialUpdateDataJacksonModule.class.getSimpleName());

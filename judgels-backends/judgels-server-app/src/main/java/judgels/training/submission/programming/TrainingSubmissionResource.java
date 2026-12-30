@@ -1,11 +1,11 @@
 package judgels.training.submission.programming;
 
-import static com.google.common.base.Preconditions.checkNotNull;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -239,9 +239,9 @@ public class TrainingSubmissionResource {
     public Submission createSubmission(@HeaderParam(AUTHORIZATION) AuthHeader authHeader, FormDataMultiPart parts) {
         actorChecker.check(authHeader);
 
-        String containerJid = checkNotNull(parts.getField("containerJid"), "containerJid").getValue();
-        String problemAlias = checkNotNull(parts.getField("problemAlias"), "problemAlias").getValue();
-        String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
+        String containerJid = checkRequired("containerJid", parts.getField("containerJid")).getValue();
+        String problemAlias = checkRequired("problemAlias", parts.getField("problemAlias")).getValue();
+        String gradingLanguage = checkRequired("gradingLanguage", parts.getField("gradingLanguage")).getValue();
 
         String problemJid = checkFound(getProblemJidByAlias(containerJid, problemAlias));
 

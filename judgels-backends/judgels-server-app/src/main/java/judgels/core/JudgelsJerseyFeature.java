@@ -9,10 +9,13 @@ public enum JudgelsJerseyFeature implements Feature {
     @Override
     public boolean configure(FeatureContext context) {
         context.register(IllegalArgumentExceptionMapper.class);
-        context.register(InvalidNullExceptionMapper.class);
+        context.register(InvalidJsonExceptionMapper.class);
+        context.register(InvalidQueryParamExceptionMapper.class);
         context.register(JudgelsApiExceptionMapper.class);
         context.register(EmptyOptionalExceptionMapper.class);
+        context.register(PageParamsFilter.class);
         context.register(PerRequestActorFilter.class);
+        context.register(RequiredBodyInterceptor.class);
 
         return true;
     }

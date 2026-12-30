@@ -3,6 +3,7 @@ package judgels.catalog.problem.editorial;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
@@ -220,9 +221,7 @@ public class ProblemEditorialResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());
 
         editorialStore.uploadEditorialMediaFile(actorJid, problemJid, fileStream, fileDetails.getFileName());
@@ -239,9 +238,7 @@ public class ProblemEditorialResource {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
 
-        if (fileStream == null) {
-            throw new BadRequestException();
-        }
+        checkRequired("file", fileStream);
 
         editorialStore.uploadEditorialMediaFileZipped(actorJid, problemJid, fileStream);
     }

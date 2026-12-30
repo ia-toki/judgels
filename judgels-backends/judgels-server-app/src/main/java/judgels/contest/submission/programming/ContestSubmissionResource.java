@@ -1,6 +1,5 @@
 package judgels.contest.submission.programming;
 
-import static com.google.common.base.Preconditions.checkNotNull;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_OCTET_STREAM;
@@ -9,6 +8,7 @@ import static java.util.stream.Collectors.toMap;
 import static java.util.stream.Collectors.toSet;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
@@ -250,9 +250,9 @@ public class ContestSubmissionResource {
             FormDataMultiPart parts) {
 
         String actorJid = actorChecker.check(authHeader);
-        String contestJid = checkNotNull(parts.getField("contestJid"), "contestJid").getValue();
-        String problemAlias = checkNotNull(parts.getField("problemAlias"), "problemAlias").getValue();
-        String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
+        String contestJid = checkRequired("contestJid", parts.getField("contestJid")).getValue();
+        String problemAlias = checkRequired("problemAlias", parts.getField("problemAlias")).getValue();
+        String gradingLanguage = checkRequired("gradingLanguage", parts.getField("gradingLanguage")).getValue();
 
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
         ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));

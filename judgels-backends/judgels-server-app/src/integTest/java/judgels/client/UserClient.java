@@ -14,6 +14,7 @@ import judgels.api.user.UsersResponse;
 public interface UserClient {
     class GetUsersParams {
         public String term;
+        public String orderBy;
     }
 
     @RequestLine("GET /api/v2/users")

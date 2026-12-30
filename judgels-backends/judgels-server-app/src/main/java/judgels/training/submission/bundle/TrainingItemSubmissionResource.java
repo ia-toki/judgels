@@ -4,13 +4,13 @@ import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -84,6 +84,7 @@ public class TrainingItemSubmissionResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
+        checkRequired("containerJid", containerJid);
 
         boolean canManage = submissionRoleChecker.canManage(actorJid);
 
@@ -298,9 +299,7 @@ public class TrainingItemSubmissionResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(submissionRoleChecker.canManage(actorJid));
-        if (containerJid == null) {
-            throw new BadRequestException("containerJid is required");
-        }
+        checkRequired("containerJid", containerJid);
 
         itemSubmissionRegrader.regradeSubmissions(
                 containerJid,

@@ -1,11 +1,11 @@
 package judgels.submission.programming;
 
-import static com.google.common.base.Preconditions.checkNotNull;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static jakarta.ws.rs.core.MediaType.MULTIPART_FORM_DATA;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
+import static judgels.core.JudgelsRequestChecks.checkRequired;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -133,7 +133,7 @@ public class ProblemSubmissionResource {
         Problem problem = checkFoundProgramming(problemJid);
         checkAllowed(roleChecker.canSubmit(actorJid, problem));
 
-        String gradingLanguage = checkNotNull(parts.getField("gradingLanguage"), "gradingLanguage").getValue();
+        String gradingLanguage = checkRequired("gradingLanguage", parts.getField("gradingLanguage")).getValue();
 
         // A test submission is made outside any host, so its container is the problem itself.
         SubmissionData data = new SubmissionData.Builder()
