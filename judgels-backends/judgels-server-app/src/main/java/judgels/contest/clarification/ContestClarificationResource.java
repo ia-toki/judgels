@@ -31,6 +31,7 @@ import judgels.api.contest.clarification.ContestClarification;
 import judgels.api.contest.clarification.ContestClarificationAnswerData;
 import judgels.api.contest.clarification.ContestClarificationConfig;
 import judgels.api.contest.clarification.ContestClarificationData;
+import judgels.api.contest.clarification.ContestClarificationStatus;
 import judgels.api.contest.clarification.ContestClarificationsResponse;
 import judgels.api.profile.Profile;
 import judgels.catalog.problem.ProblemService;
@@ -88,7 +89,7 @@ public class ContestClarificationResource {
     public ContestClarificationsResponse getClarifications(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid,
-            @QueryParam("status") Optional<String> status,
+            @QueryParam("status") Optional<ContestClarificationStatus> status,
             @QueryParam("language") Optional<String> language,
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
@@ -99,7 +100,7 @@ public class ContestClarificationResource {
         boolean canSupervise = clarificationRoleChecker.canSupervise(actorJid, contest);
 
         Optional<String> userFilter = Optional.empty();
-        Optional<String> statusFilter = Optional.empty();
+        Optional<ContestClarificationStatus> statusFilter = Optional.empty();
 
         if (canSupervise) {
             statusFilter = status;
@@ -169,8 +170,8 @@ public class ContestClarificationResource {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
-        checkFound(clarificationStore.getClarification(contestJid, clarificationJid));
         checkAllowed(clarificationRoleChecker.canManage(actorJid, contest));
+        checkFound(clarificationStore.getClarification(contestJid, clarificationJid));
 
         ContestClarification clarification = clarificationStore.answerClarification(
                 contestJid,

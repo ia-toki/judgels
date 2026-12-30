@@ -45,7 +45,7 @@ public class ContestClarificationStore {
     public Page<ContestClarification> getClarifications(
             String contestJid,
             Optional<String> userFilter,
-            Optional<String> statusFilter,
+            Optional<ContestClarificationStatus> statusFilter,
             int pageNumber,
             int pageSize) {
 
@@ -55,7 +55,7 @@ public class ContestClarificationStore {
             query.whereUserIsAsker(userFilter.get());
         }
         if (statusFilter.isPresent()) {
-            query.whereStatusIs(statusFilter.get());
+            query.whereStatusIs(statusFilter.get().name());
         }
 
         return query
