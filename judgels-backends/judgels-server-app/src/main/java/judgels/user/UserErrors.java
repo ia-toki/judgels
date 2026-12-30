@@ -11,6 +11,7 @@ public class UserErrors {
     public static final String INVALID_USERNAME = "InvalidUsername";
     public static final String USERNAME_ALREADY_EXISTS = "UsernameAlreadyExists";
     public static final String EMAIL_ALREADY_EXISTS = "EmailAlreadyExists";
+    public static final String EMPTY_PASSWORD = "EmptyPassword";
 
     public static JudgelsApiException invalidUsername(String username) {
         Map<String, Object> args = new HashMap<>();
@@ -28,5 +29,9 @@ public class UserErrors {
         Map<String, Object> args = new HashMap<>();
         args.put("email", email);
         return new JudgelsApiException(Status.BAD_REQUEST, EMAIL_ALREADY_EXISTS, args);
+    }
+
+    public static JudgelsApiException emptyPassword() {
+        return new JudgelsApiException(Status.BAD_REQUEST, EMPTY_PASSWORD);
     }
 }
