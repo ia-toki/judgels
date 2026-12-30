@@ -64,32 +64,6 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void create_update_problem_set__bad_request() {
-        createProblemSet(archiveA, "problem-set-a");
-        ProblemSet problemSetB = createProblemSet(archiveA, "problem-set-b");
-
-        assertBadRequest(() -> createProblemSet(archiveA, "problem-set-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
-        assertBadRequest(() -> problemSetClient.updateProblemSet(
-                adminToken,
-                problemSetB.getJid(),
-                new ProblemSetUpdateData.Builder().slug("problem-set-a").build()))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
-
-        assertBadRequest(() -> problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
-                .slug("problem-set-c")
-                .name("Problem Set C")
-                .archiveSlug("bogus")
-                .build()))
-                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND);
-        assertBadRequest(() -> problemSetClient.updateProblemSet(
-                adminToken,
-                problemSetB.getJid(),
-                new ProblemSetUpdateData.Builder().archiveSlug("bogus").build()))
-                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND);
-    }
-
-    @Test
     void get_problem_sets() {
         ProblemSet problemSet1 = createProblemSet(archiveA, "Problem Set 1", 1);
         ProblemSet problemSet2A = createProblemSet(archiveA, "Problem Set 2A", 2);
@@ -104,9 +78,6 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(getProblemSets("archive-b", null)).containsExactly(
                 problemSet10, problemSet9, problemSet2B, problemSet0);
         assertThat(getProblemSets(null, "Set 2")).containsExactly(problemSet2B, problemSet2A);
-
-        assertNotFound(() -> getProblemSets("bogus", null));
-        assertNotFound(() -> problemSetClient.getProblemSetStats(userToken, "bogus"));
     }
 
     @Test
@@ -124,22 +95,65 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     @Test
     void search_problem_set() {
         Contest contest = createContest(CONTEST_1_SLUG);
-        Contest otherContest = createContest(CONTEST_2_SLUG);
-
-        ProblemSet problemSet = createProblemSet(archiveA, "problem-set");
-        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                new ProblemSetProblemData.Builder()
-                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
-                        .addContestSlugs(CONTEST_1_SLUG)
-                        .build()));
+        ProblemSet problemSet = createProblemSetFromContest(CONTEST_1_SLUG);
 
         assertThat(problemSetClient.searchProblemSet(contest.getJid())).isEqualTo(problemSet);
+    }
+
+    @Test
+    void create_update_problem_set__bad_request() {
+        ProblemSet problemSetA = createProblemSet(archiveA, "problem-set-a");
+        ProblemSet problemSetB = createProblemSet(archiveA, "problem-set-b");
+
+        assertBadRequest(() -> createProblemSet(archiveA, "problem-set-a"))
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Problem set slug 'problem-set-a' already exists.");
+        assertBadRequest(() -> problemSetClient.updateProblemSet(
+                adminToken,
+                problemSetB.getJid(),
+                new ProblemSetUpdateData.Builder().slug("problem-set-a").build()))
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Problem set slug 'problem-set-a' already exists.");
+
+        assertBadRequest(() -> problemSetClient.createProblemSet(adminToken, new ProblemSetCreateData.Builder()
+                .slug("problem-set-c")
+                .name("Problem Set C")
+                .archiveSlug("bogus")
+                .build()))
+                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND)
+                .hasMessageContaining("Archive slug 'bogus' not found.");
+        assertBadRequest(() -> problemSetClient.updateProblemSet(
+                adminToken,
+                problemSetB.getJid(),
+                new ProblemSetUpdateData.Builder().archiveSlug("bogus").build()))
+                .hasFieldOrPropertyWithValue("type", ARCHIVE_SLUG_NOT_FOUND)
+                .hasMessageContaining("Archive slug 'bogus' not found.");
+
+        assertThat(getProblemSets(null, null)).containsExactlyInAnyOrder(problemSetA, problemSetB);
+    }
+
+    @Test
+    void get_problem_sets__not_found() {
+        assertNotFound(() -> getProblemSets("bogus", null)).hasMessageContaining("Archive 'bogus' not found.");
+    }
+
+    @Test
+    void get_problem_set_stats__not_found() {
+        assertNotFound(() -> problemSetClient.getProblemSetStats(userToken, "bogus"));
+    }
+
+    @Test
+    void search_problem_set__not_found() {
+        createContest(CONTEST_1_SLUG);
+        createProblemSetFromContest(CONTEST_1_SLUG);
+        Contest otherContest = createContest(CONTEST_2_SLUG);
+
         assertNotFound(() -> problemSetClient.searchProblemSet(otherContest.getJid()));
         assertNotFound(() -> problemSetClient.searchProblemSet("bogus"));
     }
 
     @Test
-    void access() {
+    void create_update_problem_set__access() {
         ProblemSet problemSet = createProblemSet(archiveA, "problem-set");
 
         assertAccess(
@@ -152,6 +166,7 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                         token,
                         problemSet.getJid(),
                         new ProblemSetUpdateData.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }
@@ -167,6 +182,16 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
                 .archiveSlug(archive.getSlug())
                 .contestTime(Instant.ofEpochSecond(contestTime))
                 .build());
+    }
+
+    private ProblemSet createProblemSetFromContest(String contestSlug) {
+        ProblemSet problemSet = createProblemSet(archiveA, "problem-set");
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                new ProblemSetProblemData.Builder()
+                        .from(problemSetProblemData("A", PROBLEM_1_SLUG))
+                        .addContestSlugs(contestSlug)
+                        .build()));
+        return problemSet;
     }
 
     private List<ProblemSet> getProblemSets(String archiveSlug, String term) {

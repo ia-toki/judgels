@@ -627,6 +627,15 @@ public abstract class BaseJudgelsApiIntegrationTests {
             return this;
         }
 
+        /** For calls that need a logged-in user. */
+        public AccessAssert unauthorized(String... usernames) {
+            assertSoftly(softly -> forEachCall(usernames, (description, callable) -> softly
+                    .assertThatCode(callable)
+                    .as("%s should have to log in", description)
+                    .hasFieldOrPropertyWithValue("code", 401)));
+            return this;
+        }
+
         /** For calls that hide what exists from the users who may not see it. */
         public AccessAssert notFound(String... usernames) {
             assertSoftly(softly -> forEachCall(usernames, (description, callable) -> softly

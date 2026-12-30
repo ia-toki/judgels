@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.ItemType;
+import judgels.api.catalog.problem.bundle.MultipleChoiceItemConfig;
 import judgels.api.catalog.problem.bundle.StatementItemConfig;
 import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.contest.Contest;
@@ -60,7 +61,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
     }
 
     @Test
-    void answer_change_answer_get_summary() {
+    void create_get_latest_submissions() {
         // The contestant answers an item. They see their answer, but not whether it is correct.
 
         submit(CONTESTANT, choice2Jid, "b");
@@ -116,8 +117,6 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertThat(summary.getSubmissionsByItemJid()).isEmpty();
         assertThat(summary.getConfig().getCanSupervise()).isTrue();
         assertThat(summary.getConfig().getCanManage()).isTrue();
-
-        assertNotFound(() -> getSummary(MANAGER, "bogus"));
     }
 
     @Test
@@ -158,13 +157,10 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertThat(getSubmitterJids(CONTESTANT_A, null)).containsExactly(contestantA.getJid());
         assertThat(getSubmitterJids(null, "B")).containsExactly(contestantA.getJid(), contestant.getJid());
         assertThat(getSubmitterJids(CONTESTANT, "B")).containsExactly(contestant.getJid());
-
-        assertNotFound(() -> getSubmitterJids("bogus", null)).hasMessageContaining("User 'bogus' not found.");
-        assertNotFound(() -> getSubmitterJids(null, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
     }
 
     @Test
-    void get_answers__of_others() {
+    void get_latest_submissions__with_username_filter() {
         submit(CONTESTANT, choice2Jid, "b");
         submit(CONTESTANT_A, shortAnswerJid, "42");
 
@@ -173,13 +169,6 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
         assertThat(getLatestAnswers(CONTESTANT, CONTESTANT)).containsOnlyKeys(choice2Jid);
         assertThat(getSummary(CONTESTANT, CONTESTANT).getSubmissionsByItemJid()).containsOnlyKeys(choice2Jid);
-
-        var params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
-        params.username = CONTESTANT_A;
-        assertForbidden(() -> submissionClient.getItemSubmissions(contestantToken, contest.getJid(), params));
-        assertForbidden(() -> getLatestAnswers(CONTESTANT, CONTESTANT_A));
-        assertForbidden(() -> getSummary(CONTESTANT, CONTESTANT_A));
-        assertNotFound(() -> getSummary(CONTESTANT, "bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -191,18 +180,8 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         // The answer keys turn out to be wrong.
-        ProblemItemClient itemClient = createClient(ProblemItemClient.class);
-        itemClient.updateItem(managerToken, problem.getJid(), choice1Jid, "en-US", new ProblemItemUpdateData.Builder()
-                .type(ItemType.MULTIPLE_CHOICE)
-                .meta("1")
-                .config(multipleChoiceConfig(1, 0, "a"))
-                .build());
-        itemClient.updateItem(managerToken, problem.getJid(), choice2Jid, "en-US", new ProblemItemUpdateData.Builder()
-                .type(ItemType.MULTIPLE_CHOICE)
-                .meta("2")
-                .config(multipleChoiceConfig(4, -1, "b"))
-                .build());
-        commitProblem(MANAGER, problem, "Fix answer keys");
+        updateChoiceItem(choice1Jid, "1", multipleChoiceConfig(1, 0, "a"));
+        updateChoiceItem(choice2Jid, "2", multipleChoiceConfig(4, -1, "b"));
 
         String submission1Jid = getSummary(MANAGER, CONTESTANT).getSubmissionsByItemJid().get(choice1Jid).getJid();
         submissionClient.regradeItemSubmission(managerToken, submission1Jid);
@@ -211,14 +190,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
-        assertBadRequest(() -> submissionClient.regradeItemSubmissions(adminToken, params))
-                .hasMessageContaining("contestJid is required");
-
         params.contestJid = contest.getJid();
-        params.problemAlias = "bogus";
-        assertNotFound(() -> submissionClient.regradeItemSubmissions(managerToken, params));
-        assertThat(getGradings()).containsEntry(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1));
-
         params.problemAlias = "B";
         submissionClient.regradeItemSubmissions(managerToken, params);
         assertThat(getGradings()).isEqualTo(Map.of(
@@ -227,8 +199,73 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
     }
 
     @Test
+    void get_submissions__not_found() {
+        assertNotFound(() -> getSubmitterJids("bogus", null)).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> getSubmitterJids(null, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
+    }
+
+    @Test
+    void get_submissions_latest_submissions_summary__forbidden() {
+        submit(CONTESTANT_A, shortAnswerJid, "42");
+
+        var params = new ContestItemSubmissionClient.GetItemSubmissionsParams();
+        params.username = CONTESTANT_A;
+        assertForbidden(() -> submissionClient.getItemSubmissions(contestantToken, contest.getJid(), params));
+        assertForbidden(() -> getLatestAnswers(CONTESTANT, CONTESTANT_A));
+        assertForbidden(() -> getSummary(CONTESTANT, CONTESTANT_A));
+    }
+
+    @Test
+    void get_submission_summary__not_found() {
+        for (String username : List.of(MANAGER, CONTESTANT)) {
+            assertNotFound(() -> getSummary(username, "bogus")).hasMessageContaining("User 'bogus' not found.");
+        }
+    }
+
+    @Test
+    void create_submission__bad_request() {
+        assertBadRequest(() -> submissionClient.createItemSubmission(
+                contestantToken, submissionData("A", essayJid, "hello")))
+                .hasMessageContaining("The type of the problem is PROGRAMMING");
+        assertBadRequest(() -> submit(CONTESTANT, statementJid, "hello"))
+                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
+
+        assertThat(getLatestAnswers(CONTESTANT, null)).isEmpty();
+    }
+
+    @Test
+    void create_submission__not_found() {
+        assertNotFound(() -> submissionClient.createItemSubmission(
+                contestantToken, submissionData("bogus", essayJid, "hello")))
+                .hasMessageContaining("Problem 'bogus' not found.");
+    }
+
+    @Test
+    void regrade_submissions__bad_request() {
+        var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
+
+        assertBadRequest(() -> submissionClient.regradeItemSubmissions(adminToken, params))
+                .hasMessageContaining("contestJid is required");
+    }
+
+    @Test
+    void regrade_submissions__not_found() {
+        submit(CONTESTANT, choice2Jid, "b");
+        updateChoiceItem(choice2Jid, "2", multipleChoiceConfig(4, -1, "b"));
+
+        var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
+        params.contestJid = contest.getJid();
+        params.problemAlias = "bogus";
+        assertNotFound(() -> submissionClient.regradeItemSubmissions(managerToken, params))
+                .hasMessageContaining("Problem 'bogus' not found.");
+
+        assertThat(getGradings()).isEqualTo(Map.of(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+    }
+
+    @Test
     void get_submissions__access() {
         assertAccess(token -> submissionClient.getItemSubmissions(token, contest.getJid(), null))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
     }
@@ -236,19 +273,12 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
     @Test
     void create_submission__access() {
         assertAccess(token -> submissionClient.createItemSubmission(token, submissionData("B", essayJid, "hello")))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
         assertForbidden(() -> submit(USER, essayJid, "hello"))
                 .hasMessageContaining("You are not a contestant");
-
-        assertNotFound(() -> submissionClient.createItemSubmission(
-                contestantToken, submissionData("bogus", essayJid, "hello")));
-        assertBadRequest(() -> submissionClient.createItemSubmission(
-                contestantToken, submissionData("A", essayJid, "hello")))
-                .hasMessageContaining("The type of the problem is PROGRAMMING");
-        assertBadRequest(() -> submit(CONTESTANT, statementJid, "hello"))
-                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
     }
 
     @Test
@@ -264,6 +294,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertAccess(
                 token -> submissionClient.regradeItemSubmission(token, submissionJid),
                 token -> submissionClient.regradeItemSubmissions(token, params))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }
@@ -279,6 +310,16 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 .itemJid(itemJid)
                 .answer(answer)
                 .build();
+    }
+
+    private void updateChoiceItem(String itemJid, String meta, MultipleChoiceItemConfig config) {
+        createClient(ProblemItemClient.class).updateItem(
+                managerToken, problem.getJid(), itemJid, "en-US", new ProblemItemUpdateData.Builder()
+                        .type(ItemType.MULTIPLE_CHOICE)
+                        .meta(meta)
+                        .config(config)
+                        .build());
+        commitProblem(MANAGER, problem, "Fix answer key");
     }
 
     private Map<String, ItemSubmission> getLatestAnswers(String username, String filterUsername) {

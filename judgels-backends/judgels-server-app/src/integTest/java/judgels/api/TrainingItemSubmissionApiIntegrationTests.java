@@ -49,7 +49,7 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     }
 
     @Test
-    void answer_get_summary_clear_answer() {
+    void create_submission_get_summary() {
         submit(USER_A, choiceJid, "a");
 
         Map<String, ItemSubmission> answersMap = getLatestAnswers(USER_A, null);
@@ -74,16 +74,6 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         submit(USER_A, choiceJid, "");
         assertThat(getLatestAnswers(USER_A, null)).isEmpty();
         assertThat(getSummary(USER_A, null).getSubmissionsByItemJid()).isEmpty();
-
-        assertNotFound(() -> submit(USER_A, "bogus", choiceJid, "a"));
-        assertBadRequest(() -> submit(USER_A, "A", choiceJid, "a"))
-                .hasMessageContaining("The type of the problem is PROGRAMMING");
-        assertBadRequest(() -> submit(USER_A, statementJid, "a"))
-                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
-
-        var params = new TrainingItemSubmissionClient.GetItemSubmissionSummaryParams();
-        params.problemAlias = "bogus";
-        assertNotFound(() -> submissionClient.getItemSubmissionSummary(userAToken, problemSet.getJid(), params));
     }
 
     @Test
@@ -120,12 +110,10 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         response = submissionClient.getItemSubmissions(adminToken, problemSet.getJid(), params);
         assertThat(response.getData().getPage()).isEmpty();
         assertThat(response.getConfig().getCanManage()).isTrue();
-
-        assertNotFound(() -> submissionClient.getItemSubmissions(userAToken, "bogus", null));
     }
 
     @Test
-    void get_answers__of_others() {
+    void get_latest_submissions_summary__with_username_filter() {
         submit(USER_A, choiceJid, "a");
 
         assertThat(getLatestAnswers(ADMIN, USER_A)).containsOnlyKeys(choiceJid);
@@ -134,11 +122,6 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
 
         assertThat(getLatestAnswers(USER_A, USER_A)).containsOnlyKeys(choiceJid);
         assertThat(getSummary(USER_A, USER_A).getProfile().getUsername()).isEqualTo(USER_A);
-
-        assertForbidden(() -> getLatestAnswers(USER_B, USER_A));
-        assertForbidden(() -> getLatestAnswers(GUEST, USER_A));
-        assertForbidden(() -> getSummary(USER_B, USER_A));
-        assertNotFound(() -> getSummary(USER_B, "bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -146,21 +129,7 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         submit(USER_A, choiceJid, "b");
         submit(USER_B, choiceJid, "b");
 
-        // The answer key turns out to be wrong.
-        createClient(ProblemItemClient.class).updateItem(
-                adminToken, problem.getJid(), choiceJid, "en-US", new ProblemItemUpdateData.Builder()
-                        .type(ItemType.MULTIPLE_CHOICE)
-                        .meta("1")
-                        .config(multipleChoiceConfig(4, -1, "b"))
-                        .build());
-        commitProblem(ADMIN, problem, "Fix answer key");
-
-        assertBadRequest(() -> submissionClient.regradeItemSubmissions(
-                adminToken, new TrainingItemSubmissionClient.RegradeItemSubmissionsParams()));
-
-        assertNotFound(() -> regrade("bogus", "C"));
-        assertNotFound(() -> regrade(USER_A, "bogus"));
-        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+        fixAnswerKey();
 
         regrade(USER_A, "C");
         assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.ACCEPTED);
@@ -171,18 +140,99 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
     }
 
     @Test
-    void access() {
+    void create_submission__bad_request() {
+        assertBadRequest(() -> submit(USER_A, "A", choiceJid, "a"))
+                .hasMessageContaining("The type of the problem is PROGRAMMING");
+        assertBadRequest(() -> submit(USER_A, statementJid, "a"))
+                .hasMessageContaining("An item of type STATEMENT cannot be answered.");
+
+        assertThat(getLatestAnswers(USER_A, null)).isEmpty();
+    }
+
+    @Test
+    void create_submission__not_found() {
+        assertNotFound(() -> submit(USER_A, "bogus", choiceJid, "a"))
+                .hasMessageContaining("Problem 'bogus' not found.");
+    }
+
+    @Test
+    void get_submissions__not_found() {
+        assertNotFound(() -> submissionClient.getItemSubmissions(userAToken, "bogus", null))
+                .hasMessageContaining("Chapter 'bogus' not found.");
+    }
+
+    @Test
+    void get_submission_summary__not_found() {
+        var params = new TrainingItemSubmissionClient.GetItemSubmissionSummaryParams();
+        params.problemAlias = "bogus";
+        assertNotFound(() -> submissionClient.getItemSubmissionSummary(userAToken, problemSet.getJid(), params))
+                .hasMessageContaining("Problem 'bogus' not found.");
+
+        assertNotFound(() -> getSummary(USER_B, "bogus")).hasMessageContaining("User 'bogus' not found.");
+    }
+
+    @Test
+    void regrade_submissions__bad_request() {
+        submit(USER_A, choiceJid, "b");
+        fixAnswerKey();
+
+        assertBadRequest(() -> submissionClient.regradeItemSubmissions(
+                adminToken, new TrainingItemSubmissionClient.RegradeItemSubmissionsParams()))
+                .hasMessageContaining("containerJid is required");
+
+        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+    }
+
+    @Test
+    void regrade_submissions__not_found() {
+        submit(USER_A, choiceJid, "b");
+        fixAnswerKey();
+
+        assertNotFound(() -> regrade("bogus", "C")).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> regrade(USER_A, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
+
+        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+    }
+
+    @Test
+    void get_submissions__access() {
+        assertAccess(token -> submissionClient.getItemSubmissions(token, problemSet.getJid(), null))
+                .permitted(ADMIN, USER_A, USER_B, GUEST);
+    }
+
+    @Test
+    void get_latest_submissions__access() {
+        var params = new TrainingItemSubmissionClient.GetLatestItemSubmissionsParams();
+        params.username = USER_A;
+
+        assertAccess(token -> submissionClient.getLatestItemSubmissions(token, problemSet.getJid(), "C", params))
+                .forbidden(USER_B, GUEST)
+                .permitted(ADMIN, USER_A);
+    }
+
+    @Test
+    void get_submission_summary__access() {
+        var params = new TrainingItemSubmissionClient.GetItemSubmissionSummaryParams();
+        params.username = USER_A;
+
+        assertAccess(token -> submissionClient.getItemSubmissionSummary(token, problemSet.getJid(), params))
+                .unauthorized(GUEST)
+                .forbidden(USER_B)
+                .permitted(ADMIN, USER_A);
+    }
+
+    @Test
+    void regrade_submissions__access() {
         submit(USER_A, choiceJid, "a");
         String submissionJid = getLatestAnswers(USER_A, null).get(choiceJid).getJid();
 
         var params = new TrainingItemSubmissionClient.RegradeItemSubmissionsParams();
         params.containerJid = problemSet.getJid();
 
-        assertAccess(token -> submissionClient.getItemSubmissions(token, problemSet.getJid(), null))
-                .permitted(ADMIN, USER_A, USER_B, GUEST);
         assertAccess(
                 token -> submissionClient.regradeItemSubmission(token, submissionJid),
                 token -> submissionClient.regradeItemSubmissions(token, params))
+                .unauthorized(GUEST)
                 .forbidden(USER_A, USER_B)
                 .permitted(ADMIN);
     }
@@ -198,6 +248,16 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
                 .itemJid(itemJid)
                 .answer(answer)
                 .build());
+    }
+
+    private void fixAnswerKey() {
+        createClient(ProblemItemClient.class).updateItem(
+                adminToken, problem.getJid(), choiceJid, "en-US", new ProblemItemUpdateData.Builder()
+                        .type(ItemType.MULTIPLE_CHOICE)
+                        .meta("1")
+                        .config(multipleChoiceConfig(4, -1, "b"))
+                        .build());
+        commitProblem(ADMIN, problem, "Fix answer key");
     }
 
     private void regrade(String username, String problemAlias) {

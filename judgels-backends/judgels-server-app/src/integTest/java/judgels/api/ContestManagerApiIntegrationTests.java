@@ -45,6 +45,7 @@ class ContestManagerApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertAccess(
                 token -> managerClient.addManagers(token, contest.getJid(), usersAddData(USER_A)),
                 token -> managerClient.removeManagers(token, contest.getJid(), usersRemoveData(USER_A)))
+                .unauthorized(GUEST)
                 .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN);
     }
@@ -54,6 +55,7 @@ class ContestManagerApiIntegrationTests extends BaseContestApiIntegrationTests {
         Contest contest = createContestWithRoles();
 
         assertAccess(token -> managerClient.getManagers(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }

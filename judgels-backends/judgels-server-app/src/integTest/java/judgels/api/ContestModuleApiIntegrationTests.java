@@ -50,13 +50,6 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
 
         moduleClient.setModulesConfig(managerToken, contest.getJid(), config);
         assertThat(moduleClient.getModulesConfig(managerToken, contest.getJid())).isEqualTo(config);
-
-        assertBadRequest(() -> moduleClient.setModulesConfig(
-                managerToken, contest.getJid(), new ContestModulesConfig.Builder()
-                        .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(-3)).build())
-                        .build()))
-                .hasMessageContaining("Field 'virtual.virtualDuration' cannot be negative.");
-        assertThat(moduleClient.getModulesConfig(managerToken, contest.getJid())).isEqualTo(config);
     }
 
     @Test
@@ -80,6 +73,20 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
+    void set_config__bad_request() {
+        moduleClient.enableModule(managerToken, contest.getJid(), VIRTUAL);
+        ContestModulesConfig config = moduleClient.getModulesConfig(managerToken, contest.getJid());
+
+        assertBadRequest(() -> moduleClient.setModulesConfig(
+                managerToken, contest.getJid(), new ContestModulesConfig.Builder()
+                        .virtual(new VirtualModuleConfig.Builder().virtualDuration(Duration.ofHours(-3)).build())
+                        .build()))
+                .hasMessageContaining("Field 'virtual.virtualDuration' cannot be negative.");
+
+        assertThat(moduleClient.getModulesConfig(managerToken, contest.getJid())).isEqualTo(config);
+    }
+
+    @Test
     void enable_disable_module_set_config__access() {
         assertAccess(
                 token -> moduleClient.enableModule(token, contest.getJid(), VIRTUAL),
@@ -88,6 +95,7 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
                         token,
                         contest.getJid(),
                         new ContestModulesConfig.Builder().build()))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
     }
@@ -97,6 +105,7 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
         AccessAssert getModules = assertAccess(token -> moduleClient.getModules(token, contest.getJid()));
 
         getModules
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
 
@@ -107,6 +116,7 @@ class ContestModuleApiIntegrationTests extends BaseContestApiIntegrationTests {
     @Test
     void get_config__access() {
         assertAccess(token -> moduleClient.getModulesConfig(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR);
     }

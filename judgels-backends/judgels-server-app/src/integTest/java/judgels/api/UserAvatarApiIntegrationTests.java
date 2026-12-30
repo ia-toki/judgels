@@ -32,18 +32,22 @@ class UserAvatarApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         avatarClient.deleteAvatar(andiToken, andi.getJid());
         assertThat(avatarClient.hasAvatar(andi.getJid())).isFalse();
         assertThat(fetch(avatarUrl).body()).isEqualTo(defaultAvatar.body());
+    }
 
+    @Test
+    void delete_avatar__not_found() {
         assertNotFound(() -> avatarClient.deleteAvatar(superadminToken, "bogus"));
     }
 
     @Test
-    void access() {
+    void update_delete_avatar__access() {
         User owner = createUser(OWNER);
         getToken(owner);
 
         assertAccess(
                 token -> avatarClient.updateAvatar(token, owner.getJid(), file("avatar.png", "AVATAR")),
                 token -> avatarClient.deleteAvatar(token, owner.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, OWNER);
     }

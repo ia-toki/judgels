@@ -2,6 +2,7 @@ package judgels.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Optional;
 import judgels.api.catalog.problem.Problem;
 import judgels.api.catalog.problem.bundle.EssayItemConfig;
@@ -162,13 +163,14 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void update_items__bad_request() {
+    void update_get_items__bad_request() {
         String problemJid = createBundleProblem(ADMIN, "problem").getJid();
         String choiceJid = itemClient
                 .createItem(adminToken, problemJid, itemCreateData(ItemType.MULTIPLE_CHOICE)).getJid();
         String shortAnswerJid = itemClient
                 .createItem(adminToken, problemJid, itemCreateData(ItemType.SHORT_ANSWER)).getJid();
         String essayJid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY)).getJid();
+        List<Item> items = itemClient.getItems(adminToken, problemJid, null).getData();
 
         // The config is of another type.
         assertBadRequest(() -> itemClient.updateItem(
@@ -176,7 +178,8 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 problemJid,
                 choiceJid,
                 "en-US",
-                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))))
+                .hasMessageContaining("The type of the item is MULTIPLE_CHOICE, not ESSAY.");
 
         // Two choices share an alias.
         assertBadRequest(() -> itemClient.updateItem(
@@ -187,7 +190,8 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 itemUpdateData(ItemType.MULTIPLE_CHOICE, "", new MultipleChoiceItemConfig.Builder()
                         .from(multipleChoiceConfig(4, -1, "a"))
                         .addChoices(new MultipleChoiceItemConfig.Choice.Builder().alias("a").content("3").build())
-                        .build())));
+                        .build())))
+                .hasMessageContaining("More than one choice has the alias 'a'.");
 
         // The regex does not compile.
         assertBadRequest(() -> itemClient.updateItem(
@@ -198,16 +202,27 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 itemUpdateData(ItemType.SHORT_ANSWER, "", new ShortAnswerItemConfig.Builder()
                         .from(shortAnswerConfig(4, -1, "123"))
                         .gradingRegex(Optional.of("("))
-                        .build())));
+                        .build())))
+                .hasMessageContaining("Invalid regex: '('.");
 
-        assertBadRequest(() -> itemClient.getItems(adminToken, problemJid, "id-ID"));
-        assertBadRequest(() -> itemClient.getItem(adminToken, problemJid, essayJid, "id-ID"));
+        assertBadRequest(() -> itemClient.getItems(adminToken, problemJid, "id-ID"))
+                .hasMessageContaining("Language 'id-ID' is not enabled. Enabled: en-US.");
+        assertBadRequest(() -> itemClient.getItem(adminToken, problemJid, essayJid, "id-ID"))
+                .hasMessageContaining("Language 'id-ID' is not enabled. Enabled: en-US.");
         assertBadRequest(() -> itemClient.updateItem(
                 adminToken,
                 problemJid,
                 essayJid,
                 "id-ID",
-                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))))
+                .hasMessageContaining("Language 'id-ID' is not enabled. Enabled: en-US.");
+
+        assertThat(itemClient.getItems(adminToken, problemJid, null).getData()).isEqualTo(items);
+    }
+
+    @Test
+    void create_update_get_items__not_found() {
+        String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
         assertNotFound(() -> itemClient.getItem(adminToken, problemJid, "bogus", null));
         assertNotFound(() -> itemClient.updateItem(
@@ -218,13 +233,15 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
 
         Problem programmingProblem = createProblem(ADMIN, "programming-problem");
-        assertNotFound(() -> itemClient.getItems(adminToken, programmingProblem.getJid(), null));
+        assertNotFound(() -> itemClient.getItems(adminToken, programmingProblem.getJid(), null))
+                .hasMessageContaining("The problem is not a bundle problem.");
         assertNotFound(() -> itemClient.createItem(
-                adminToken, programmingProblem.getJid(), itemCreateData(ItemType.ESSAY)));
+                adminToken, programmingProblem.getJid(), itemCreateData(ItemType.ESSAY)))
+                .hasMessageContaining("The problem is not a bundle problem.");
     }
 
     @Test
-    void access() {
+    void create_update_get_move_delete_items__access() {
         String problemJid = createBundleProblem(ADMIN, "problem").getJid();
         String itemJid = itemClient.createItem(adminToken, problemJid, itemCreateData(ItemType.ESSAY)).getJid();
 
@@ -237,7 +254,9 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 token -> itemClient.moveItemUp(token, problemJid, itemJid),
                 token -> itemClient.moveItemDown(token, problemJid, itemJid),
                 token -> itemClient.deleteItem(token, problemJid, itemJid))
-                .forbidden(USER);
+                .unauthorized(GUEST)
+                .forbidden(USER)
+                .permitted(ADMIN);
     }
 
     private static ProblemItemCreateData itemCreateData(ItemType type) {

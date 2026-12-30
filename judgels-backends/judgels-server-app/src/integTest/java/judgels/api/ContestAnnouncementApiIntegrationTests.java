@@ -32,7 +32,7 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
     }
 
     @Test
-    void draft_publish_unpublish_announcement() {
+    void create_update_announcement() {
         ContestAnnouncement draft = createAnnouncement("Welcome", DRAFT);
         assertThat(draft.getUserJid()).isEqualTo(supervisorA.getJid());
         assertThat(draft.getTitle()).isEqualTo("Welcome");
@@ -56,22 +56,6 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
         announcementClient.updateAnnouncement(managerToken, contest.getJid(), draft.getJid(),
                 new ContestAnnouncementData.Builder().from(publishedData).status(DRAFT).build());
         assertThat(getAnnouncements(CONTESTANT)).isEmpty();
-
-        for (String title : List.of("", "a".repeat(256))) {
-            assertBadRequest(() -> createAnnouncement(title, PUBLISHED))
-                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
-            assertBadRequest(() -> announcementClient.updateAnnouncement(
-                    managerToken,
-                    contest.getJid(),
-                    draft.getJid(),
-                    new ContestAnnouncementData.Builder().from(publishedData).title(title).build()))
-                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
-        }
-
-        Contest otherContest = buildContestWithRoles().build();
-        assertNotFound(() -> announcementClient
-                .updateAnnouncement(managerToken, otherContest.getJid(), draft.getJid(), publishedData));
-        assertThat(getAnnouncements(MANAGER)).extracting(ContestAnnouncement::getStatus).containsExactly(DRAFT);
     }
 
     @Test
@@ -105,6 +89,46 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
     }
 
     @Test
+    void create_update_announcement__bad_request() {
+        ContestAnnouncement announcement = createAnnouncement("Welcome", DRAFT);
+
+        for (String title : List.of("", "a".repeat(256))) {
+            assertBadRequest(() -> createAnnouncement(title, PUBLISHED))
+                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
+            assertBadRequest(() -> announcementClient.updateAnnouncement(
+                    managerToken,
+                    contest.getJid(),
+                    announcement.getJid(),
+                    new ContestAnnouncementData.Builder()
+                            .title(title)
+                            .content("Good luck")
+                            .status(PUBLISHED)
+                            .build()))
+                    .hasMessageContaining("The title must contain between 1 and 255 characters.");
+        }
+
+        assertThat(getAnnouncements(MANAGER)).containsExactly(announcement);
+    }
+
+    @Test
+    void update_announcement__not_found() {
+        ContestAnnouncement announcement = createAnnouncement("Welcome", DRAFT);
+        Contest otherContest = buildContestWithRoles().build();
+
+        assertNotFound(() -> announcementClient.updateAnnouncement(
+                managerToken,
+                otherContest.getJid(),
+                announcement.getJid(),
+                new ContestAnnouncementData.Builder()
+                        .title("Welcome!")
+                        .content("Good luck")
+                        .status(PUBLISHED)
+                        .build()));
+
+        assertThat(getAnnouncements(MANAGER)).containsExactly(announcement);
+    }
+
+    @Test
     void create_update_announcement__access() {
         ContestAnnouncementData data = new ContestAnnouncementData.Builder()
                 .title("title")
@@ -116,6 +140,7 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
         assertAccess(
                 token -> announcementClient.createAnnouncement(token, contest.getJid(), data),
                 token -> announcementClient.updateAnnouncement(token, contest.getJid(), announcementJid, data))
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR_B, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A);
     }

@@ -34,7 +34,6 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(fani.getUsername()).isEqualTo("fani");
         assertThat(fani.getEmail()).isEqualTo("fani@domain.com");
 
-        assertNotFound(() -> userClient.getUser(adminToken, "bogus"));
         assertThat(userClient.getUser(adminToken, fani.getJid())).isEqualTo(fani);
 
         User eka = userClient.createUser(adminToken, new UserData.Builder()
@@ -73,50 +72,6 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         assertThat(users.getTotalCount()).isEqualTo(2);
         assertThat(users.getPage()).extracting(User::getJid).containsExactly(hana.getJid(), johan.getJid());
-
-        params.orderBy = "bogus";
-        assertBadRequest(() -> userClient.getUsers(adminToken, params))
-                .hasMessageContaining("Unknown orderBy: 'bogus'");
-    }
-
-    @Test
-    void create_user__bad_request() {
-        createUser("gita");
-
-        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
-                .username("gita")
-                .password("pass")
-                .email("other@domain2.com")
-                .build()))
-                .hasMessageContaining("Username '");
-
-        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
-                .username("hani")
-                .password("pass")
-                .email("gita@domain.com")
-                .build()))
-                .hasMessageContaining("Email '");
-
-        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
-                .username("bad user!")
-                .password("pass")
-                .email("bad@domain.com")
-                .build()))
-                .hasMessageContaining("Invalid username: 'bad user!'");
-
-        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
-                .username("hani")
-                .password("pass")
-                .email("")
-                .build()))
-                .hasMessageContaining("Invalid email: ''");
-
-        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
-                .username("hani")
-                .password("")
-                .email("hani@domain.com")
-                .build()))
-                .hasMessageContaining("The password cannot be empty.");
     }
 
     @Test
@@ -152,34 +107,6 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .username("indra2")
                 .email("indra2@domain.com")
                 .build())).isEqualTo(updated);
-
-        assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()));
-    }
-
-    @Test
-    void update_user__bad_request() {
-        createUser("kiki");
-        User lala = createUser("lala");
-
-        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
-                .username("kiki")
-                .build()))
-                .hasMessageContaining("Username '");
-        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
-                .email("kiki@domain.com")
-                .build()))
-                .hasMessageContaining("Email '");
-        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
-                .username("bad user!")
-                .build()))
-                .hasMessageContaining("Invalid username: 'bad user!'");
-        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
-                .password("")
-                .build()))
-                .hasMessageContaining("The password cannot be empty.");
-
-        assertThat(userClient.getUser(adminToken, lala.getJid())).isEqualTo(lala);
-        assertPermitted(() -> sessionClient.logIn(Credentials.of("lala", "pass")));
     }
 
     @Test
@@ -261,6 +188,93 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
+    void get_myself() {
+        assertThat(userClient.getMyself(adminToken).getUsername()).isEqualTo("admin");
+    }
+
+    @Test
+    void create_user__bad_request() {
+        createUser("gita");
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("gita")
+                .password("pass")
+                .email("other@domain2.com")
+                .build()))
+                .hasMessageContaining("Username 'gita' already exists.");
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("hani")
+                .password("pass")
+                .email("gita@domain.com")
+                .build()))
+                .hasMessageContaining("Email 'gita@domain.com' already exists.");
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("bad user!")
+                .password("pass")
+                .email("bad@domain.com")
+                .build()))
+                .hasMessageContaining("Invalid username: 'bad user!'");
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("hani")
+                .password("pass")
+                .email("")
+                .build()))
+                .hasMessageContaining("Invalid email: ''");
+
+        assertBadRequest(() -> userClient.createUser(adminToken, new UserData.Builder()
+                .username("hani")
+                .password("")
+                .email("hani@domain.com")
+                .build()))
+                .hasMessageContaining("The password cannot be empty.");
+
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "hani"));
+    }
+
+    @Test
+    void update_user__bad_request() {
+        createUser("kiki");
+        User lala = createUser("lala");
+
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .username("kiki")
+                .build()))
+                .hasMessageContaining("Username 'kiki' already exists.");
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .email("kiki@domain.com")
+                .build()))
+                .hasMessageContaining("Email 'kiki@domain.com' already exists.");
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .username("bad user!")
+                .build()))
+                .hasMessageContaining("Invalid username: 'bad user!'");
+        assertBadRequest(() -> userClient.updateUser(adminToken, lala.getJid(), new UserUpdateData.Builder()
+                .password("")
+                .build()))
+                .hasMessageContaining("The password cannot be empty.");
+
+        assertThat(userClient.getUser(adminToken, lala.getJid())).isEqualTo(lala);
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("lala", "pass")));
+    }
+
+    @Test
+    void get_update_user__not_found() {
+        assertNotFound(() -> userClient.getUser(adminToken, "bogus"));
+        assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()));
+    }
+
+    @Test
+    void get_users__bad_request() {
+        var params = new GetUsersParams();
+        params.orderBy = "bogus";
+        assertBadRequest(() -> userClient.getUsers(adminToken, params))
+                .hasMessageContaining("Unknown orderBy: 'bogus'");
+    }
+
+    @Test
     void import_users__bad_request() {
         createUser("mimi");
         User nana = createUser("nana");
@@ -303,30 +317,35 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void get_myself() {
-        assertThat(userClient.getMyself(adminToken).getUsername()).isEqualTo("admin");
-    }
-
-    @Test
-    void access() {
-        User owner = createUser(OWNER);
-        getToken(owner);
-
+    void create_update_get_import_users__access() {
         assertAccess(
                 token -> userClient.createUser(token, new UserData.Builder()
                         .username(randomString())
                         .password(randomString())
                         .email(randomString() + "@domain.com")
                         .build()),
-                token -> userClient.updateUser(token, owner.getJid(), new UserUpdateData.Builder().build()),
+                token -> userClient.updateUser(token, user.getJid(), new UserUpdateData.Builder().build()),
                 token -> userClient.getUsers(token, null),
                 token -> userClient.getUserByUsername(token, USER),
                 token -> userClient.importUsers(token, "country,name,email,username,password\n"))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
+    }
+
+    @Test
+    void get_user__access() {
+        User owner = createUser(OWNER);
+        getToken(owner);
+
         assertAccess(token -> userClient.getUser(token, owner.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, OWNER);
+    }
+
+    @Test
+    void export_users__access() {
         assertAccess(token -> userClient.exportUsers(token, List.of(USER)))
                 .permitted(ADMIN, USER, GUEST);
     }

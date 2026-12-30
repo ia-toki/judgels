@@ -44,7 +44,7 @@ class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests
     }
 
     @Test
-    void access() {
+    void get_editorial__forbidden() {
         AccessAssert getEditorial = assertAccess(token -> editorialClient.getEditorial(token, contest.getJid()));
 
         beginContest(contest);
@@ -54,9 +54,17 @@ class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests
         getEditorial.forbidden(ADMIN, USER, GUEST);
 
         endContest(contest);
-        getEditorial.permitted(ADMIN, USER, GUEST);
-
         disableModule(contest, EDITORIAL);
         getEditorial.forbidden(ADMIN, USER, GUEST);
+    }
+
+    @Test
+    void get_editorial__access() {
+        enableModule(contest, EDITORIAL, new ContestModulesConfig.Builder()
+                .editorial(EditorialModuleConfig.DEFAULT)
+                .build());
+
+        assertAccess(token -> editorialClient.getEditorial(token, contest.getJid()))
+                .permitted(ADMIN, USER, GUEST);
     }
 }

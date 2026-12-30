@@ -106,12 +106,14 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         Contest contestB = createContest("contest-b");
 
         assertBadRequest(() -> createContest("contest-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Contest slug 'contest-a' already exists.");
         assertBadRequest(() -> contestClient.updateContest(
                 adminToken,
                 contestB.getJid(),
                 new ContestUpdateData.Builder().slug("contest-a").build()))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Contest slug 'contest-a' already exists.");
 
         assertBadRequest(() -> createContest("bad slug!"))
                 .hasMessageContaining("Invalid slug: 'bad slug!'");
@@ -126,6 +128,8 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
                 contestB.getJid(),
                 new ContestUpdateData.Builder().duration(Duration.ofSeconds(-1)).build()))
                 .hasMessageContaining("Field 'duration' cannot be negative.");
+
+        assertThat(contestClient.getContest(adminToken, contestB.getJid())).isEqualTo(contestB);
     }
 
     @Test
@@ -209,10 +213,30 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
+    void start_virtual_contest__forbidden() {
+        Contest contest = createContestWithRoles();
+        AccessAssert startVirtualContest = assertAccess(
+                token -> contestClient.startVirtualContest(token, contest.getJid()));
+
+        startVirtualContest.forbidden(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER);
+
+        enableModule(contest, VIRTUAL);
+        startVirtualContest.forbidden(CONTESTANT);
+
+        endContest(contest);
+        startVirtualContest.forbidden(CONTESTANT);
+
+        beginContest(contest);
+        startVirtualContest.permitted(CONTESTANT);
+        startVirtualContest.forbidden(CONTESTANT);
+    }
+
+    @Test
     void create_contest__access() {
         assertAccess(token -> contestClient.createContest(token, new ContestCreateData.Builder()
                 .slug(randomString())
                 .build()))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }
@@ -258,12 +282,14 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     }
 
     @Test
-    void update_contest__access() {
+    void update_contest_reset_virtual_contest__access() {
         assertAccessToUpdate(createContestWithRoles())
+                .unauthorized(GUEST)
                 .forbidden(SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN, MANAGER);
 
         assertAccessToUpdate(createContest())
+                .unauthorized(GUEST)
                 .forbidden(MANAGER, SUPERVISOR, CONTESTANT, USER)
                 .permitted(ADMIN);
     }
@@ -271,23 +297,13 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
     @Test
     void start_virtual_contest__access() {
         Contest contest = createContestWithRoles();
-        AccessAssert startVirtualContest = assertAccess(
-                token -> contestClient.startVirtualContest(token, contest.getJid()));
-
-        startVirtualContest.forbidden(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER);
-
         enableModule(contest, VIRTUAL);
-        startVirtualContest.forbidden(CONTESTANT);
-
-        endContest(contest);
-        startVirtualContest.forbidden(CONTESTANT);
-
         beginContest(contest);
-        startVirtualContest
+
+        assertAccess(token -> contestClient.startVirtualContest(token, contest.getJid()))
+                .unauthorized(GUEST)
                 .forbidden(ADMIN, MANAGER, SUPERVISOR, USER)
                 .permitted(CONTESTANT);
-
-        startVirtualContest.forbidden(CONTESTANT);
     }
 
     private Contest createContest(String slug, String name) {

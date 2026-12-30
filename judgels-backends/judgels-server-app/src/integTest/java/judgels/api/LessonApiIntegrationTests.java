@@ -70,15 +70,22 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         Lesson lesson = createLesson(ADMIN, "lesson-b");
 
         assertBadRequest(() -> createLesson(ADMIN, "lesson-a"))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Lesson slug 'lesson-a' already exists.");
         assertBadRequest(() -> lessonClient.updateLesson(adminToken, lesson.getJid(), updateData("lesson-a")))
-                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS);
+                .hasFieldOrPropertyWithValue("type", SLUG_ALREADY_EXISTS)
+                .hasMessageContaining("Lesson slug 'lesson-a' already exists.");
 
         assertBadRequest(() -> lessonClient.createLesson(adminToken, new LessonCreateData.Builder()
                 .slug("lesson-c")
                 .additionalNote("")
                 .initialLanguage("bogus")
-                .build()));
+                .build()))
+                .hasMessageContaining("Unknown language: 'bogus'.");
+
+        assertThat(lessonClient.getLessons(adminToken, new GetLessonsParams()).getData().getPage())
+                .extracting(Lesson::getSlug)
+                .containsExactly("lesson-b", "lesson-a");
     }
 
     @Test
@@ -104,22 +111,28 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     @Test
-    void access() {
+    void create_lesson__access() {
+        assertAccess(token -> lessonClient.createLesson(token, createData(randomString())))
+                .unauthorized(GUEST)
+                .forbidden(USER, AUTHOR)
+                .permitted(ADMIN);
+    }
+
+    @Test
+    void update_get_lesson__access() {
         Lesson lesson = createLessonAsFormerAdmin(author, "lesson");
 
         assertAccess(
                 token -> lessonClient.getLesson(token, lesson.getJid()),
                 token -> lessonClient.updateLesson(token, lesson.getJid(), updateData("lesson")))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, AUTHOR);
 
         assertAccess(token -> lessonClient.getLessonBySlug(token, "lesson"))
+                .unauthorized(GUEST)
                 .notFound(USER)
                 .permitted(ADMIN, AUTHOR);
-
-        assertAccess(token -> lessonClient.createLesson(token, createData(randomString())))
-                .forbidden(USER, AUTHOR)
-                .permitted(ADMIN);
     }
 
     private Lesson createLessonAsFormerAdmin(User author, String slug) {

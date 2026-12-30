@@ -55,41 +55,6 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void register_user__disabled() {
-        setRegistrationEnabled(false);
-
-        assertNotFound(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("andi")
-                .name("Andi")
-                .password("pass")
-                .email("andi@domain.com")
-                .build()));
-        assertNotFound(() -> accountClient.activateUser("code"));
-        assertNotFound(() -> accountClient.resendActivationEmail("andi@domain.com"));
-    }
-
-    @Test
-    void register_user__bad_request() {
-        createUser("budi");
-
-        assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("budi")
-                .name("Budi")
-                .password("pass")
-                .email("caca@domain.com")
-                .build()))
-                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.USERNAME_ALREADY_EXISTS);
-
-        assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
-                .username("caca")
-                .name("Budi")
-                .password("pass")
-                .email("budi@domain.com")
-                .build()))
-                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.EMAIL_ALREADY_EXISTS);
-    }
-
-    @Test
     void register_activate_user() {
         accountClient.registerUser(new AccountRegistrationData.Builder()
                 .username("dudi")
@@ -100,7 +65,8 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         Credentials credentials = Credentials.of("dudi", "pass");
 
         assertForbidden(() -> sessionClient.logIn(credentials))
-                .hasFieldOrPropertyWithValue("type", SessionWithRegistrationErrors.USER_NOT_ACTIVATED);
+                .hasFieldOrPropertyWithValue("type", SessionWithRegistrationErrors.USER_NOT_ACTIVATED)
+                .hasMessageContaining("The account has not been activated yet.");
 
         String email = readEmail(0);
         String emailCode = extractEmailCode(email);
@@ -112,8 +78,6 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void resend_activation_email() {
-        assertNotFound(() -> accountClient.resendActivationEmail("bogus"));
-
         accountClient.registerUser(new AccountRegistrationData.Builder()
                 .username("eka")
                 .name("Eka")
@@ -134,14 +98,6 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         // There is nothing left to activate.
         assertNotFound(() -> accountClient.resendActivationEmail("eka@domain.com"));
-    }
-
-    @Test
-    void reset_password__disabled() {
-        setPasswordResetEnabled(false);
-
-        assertNotFound(() -> accountClient.requestResetPassword("andi@domain.com"));
-        assertNotFound(() -> accountClient.resetPassword(AccountPasswordResetData.of("code", "newPass")));
     }
 
     @Test
@@ -185,6 +141,66 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         // The first code has been used, so a new one is sent.
         assertThat(emailCode3).isNotEqualTo(emailCode2);
+    }
+
+    @Test
+    void register_user__bad_request() {
+        createUser("budi");
+
+        assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
+                .username("budi")
+                .name("Budi")
+                .password("pass")
+                .email("caca@domain.com")
+                .build()))
+                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.USERNAME_ALREADY_EXISTS)
+                .hasMessageContaining("Username 'budi' already exists.");
+
+        assertBadRequest(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
+                .username("caca")
+                .name("Budi")
+                .password("pass")
+                .email("budi@domain.com")
+                .build()))
+                .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.EMAIL_ALREADY_EXISTS)
+                .hasMessageContaining("Email 'budi@domain.com' already exists.");
+
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "caca"));
+    }
+
+    @Test
+    void register_activate_user__not_found() {
+        setRegistrationEnabled(false);
+
+        assertNotFound(() -> accountClient.registerUser(new AccountRegistrationData.Builder()
+                .username("andi")
+                .name("Andi")
+                .password("pass")
+                .email("andi@domain.com")
+                .build()))
+                .hasMessageContaining("Registration is disabled.");
+        assertNotFound(() -> accountClient.activateUser("code"))
+                .hasMessageContaining("Registration is disabled.");
+    }
+
+    @Test
+    void resend_activation_email__not_found() {
+        assertNotFound(() -> accountClient.resendActivationEmail("bogus"));
+
+        setRegistrationEnabled(false);
+
+        assertNotFound(() -> accountClient.resendActivationEmail("andi@domain.com"))
+                .hasMessageContaining("Registration is disabled.");
+    }
+
+    @Test
+    void reset_password__not_found() {
+        setPasswordResetEnabled(false);
+
+        assertNotFound(() -> accountClient.requestResetPassword("andi@domain.com"))
+                .hasMessageContaining("Password reset is disabled.");
+        assertNotFound(() -> accountClient.resetPassword(AccountPasswordResetData.of("code", "newPass")))
+                .hasMessageContaining("Password reset is disabled.");
     }
 
     private void setRegistrationEnabled(boolean enabled) {

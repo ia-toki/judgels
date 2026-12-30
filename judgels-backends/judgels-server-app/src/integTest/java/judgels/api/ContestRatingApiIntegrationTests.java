@@ -36,12 +36,17 @@ class ContestRatingApiIntegrationTests extends BaseContestApiIntegrationTests {
                 .extracting(ContestRating::getRating)
                 .containsExactly(UserRating.of(2000, 2000));
         assertThat(ratingClient.getRatingHistory(USER).getData()).isEmpty();
+    }
+
+    @Test
+    void get_rating_history__not_found() {
         assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
     }
 
     @Test
-    void access() {
+    void get_contests_pending_rating__access() {
         assertAccess(token -> ratingClient.getContestsPendingRating(token))
+                .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
     }
