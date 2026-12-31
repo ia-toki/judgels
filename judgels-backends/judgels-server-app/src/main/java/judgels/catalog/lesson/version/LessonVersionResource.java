@@ -2,8 +2,6 @@ package judgels.catalog.lesson.version;
 
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
-import static judgels.core.JudgelsRequestChecks.checkAllowed;
-import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
 import io.dropwizard.hibernate.UnitOfWork;
@@ -18,20 +16,17 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import java.util.List;
 import judgels.api.catalog.CatalogVersion;
-import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.lesson.version.LessonVersionCommitData;
 import judgels.api.catalog.lesson.version.LessonVersionsResponse;
 import judgels.catalog.CatalogVersions;
-import judgels.catalog.lesson.LessonRoleChecker;
+import judgels.catalog.lesson.LessonAccessChecker;
 import judgels.catalog.lesson.LessonStore;
 import judgels.core.api.AuthHeader;
 import judgels.profile.ProfileStore;
-import judgels.session.ActorChecker;
 
 @Path("/api/v4/lessons/{lessonJid}/versions")
 public class LessonVersionResource {
-    @Inject protected ActorChecker actorChecker;
-    @Inject protected LessonRoleChecker roleChecker;
+    @Inject protected LessonAccessChecker accessChecker;
     @Inject protected LessonStore lessonStore;
     @Inject protected LessonVersionStore versionStore;
     @Inject protected LessonVersionService versionService;
@@ -46,7 +41,7 @@ public class LessonVersionResource {
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("lessonJid") String lessonJid) {
 
-        checkCanEdit(authHeader, lessonJid);
+        accessChecker.checkCanEdit(authHeader, lessonJid);
 
         List<CatalogVersion> versions = CatalogVersions.fromGitCommits(versionStore.getVersions(null, lessonJid));
 
@@ -66,7 +61,7 @@ public class LessonVersionResource {
             @PathParam("lessonJid") String lessonJid,
             @PathParam("versionHash") String versionHash) {
 
-        String actorJid = checkCanEdit(authHeader, lessonJid);
+        String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
         versionService.restoreVersion(actorJid, lessonJid, versionHash);
     }
@@ -80,7 +75,7 @@ public class LessonVersionResource {
             @PathParam("lessonJid") String lessonJid,
             LessonVersionCommitData data) {
 
-        String actorJid = checkCanEdit(authHeader, lessonJid);
+        String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
         versionService.commitLocalChanges(actorJid, lessonJid, data.getTitle(), data.getDescription());
     }
@@ -92,7 +87,7 @@ public class LessonVersionResource {
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("lessonJid") String lessonJid) {
 
-        String actorJid = checkCanEdit(authHeader, lessonJid);
+        String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
         versionService.rebaseLocalChanges(actorJid, lessonJid);
     }
@@ -105,9 +100,7 @@ public class LessonVersionResource {
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("lessonJid") String lessonJid) {
 
-        String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
-        checkAllowed(roleChecker.canView(actorJid, lesson));
+        String actorJid = accessChecker.checkCanView(authHeader, lessonJid);
 
         return lessonStore.userCloneExists(actorJid, lessonJid);
     }
@@ -119,17 +112,8 @@ public class LessonVersionResource {
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("lessonJid") String lessonJid) {
 
-        String actorJid = checkCanEdit(authHeader, lessonJid);
+        String actorJid = accessChecker.checkCanEdit(authHeader, lessonJid);
 
         versionService.discardLocalChanges(actorJid, lessonJid);
-    }
-
-    // Unlike the endpoints that write a lesson's files, these act on the actor's clone as it is,
-    // so they must not create one.
-    private String checkCanEdit(AuthHeader authHeader, String lessonJid) {
-        String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
-        checkAllowed(roleChecker.canEdit(actorJid, lesson));
-        return actorJid;
     }
 }
