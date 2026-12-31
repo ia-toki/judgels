@@ -23,14 +23,14 @@ public class LessonAccessChecker {
 
     public String checkCanView(AuthHeader authHeader, String lessonJid) {
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canView(actorJid, lesson));
         return actorJid;
     }
 
     public String checkCanEdit(AuthHeader authHeader, String lessonJid) {
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canEdit(actorJid, lesson));
         return actorJid;
     }

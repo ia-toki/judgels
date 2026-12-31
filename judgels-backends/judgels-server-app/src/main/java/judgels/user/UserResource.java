@@ -110,7 +110,7 @@ public class UserResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
 
-        return checkFound(userStore.getUserByJid(userJid));
+        return checkFound("User", userJid, userStore.getUserByJid(userJid));
     }
 
     @GET
@@ -119,7 +119,7 @@ public class UserResource {
     @UnitOfWork(readOnly = true)
     public User getMyself(@HeaderParam(AUTHORIZATION) AuthHeader authHeader) {
         String actorJid = actorChecker.check(authHeader);
-        return checkFound(userStore.getUserByJid(actorJid));
+        return checkFound("User", actorJid, userStore.getUserByJid(actorJid));
     }
 
     @GET
@@ -175,7 +175,7 @@ public class UserResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
-        checkFound(userStore.getUserByJid(userJid));
+        checkFound("User", userJid, userStore.getUserByJid(userJid));
 
         User user = userStore.updateUser(userJid, data);
         if (data.getPassword().isPresent()) {
@@ -218,6 +218,6 @@ public class UserResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canAdminister(actorJid));
 
-        return checkFound(userStore.getUserByUsername(username));
+        return checkFound("User", username, userStore.getUserByUsername(username));
     }
 }

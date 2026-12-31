@@ -54,7 +54,7 @@ public class ContestFileResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(fileRoleChecker.canSupervise(actorJid, contest));
 
@@ -86,7 +86,7 @@ public class ContestFileResource {
             @PathParam("contestJid") String contestJid,
             @PathParam("filename") String filename) {
 
-        checkFound(contestStore.getContestByJid(contestJid));
+        checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         CatalogFiles.checkFilename(filename);
         Response response =
                 JudgelsResponseBuilders.buildDownloadResponse(fileFs.getPrivateFileUrl(Paths.get(contestJid, filename)));
@@ -107,7 +107,7 @@ public class ContestFileResource {
             @FormDataParam("file") FormDataContentDisposition fileDetails) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(fileRoleChecker.canManage(actorJid, contest));
         checkRequired("file", fileStream);
         CatalogFiles.checkFilename(fileDetails.getFileName());

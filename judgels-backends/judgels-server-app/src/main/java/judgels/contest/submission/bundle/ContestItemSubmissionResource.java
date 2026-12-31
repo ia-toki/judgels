@@ -327,8 +327,10 @@ public class ContestItemSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        ItemSubmission submission = checkFound(submissionStore.getSubmissionByJid(submissionJid));
-        Contest contest = checkFound(contestStore.getContestByJid(submission.getContainerJid()));
+        ItemSubmission submission = checkFound(
+                "Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
+        Contest contest = checkFound(
+                "Contest", submission.getContainerJid(), contestStore.getContestByJid(submission.getContainerJid()));
         checkAllowed(submissionRoleChecker.canManage(actorJid, contest));
 
         itemSubmissionRegrader.regradeSubmission(submission);

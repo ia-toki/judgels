@@ -98,7 +98,8 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertPermitted(() -> accountClient.activateUser(emailCode2));
 
         // There is nothing left to activate.
-        assertNotFound(() -> accountClient.resendActivationEmail("eka@domain.com"));
+        assertNotFound(() -> accountClient.resendActivationEmail("eka@domain.com"))
+                .hasMessageContaining("User 'eka@domain.com' not found.");
     }
 
     @Test
@@ -168,7 +169,8 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .hasFieldOrPropertyWithValue("type", AccountRegistrationErrors.EMAIL_ALREADY_EXISTS)
                 .hasMessageContaining("Email 'budi@domain.com' already exists.");
 
-        assertNotFound(() -> userClient.getUserByUsername(adminToken, "caca"));
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "caca"))
+                .hasMessageContaining("User 'caca' not found.");
     }
 
     @Test
@@ -188,7 +190,8 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void resend_activation_email__not_found() {
-        assertNotFound(() -> accountClient.resendActivationEmail("bogus"));
+        assertNotFound(() -> accountClient.resendActivationEmail("bogus"))
+                .hasMessageContaining("User 'bogus' not found.");
 
         setRegistrationEnabled(false);
 

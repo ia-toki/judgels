@@ -108,7 +108,8 @@ public class ProblemSubmissionResource {
         Problem problem = checkFoundProgramming(problemJid);
         checkAllowed(roleChecker.canView(actorJid, problem));
 
-        Submission submission = checkFoundInProblem(submissionStore.getSubmissionById(submissionId), problemJid);
+        Submission submission = checkFoundInProblem(
+                submissionId, submissionStore.getSubmissionById(submissionId), problemJid);
         SubmissionSource source = submissionSourceBuilder.fromPastSubmission(submission.getJid());
 
         return new ProblemSubmissionWithSourceResponse.Builder()
@@ -116,7 +117,10 @@ public class ProblemSubmissionResource {
                         .submission(submission)
                         .source(source)
                         .build())
-                .profile(checkFound(Optional.ofNullable(profileStore.getProfile(submission.getUserJid()))))
+                .profile(checkFound(
+                        "User",
+                        submission.getUserJid(),
+                        Optional.ofNullable(profileStore.getProfile(submission.getUserJid()))))
                 .build();
     }
 
@@ -162,7 +166,8 @@ public class ProblemSubmissionResource {
         Problem problem = checkFoundProgramming(problemJid);
         checkAllowed(roleChecker.canEdit(actorJid, problem));
 
-        Submission submission = checkFoundInProblem(submissionStore.getSubmissionByJid(submissionJid), problemJid);
+        Submission submission = checkFoundInProblem(
+                submissionJid, submissionStore.getSubmissionByJid(submissionJid), problemJid);
         ProblemSubmissionConfig config = programmingProblemStore.getProgrammingProblemSubmissionConfig(problemJid);
 
         submissionRegrader.regradeSubmission(submission, config);
@@ -201,14 +206,16 @@ public class ProblemSubmissionResource {
 
     // Only a programming problem takes source code; a bundle problem takes a bundle submission.
     private Problem checkFoundProgramming(String problemJid) {
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.PROGRAMMING) {
             throw new NotFoundException("The problem is not a programming problem.");
         }
         return problem;
     }
 
-    private static Submission checkFoundInProblem(Optional<Submission> submission, String problemJid) {
-        return checkFound(submission.filter(s -> s.getProblemJid().equals(problemJid)));
+    private static Submission checkFoundInProblem(
+            Object submissionId, Optional<Submission> submission, String problemJid) {
+
+        return checkFound("Submission", submissionId, submission.filter(s -> s.getProblemJid().equals(problemJid)));
     }
 }

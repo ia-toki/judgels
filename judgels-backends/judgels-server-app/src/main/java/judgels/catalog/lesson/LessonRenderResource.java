@@ -33,7 +33,7 @@ public class LessonRenderResource {
             @PathParam("lessonJid") String lessonJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(lessonStore.getLessonByJid(lessonJid));
+        checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(null, lessonJid, mediaFilename);
 

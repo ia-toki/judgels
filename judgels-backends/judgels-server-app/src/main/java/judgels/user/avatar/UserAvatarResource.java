@@ -55,7 +55,7 @@ public class UserAvatarResource {
 
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
-        checkFound(userStore.getUserByJid(userJid));
+        checkFound("User", userJid, userStore.getUserByJid(userJid));
 
         userStore.updateUserAvatar(userJid, null);
     }
@@ -98,7 +98,7 @@ public class UserAvatarResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
 
-        User user = checkFound(userStore.getUserByJid(userJid));
+        User user = checkFound("User", userJid, userStore.getUserByJid(userJid));
 
         checkRequired("file", fileStream);
         String extension = Files.getFileExtension(fileDetails.getFileName());

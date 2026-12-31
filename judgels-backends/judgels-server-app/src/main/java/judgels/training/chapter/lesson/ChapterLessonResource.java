@@ -61,7 +61,7 @@ public class ChapterLessonResource {
             @PathParam("chapterJid") String chapterJid) {
 
         actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
 
         List<ChapterLesson> lessons = lessonStore.getLessons(chapterJid);
 
@@ -83,7 +83,7 @@ public class ChapterLessonResource {
             List<ChapterLessonData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
 
         Set<String> aliases = data.stream().map(ChapterLessonData::getAlias).collect(Collectors.toSet());
@@ -124,9 +124,9 @@ public class ChapterLessonResource {
             @QueryParam("language") Optional<String> language) {
 
         actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
 
-        ChapterLesson lesson = checkFound(lessonStore.getLessonByAlias(chapterJid, lessonAlias));
+        ChapterLesson lesson = checkFound("Lesson", lessonAlias, lessonStore.getLessonByAlias(chapterJid, lessonAlias));
         String lessonJid = lesson.getLessonJid();
         LessonInfo lessonInfo = lessonService.getLesson(lessonJid);
         LessonStatement statement = lessonService.getLessonStatement(req, uriInfo, lesson.getLessonJid(), language);

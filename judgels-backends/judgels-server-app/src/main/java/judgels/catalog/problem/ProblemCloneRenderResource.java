@@ -37,7 +37,7 @@ public class ProblemCloneRenderResource {
             @PathParam("userJid") String userJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(problemStore.getProblemByJid(problemJid));
+        checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         CatalogFiles.checkFilename(userJid);
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(userJid, problemJid, mediaFilename);
@@ -54,7 +54,7 @@ public class ProblemCloneRenderResource {
             @PathParam("userJid") String userJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(problemStore.getProblemByJid(problemJid));
+        checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         CatalogFiles.checkFilename(userJid);
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = editorialStore.getEditorialMediaFileURL(userJid, problemJid, mediaFilename);

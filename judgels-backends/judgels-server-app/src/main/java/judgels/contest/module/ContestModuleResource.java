@@ -46,7 +46,7 @@ public class ContestModuleResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
 
@@ -64,7 +64,7 @@ public class ContestModuleResource {
             @PathParam("type") ContestModuleType type) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
         moduleStore.enableModule(contest.getJid(), type);
@@ -81,7 +81,7 @@ public class ContestModuleResource {
             @PathParam("type") ContestModuleType type) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
         moduleStore.disableModule(contest.getJid(), type);
@@ -98,7 +98,7 @@ public class ContestModuleResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canSupervise(actorJid, contest));
         ContestModulesConfig config = moduleStore.getConfig(contest.getJid(), contest.getStyle());
@@ -121,7 +121,7 @@ public class ContestModuleResource {
             ContestModulesConfig config) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
         checkNotNegative("virtual.virtualDuration", config.getVirtual().map(c -> c.getVirtualDuration()));

@@ -36,7 +36,7 @@ public class ProblemRenderResource {
             @PathParam("problemJid") String problemJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(problemStore.getProblemByJid(problemJid));
+        checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(null, problemJid, mediaFilename);
 
@@ -51,7 +51,7 @@ public class ProblemRenderResource {
             @PathParam("problemJid") String problemJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(problemStore.getProblemByJid(problemJid));
+        checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = editorialStore.getEditorialMediaFileURL(null, problemJid, mediaFilename);
 

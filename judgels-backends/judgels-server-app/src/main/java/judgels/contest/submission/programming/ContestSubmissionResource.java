@@ -224,16 +224,21 @@ public class ContestSubmissionResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        Submission submission = checkFound(submissionStore.getSubmissionById(submissionId));
-        Contest contest = checkFound(contestStore.getContestByJid(submission.getContainerJid()));
+        Submission submission = checkFound("Submission", submissionId, submissionStore.getSubmissionById(submissionId));
+        Contest contest = checkFound(
+                "Contest", submission.getContainerJid(), contestStore.getContestByJid(submission.getContainerJid()));
         checkAllowed(submissionRoleChecker.canView(actorJid, contest, submission.getUserJid()));
 
         ContestProblem contestProblem =
-                checkFound(problemStore.getProblem(contest.getJid(), submission.getProblemJid()));
+                checkFound(
+                        "Problem",
+                        submission.getProblemJid(),
+                        problemStore.getProblem(contest.getJid(), submission.getProblemJid()));
         ProblemInfo problem = problemService.getProblem(contestProblem.getProblemJid());
 
         String userJid = submission.getUserJid();
-        Profile profile = checkFound(Optional.ofNullable(profileStore.getProfile(userJid, contest.getBeginTime())));
+        Profile profile = checkFound(
+                "User", userJid, Optional.ofNullable(profileStore.getProfile(userJid, contest.getBeginTime())));
 
         SubmissionSource source = submissionSourceBuilder.fromPastSubmission(submission.getJid(), true);
         SubmissionWithSource submissionWithSource = new SubmissionWithSource.Builder()
@@ -296,8 +301,10 @@ public class ContestSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Submission submission = checkFound(submissionStore.getSubmissionByJid(submissionJid));
-        Contest contest = checkFound(contestStore.getContestByJid(submission.getContainerJid()));
+        Submission submission = checkFound(
+                "Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
+        Contest contest = checkFound(
+                "Contest", submission.getContainerJid(), contestStore.getContestByJid(submission.getContainerJid()));
         checkAllowed(submissionRoleChecker.canManage(actorJid, contest));
 
         ProblemSubmissionConfig config = problemService.getProgrammingProblemSubmissionConfig(submission.getProblemJid());
@@ -358,8 +365,10 @@ public class ContestSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Submission submission = checkFound(submissionStore.getSubmissionByJid(submissionJid));
-        Contest contest = checkFound(contestStore.getContestByJid(submission.getContainerJid()));
+        Submission submission = checkFound(
+                "Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
+        Contest contest = checkFound(
+                "Contest", submission.getContainerJid(), contestStore.getContestByJid(submission.getContainerJid()));
         checkAllowed(submissionRoleChecker.canView(actorJid, contest, submission.getUserJid()));
 
         StreamingOutput stream = output -> submissionDownloader.downloadAsZip(output, submission);

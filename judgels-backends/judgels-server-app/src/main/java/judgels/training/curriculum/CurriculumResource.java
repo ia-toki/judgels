@@ -50,7 +50,7 @@ public class CurriculumResource {
             CurriculumUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(curriculumStore.getCurriculumByJid(curriculumJid));
+        checkFound("Curriculum", curriculumJid, curriculumStore.getCurriculumByJid(curriculumJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);
 

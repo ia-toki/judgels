@@ -34,7 +34,7 @@ public class LessonCloneRenderResource {
             @PathParam("userJid") String userJid,
             @PathParam("mediaFilename") String mediaFilename) {
 
-        checkFound(lessonStore.getLessonByJid(lessonJid));
+        checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         CatalogFiles.checkFilename(userJid);
         CatalogFiles.checkFilename(mediaFilename);
         String mediaUrl = statementStore.getStatementMediaFileURL(userJid, lessonJid, mediaFilename);

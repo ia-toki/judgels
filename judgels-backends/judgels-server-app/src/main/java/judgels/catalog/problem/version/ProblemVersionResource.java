@@ -106,7 +106,7 @@ public class ProblemVersionResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
 
         return problemStore.userCloneExists(actorJid, problemJid);
@@ -128,7 +128,7 @@ public class ProblemVersionResource {
     // so they must not create one.
     private String checkCanEdit(AuthHeader authHeader, String problemJid) {
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
         return actorJid;
     }

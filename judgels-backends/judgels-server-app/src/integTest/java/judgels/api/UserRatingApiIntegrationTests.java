@@ -71,7 +71,7 @@ class UserRatingApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void get_rating_history__not_found() {
-        assertNotFound(() -> ratingClient.getRatingHistory("bogus"));
+        assertNotFound(() -> ratingClient.getRatingHistory("bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test

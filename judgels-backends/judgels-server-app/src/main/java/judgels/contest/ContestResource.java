@@ -63,7 +63,7 @@ public class ContestResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
         return contest;
@@ -80,7 +80,7 @@ public class ContestResource {
             ContestUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
 
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
         checkSlugValid(data.getSlug(), contest.getSlug());
@@ -103,7 +103,7 @@ public class ContestResource {
 
         String actorJid = actorChecker.check(authHeader);
         // Not a 403, which would tell that the slug exists.
-        return checkFound(contestStore.getContestBySlug(contestSlug)
+        return checkFound("Contest", contestSlug, contestStore.getContestBySlug(contestSlug)
                 .filter(contest -> contestRoleChecker.canView(actorJid, contest)));
     }
 
@@ -115,7 +115,7 @@ public class ContestResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canStartVirtual(actorJid, contest));
 
         contestantStore.startVirtualContest(contestJid, actorJid);
@@ -131,7 +131,7 @@ public class ContestResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canResetVirtual(actorJid, contest));
 
         contestantStore.resetVirtualContest(contestJid);
@@ -227,7 +227,7 @@ public class ContestResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
 
         contestLogger.log(contest.getJid(), "OPEN_CONTEST");
@@ -250,7 +250,7 @@ public class ContestResource {
             ContestDescription description) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canManage(actorJid, contest));
 
         ContestDescription newDescription = contestStore.updateContestDescription(contest.getJid(), description);

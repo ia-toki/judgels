@@ -18,12 +18,7 @@ public class JudgelsRequestChecks {
 
     private JudgelsRequestChecks() {}
 
-    public static <T> T checkFound(Optional<T> obj) {
-        return obj.orElseThrow(() -> new NotFoundException("Not found."));
-    }
-
-    /** Same as above, for a request that refers to several things: the message says which one is not found. */
-    public static <T> T checkFound(String type, String id, Optional<T> obj) {
+    public static <T> T checkFound(String type, Object id, Optional<T> obj) {
         return obj.orElseThrow(() -> new NotFoundException(type + " '" + id + "' not found."));
     }
 

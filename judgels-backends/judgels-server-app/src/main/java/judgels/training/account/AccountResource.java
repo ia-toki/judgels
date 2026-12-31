@@ -61,7 +61,7 @@ public class AccountResource {
     @UnitOfWork
     public void resendActivationEmail(@PathParam("email") String email) {
         checkRegistrationEnabled();
-        User user = checkFound(userStore.getUserByEmail(email)
+        User user = checkFound("User", email, userStore.getUserByEmail(email)
                 .filter(u -> !userStore.isUserActivated(u.getJid())));
         accountRegisterer.resendActivationEmail(user);
     }

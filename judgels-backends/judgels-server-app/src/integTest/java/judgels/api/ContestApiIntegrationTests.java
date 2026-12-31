@@ -55,7 +55,8 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
         assertThat(contest.getDuration()).isEqualTo(Duration.ofHours(5));
         assertThat(contestClient.getContest(adminToken, contest.getJid())).isEqualTo(contest);
         assertThat(contestClient.getContestBySlug(adminToken, "contest-new")).isEqualTo(contest);
-        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "contest-a"));
+        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "contest-a"))
+                .hasMessageContaining("Contest 'contest-a' not found.");
     }
 
     @Test
@@ -95,9 +96,12 @@ class ContestApiIntegrationTests extends BaseContestApiIntegrationTests {
 
     @Test
     void get_contest__not_found() {
-        assertNotFound(() -> contestClient.getContest(adminToken, "bogus"));
-        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "bogus"));
-        assertNotFound(() -> contestClient.getContestDescription(adminToken, "bogus"));
+        assertNotFound(() -> contestClient.getContest(adminToken, "bogus"))
+                .hasMessageContaining("Contest 'bogus' not found.");
+        assertNotFound(() -> contestClient.getContestBySlug(adminToken, "bogus"))
+                .hasMessageContaining("Contest 'bogus' not found.");
+        assertNotFound(() -> contestClient.getContestDescription(adminToken, "bogus"))
+                .hasMessageContaining("Contest 'bogus' not found.");
     }
 
     @Test

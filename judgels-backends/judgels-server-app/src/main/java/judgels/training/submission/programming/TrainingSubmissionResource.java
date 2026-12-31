@@ -168,7 +168,7 @@ public class TrainingSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         actorChecker.check(authHeader);
-        return checkFound(submissionStore.getSubmissionByJid(submissionJid));
+        return checkFound("Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
     }
 
     @GET
@@ -181,7 +181,7 @@ public class TrainingSubmissionResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        Submission submission = checkFound(submissionStore.getSubmissionById(submissionId));
+        Submission submission = checkFound("Submission", submissionId, submissionStore.getSubmissionById(submissionId));
 
         String containerJid = submission.getContainerJid();
         String problemJid = submission.getProblemJid();
@@ -193,16 +193,19 @@ public class TrainingSubmissionResource {
         Optional<String> reasonNotAllowedToViewSource;
 
         if (TrainingSubmissionUtils.isProblemSet(containerJid)) {
-            ProblemSet problemSet = checkFound(problemSetStore.getProblemSetByJid(containerJid));
-            ProblemSetProblem problem = checkFound(problemSetProblemStore.getProblem(problemSet.getJid(), problemJid));
-            containerPath = checkFound(problemSetStore.getProblemSetPathByJid(containerJid));
+            ProblemSet problemSet = checkFound(
+                    "Problem set", containerJid, problemSetStore.getProblemSetByJid(containerJid));
+            ProblemSetProblem problem = checkFound(
+                    "Problem", problemJid, problemSetProblemStore.getProblem(problemSet.getJid(), problemJid));
+            containerPath = checkFound(
+                    "Problem set", containerJid, problemSetStore.getProblemSetPathByJid(containerJid));
             containerName = problemSet.getName();
             problemAlias = problem.getAlias();
             reasonNotAllowedToViewSource = submissionRoleChecker.canViewProblemSetSource(actorJid, userJid, problemJid);
         } else {
-            Chapter chapter = checkFound(chapterStore.getChapterByJid(containerJid));
-            ChapterProblem problem = checkFound(chapterProblemStore.getProblem(problemJid));
-            containerPath = checkFound(chapterStore.getChapterPathByJid(containerJid));
+            Chapter chapter = checkFound("Chapter", containerJid, chapterStore.getChapterByJid(containerJid));
+            ChapterProblem problem = checkFound("Problem", problemJid, chapterProblemStore.getProblem(problemJid));
+            containerPath = checkFound("Chapter", containerJid, chapterStore.getChapterPathByJid(containerJid));
             containerName = chapter.getName();
             problemAlias = problem.getAlias();
             reasonNotAllowedToViewSource = submissionRoleChecker.canViewChapterSource(actorJid, userJid, problemJid);
@@ -210,7 +213,7 @@ public class TrainingSubmissionResource {
 
         ProblemInfo problem = problemService.getProblem(submission.getProblemJid());
 
-        Profile profile = checkFound(Optional.ofNullable(profileStore.getProfile(userJid)));
+        Profile profile = checkFound("User", userJid, Optional.ofNullable(profileStore.getProfile(userJid)));
 
         SubmissionWithSource submissionWithSource;
         if (reasonNotAllowedToViewSource.isPresent()) {
@@ -274,7 +277,8 @@ public class TrainingSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Submission submission = checkFound(submissionStore.getSubmissionByJid(submissionJid));
+        Submission submission = checkFound(
+                "Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
         checkAllowed(submissionRoleChecker.canManage(actorJid));
 
         ProblemSubmissionConfig config = problemService.getProgrammingProblemSubmissionConfig(submission.getProblemJid());

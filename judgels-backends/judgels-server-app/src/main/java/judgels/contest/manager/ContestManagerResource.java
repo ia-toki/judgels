@@ -59,7 +59,7 @@ public class ContestManagerResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(managerRoleChecker.canView(actorJid, contest));
 
         Page<ContestManager> managers = managerStore.getManagers(contestJid, pageNumber, PAGE_SIZE);
@@ -92,7 +92,7 @@ public class ContestManagerResource {
             UsersAddData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(managerRoleChecker.canManage(actorJid));
 
         checkArgument(data.getUsernames().size() <= 100, "Cannot add more than 100 users.");
@@ -117,7 +117,7 @@ public class ContestManagerResource {
             UsersRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(managerRoleChecker.canManage(actorJid));
 
         checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");

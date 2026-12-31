@@ -41,7 +41,7 @@ public class UserInfoResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
 
-        User user = checkFound(userStore.getUserByJid(userJid));
+        User user = checkFound("User", userJid, userStore.getUserByJid(userJid));
         return infoStore.getInfo(user.getJid());
     }
 
@@ -57,7 +57,7 @@ public class UserInfoResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.canManage(actorJid, userJid));
 
-        User user = checkFound(userStore.getUserByJid(userJid));
+        User user = checkFound("User", userJid, userStore.getUserByJid(userJid));
         checkNotTooLong("name", userInfo.getName());
         checkNotTooLong("gender", userInfo.getGender());
         checkNotTooLong("country", userInfo.getCountry());

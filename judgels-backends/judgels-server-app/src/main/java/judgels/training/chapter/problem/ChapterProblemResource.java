@@ -78,7 +78,7 @@ public class ChapterProblemResource {
             List<ChapterProblemData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
 
         Set<String> aliases = data.stream().map(ChapterProblemData::getAlias).collect(Collectors.toSet());
@@ -133,7 +133,7 @@ public class ChapterProblemResource {
             @PathParam("chapterJid") String chapterJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
 
         List<ChapterProblem> problems = chapterProblemStore.getProblems(chapterJid);
 
@@ -163,9 +163,10 @@ public class ChapterProblemResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(chapterStore.getChapterByJid(chapterJid));
+        checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
 
-        ChapterProblem problem = checkFound(chapterProblemStore.getProblemByAlias(chapterJid, problemAlias));
+        ChapterProblem problem = checkFound(
+                "Problem", problemAlias, chapterProblemStore.getProblemByAlias(chapterJid, problemAlias));
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 

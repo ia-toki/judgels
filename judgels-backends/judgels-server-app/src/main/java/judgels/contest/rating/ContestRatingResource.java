@@ -67,7 +67,7 @@ public class ContestRatingResource {
     @UnitOfWork(readOnly = true)
     public ContestRatingHistoryResponse getRatingHistory(@QueryParam("username") String username) {
         checkRequired("username", username);
-        String userJid = checkFound(userStore.translateUsernameToJid(username));
+        String userJid = checkFound("User", username, userStore.translateUsernameToJid(username));
 
         List<UserRatingEvent> userRatingEvents = userRatingStore.getUserRatingEvents(userJid);
 

@@ -40,7 +40,7 @@ public class ContestHistoryResource {
     @UnitOfWork(readOnly = true)
     public ContestHistoryResponse getPublicHistory(@QueryParam("username") String username) {
         checkRequired("username", username);
-        String userJid = checkFound(userStore.translateUsernameToJid(username));
+        String userJid = checkFound("User", username, userStore.translateUsernameToJid(username));
 
         List<Contest> contests = contestStore.getPubliclyParticipatedContests(userJid);
         Map<String, UserRating> ratingsMap = userRatingStore.getUserRatingEvents(userJid)

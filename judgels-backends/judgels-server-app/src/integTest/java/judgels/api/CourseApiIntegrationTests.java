@@ -34,7 +34,8 @@ class CourseApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
         assertThat(courseClient.getCourses(tokenOf(GUEST)).getData()).containsExactly(courseB, course);
         assertThat(courseClient.getCourseBySlug(tokenOf(GUEST), "course-new")).isEqualTo(course);
-        assertNotFound(() -> courseClient.getCourseBySlug(tokenOf(GUEST), "course-a"));
+        assertNotFound(() -> courseClient.getCourseBySlug(tokenOf(GUEST), "course-a"))
+                .hasMessageContaining("Course 'course-a' not found.");
     }
 
     @Test

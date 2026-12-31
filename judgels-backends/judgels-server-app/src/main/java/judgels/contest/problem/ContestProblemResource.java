@@ -68,7 +68,7 @@ public class ContestProblemResource {
             List<ContestProblemData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canManage(actorJid, contest));
 
         Set<String> aliases = data.stream().map(ContestProblemData::getAlias).collect(Collectors.toSet());
@@ -113,7 +113,7 @@ public class ContestProblemResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canView(actorJid, contest));
 
         List<ContestProblem> problems = problemStore.getProblems(contestJid);
@@ -162,10 +162,11 @@ public class ContestProblemResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canView(actorJid, contest));
 
-        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+        ContestProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(contestJid, problemAlias));
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
@@ -219,10 +220,11 @@ public class ContestProblemResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canView(actorJid, contest));
 
-        ContestProblem problem = checkFound(problemStore.getProblemByAlias(contestJid, problemAlias));
+        ContestProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(contestJid, problemAlias));
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 

@@ -89,7 +89,7 @@ public class ProblemItemResource {
         return toItem(
                 actorJid,
                 problemJid,
-                checkFound(itemStore.getNumberedItem(actorJid, problemJid, item.getJid())),
+                checkFound("Item", item.getJid(), itemStore.getNumberedItem(actorJid, problemJid, item.getJid())),
                 defaultLanguage,
                 defaultLanguage);
     }
@@ -105,7 +105,7 @@ public class ProblemItemResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = checkCanView(authHeader, problemJid);
-        BundleItem item = checkFound(itemStore.getNumberedItem(actorJid, problemJid, itemJid));
+        BundleItem item = checkFound("Item", itemJid, itemStore.getNumberedItem(actorJid, problemJid, itemJid));
 
         String defaultLanguage = statementStore.getStatementDefaultLanguage(actorJid, problemJid);
         String itemLanguage = language.orElse(defaultLanguage);
@@ -126,7 +126,7 @@ public class ProblemItemResource {
             ProblemItemUpdateData data) {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
-        BundleItem item = checkFound(itemStore.getNumberedItem(actorJid, problemJid, itemJid));
+        BundleItem item = checkFound("Item", itemJid, itemStore.getNumberedItem(actorJid, problemJid, itemJid));
         checkLanguageEnabled(actorJid, problemJid, language);
 
         // The config was written for the type it names, which must be the item's.
@@ -146,7 +146,7 @@ public class ProblemItemResource {
             @PathParam("itemJid") String itemJid) {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
-        checkFound(itemStore.getNumberedItem(actorJid, problemJid, itemJid));
+        checkFound("Item", itemJid, itemStore.getNumberedItem(actorJid, problemJid, itemJid));
 
         itemStore.moveItemUp(actorJid, problemJid, itemJid);
     }
@@ -160,7 +160,7 @@ public class ProblemItemResource {
             @PathParam("itemJid") String itemJid) {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
-        checkFound(itemStore.getNumberedItem(actorJid, problemJid, itemJid));
+        checkFound("Item", itemJid, itemStore.getNumberedItem(actorJid, problemJid, itemJid));
 
         itemStore.moveItemDown(actorJid, problemJid, itemJid);
     }
@@ -174,7 +174,7 @@ public class ProblemItemResource {
             @PathParam("itemJid") String itemJid) {
 
         String actorJid = checkCanEdit(authHeader, problemJid);
-        checkFound(itemStore.getNumberedItem(actorJid, problemJid, itemJid));
+        checkFound("Item", itemJid, itemStore.getNumberedItem(actorJid, problemJid, itemJid));
 
         itemStore.removeItem(actorJid, problemJid, itemJid);
     }
@@ -193,7 +193,7 @@ public class ProblemItemResource {
 
     // Only a bundle problem is made of items.
     private void checkBundle(String problemJid) {
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.BUNDLE) {
             throw new NotFoundException("The problem is not a bundle problem.");
         }

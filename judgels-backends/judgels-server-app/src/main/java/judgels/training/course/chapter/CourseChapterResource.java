@@ -68,7 +68,7 @@ public class CourseChapterResource {
             @PathParam("courseJid") String courseJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(courseStore.getCourseByJid(courseJid));
+        checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
 
         List<CourseChapter> chapters = courseChapterStore.getChapters(courseJid);
 
@@ -92,10 +92,12 @@ public class CourseChapterResource {
             @PathParam("courseJid") String courseJid,
             @PathParam("chapterAlias") String chapterAlias) {
 
-        checkFound(courseStore.getCourseByJid(courseJid));
+        checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
 
-        CourseChapter courseChapter = checkFound(courseChapterStore.getChapterByAlias(courseJid, chapterAlias));
-        Chapter chapter = checkFound(chapterStore.getChapterByJid(courseChapter.getChapterJid()));
+        CourseChapter courseChapter = checkFound(
+                "Chapter", chapterAlias, courseChapterStore.getChapterByAlias(courseJid, chapterAlias));
+        Chapter chapter = checkFound(
+                "Chapter", courseChapter.getChapterJid(), chapterStore.getChapterByJid(courseChapter.getChapterJid()));
         List<String> lessonAliases = Lists.transform(
                 chapterLessonStore.getLessons(chapter.getJid()),
                 ChapterLesson::getAlias);
@@ -116,7 +118,7 @@ public class CourseChapterResource {
             @PathParam("courseJid") String courseJid,
             CourseChapterUserProgressesData data) {
 
-        checkFound(courseStore.getCourseByJid(courseJid));
+        checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
 
         checkArgument(data.getUsernames().size() <= 100, "Cannot get more than 100 users.");
 
@@ -158,7 +160,7 @@ public class CourseChapterResource {
             List<CourseChapterData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(courseStore.getCourseByJid(courseJid));
+        checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
 
         Set<String> aliases = data.stream().map(CourseChapterData::getAlias).collect(toSet());

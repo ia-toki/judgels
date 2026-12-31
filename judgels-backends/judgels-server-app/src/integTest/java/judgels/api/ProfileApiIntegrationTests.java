@@ -100,7 +100,8 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void get_profile__not_found() {
-        assertNotFound(() -> profileClient.getProfile("bogus"));
-        assertNotFound(() -> profileClient.getProfileByUsername("bogus"));
+        assertNotFound(() -> profileClient.getProfile("bogus")).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> profileClient.getProfileByUsername("bogus"))
+                .hasMessageContaining("User 'bogus' not found.");
     }
 }
