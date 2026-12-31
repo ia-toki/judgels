@@ -10,10 +10,10 @@ import judgels.api.catalog.problem.ProblemCreateData;
 import judgels.api.catalog.problem.ProblemType;
 import judgels.api.catalog.problem.ProblemUpdateData;
 import judgels.api.user.User;
+import judgels.api.user.role.UserRole;
 import judgels.client.ProblemClient;
 import judgels.client.ProblemClient.GetProblemsParams;
 import judgels.client.ProblemTagClient;
-import judgels.client.UserRoleClient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,6 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
 
     private final ProblemClient problemClient = createClient(ProblemClient.class);
     private final ProblemTagClient tagClient = createClient(ProblemTagClient.class);
-    private final UserRoleClient roleClient = createClient(UserRoleClient.class);
 
     private static User author;
 
@@ -168,7 +167,7 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         String formerWriterToken = getToken(formerWriter);
         grantProblemWriter(formerWriter);
         Problem formerWriterProblem = createProblem("former_writer", "other-problem");
-        roleClient.setRoles(adminToken, formerWriter.getJid(), Set.of());
+        removeRoles(formerWriter, UserRole.PROBLEM_WRITER);
         assertForbidden(() -> problemClient.getProblem(formerWriterToken, formerWriterProblem.getJid()));
     }
 

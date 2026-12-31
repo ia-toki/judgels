@@ -5,13 +5,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Field, Form } from 'react-final-form';
 
-import { FormTextArea } from '../../../../../components/forms/FormTextArea/FormTextArea';
-import { parseUsernames } from '../../../../../components/forms/UsernamesEditForm/UsernamesEditForm';
-import { Required } from '../../../../../components/forms/validations';
-import { UserRole } from '../../../../../modules/api/userRole';
-import { addUserRolesMutationOptions } from '../../../../../modules/queries/userRole';
+import { FormTextArea } from '../../../../components/forms/FormTextArea/FormTextArea';
+import { parseUsernames } from '../../../../components/forms/UsernamesEditForm/UsernamesEditForm';
+import { Required } from '../../../../components/forms/validations';
+import { UserRole } from '../../../../modules/api/userRole';
+import { addUserRolesMutationOptions } from '../../../../modules/queries/userRole';
 
-import * as toastActions from '../../../../../modules/toast/toastActions';
+import * as toastActions from '../../../../modules/toast/toastActions';
 
 const MAX_ADDED_WRITERS = 100;
 
@@ -66,7 +66,7 @@ export function ProblemWriterAddDialog() {
 
   return (
     <>
-      <Button small icon={<Plus />} onClick={open}>
+      <Button small intent={Intent.PRIMARY} icon={<Plus />} onClick={open}>
         Add problem writers
       </Button>
       <Dialog

@@ -17,6 +17,7 @@ import judgels.api.session.Credentials;
 import judgels.api.user.User;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserRolesAddData;
+import judgels.api.user.role.UserRolesRemoveData;
 import judgels.api.user.role.UserWithRoles;
 import judgels.client.SessionClient;
 import judgels.client.UserRoleClient;
@@ -53,7 +54,7 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void add_set_get_roles() {
+    void add_get_roles() {
         String superadminJid = getSuperadminJid();
 
         User andi = createUser("andi");
@@ -90,13 +91,6 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(getRoles(ADMIN, andi.getJid(), budi.getJid())).containsExactly(
                 userWithRoles(budi.getJid(), Set.of(CONTEST_ADMIN, TRAINING_ADMIN, PROBLEM_WRITER)),
                 userWithRoles(andi.getJid(), Set.of(CONTEST_ADMIN)));
-
-        // Setting replaces the roles held, and setting none removes the user.
-        roleClient.setRoles(adminToken, budi.getJid(), Set.of(PROBLEM_ADMIN));
-        roleClient.setRoles(adminToken, andi.getJid(), Set.of());
-
-        assertThat(getRoles(ADMIN, andi.getJid(), budi.getJid())).containsExactly(
-                userWithRoles(budi.getJid(), Set.of(PROBLEM_ADMIN)));
     }
 
     @Test
@@ -104,7 +98,7 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         User eka = createUser("eka");
         User fani = createUser("fani");
         grantProblemWriter(eka);
-        roleClient.setRoles(adminToken, fani.getJid(), Set.of(CONTEST_ADMIN));
+        grantRoles(fani, CONTEST_ADMIN);
         grantProblemWriter(fani);
 
         assertThat(getRoles(ADMIN, ADMIN_ROLES, eka.getJid(), fani.getJid())).containsExactly(
@@ -156,14 +150,14 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void add_set_get_roles__as_problem_admin() {
+    void add_remove_get_roles__as_problem_admin() {
         User pia = createUser("pia");
         String piaToken = getToken(pia);
-        roleClient.setRoles(superadminToken, pia.getJid(), Set.of(PROBLEM_ADMIN));
+        grantRoles(pia, PROBLEM_ADMIN);
 
         User cici = createUser("cici");
         String ciciToken = getToken(cici);
-        roleClient.setRoles(adminToken, cici.getJid(), Set.of(CONTEST_ADMIN));
+        grantRoles(cici, CONTEST_ADMIN);
 
         roleClient.addRoles(piaToken, new UserRolesAddData.Builder()
                 .addUsernames("cici")
@@ -173,29 +167,29 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(getRoles("pia", pia.getJid(), cici.getJid())).containsExactly(
                 userWithRoles(cici.getJid(), Set.of(PROBLEM_WRITER)));
 
-        roleClient.setRoles(piaToken, cici.getJid(), Set.of());
+        roleClient.removeRoles(piaToken, removeData("cici", PROBLEM_WRITER));
         assertThat(getRoles("pia", cici.getJid())).isEmpty();
         assertThat(webClient.getWebConfig(ciciToken).getRoles()).containsExactly(CONTEST_ADMIN);
     }
 
     @Test
-    void add_set_get_roles__as_system_admin() {
+    void add_remove_get_roles__as_system_admin() {
         User sam = createUser("sam");
         String samToken = getToken(sam);
-        roleClient.setRoles(superadminToken, sam.getJid(), Set.of(SYSTEM_ADMIN));
+        grantRoles(sam, SYSTEM_ADMIN);
 
         User dodi = createUser("dodi");
         String dodiToken = getToken(dodi);
         grantProblemWriter(dodi);
 
         assertThat(getRoles("sam", dodi.getJid())).isEmpty();
-        roleClient.setRoles(samToken, dodi.getJid(), Set.of(CONTEST_ADMIN));
+        roleClient.addRoles(samToken, addData(dodi, CONTEST_ADMIN));
         assertThat(getRoles("sam", dodi.getJid())).containsExactly(
                 userWithRoles(dodi.getJid(), Set.of(CONTEST_ADMIN)));
         assertThat(webClient.getWebConfig(dodiToken).getRoles()).containsExactlyInAnyOrder(
                 CONTEST_ADMIN, PROBLEM_WRITER);
 
-        roleClient.setRoles(samToken, dodi.getJid(), Set.of());
+        roleClient.removeRoles(samToken, removeData("dodi", CONTEST_ADMIN));
         assertThat(webClient.getWebConfig(dodiToken).getRoles()).containsExactly(PROBLEM_WRITER);
     }
 
@@ -211,11 +205,57 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void add_set_roles__bad_request() {
+    void remove_roles() {
+        User lala = createUser("lala");
+        User lili = createUser("lili");
+        createUser("lulu");
+        roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
+                .addUsernames("lala", "lili")
+                .addRoles(CONTEST_ADMIN, PROBLEM_WRITER)
+                .build());
+        roleClient.addRoles(adminToken, addData(lili, TRAINING_ADMIN));
+
+        // A user is removed when they hold any of the given roles, and keeps their other roles.
+        var removeResponse = roleClient.removeRoles(adminToken, new UserRolesRemoveData.Builder()
+                .addUsernames("lala", "lili", "lulu", "superadmin", "bogus")
+                .addRoles(PROBLEM_WRITER, TRAINING_ADMIN)
+                .build());
+        assertThat(removeResponse.getRemovedProfilesMap()).containsOnlyKeys("lala", "lili");
+        assertThat(removeResponse.getNotMemberUsernames()).containsExactly("lulu", "superadmin");
+        assertThat(removeResponse.getUnknownUsernames()).containsExactly("bogus");
+
+        assertThat(getRoles(ADMIN, lala.getJid(), lili.getJid())).containsExactlyInAnyOrder(
+                userWithRoles(lala.getJid(), Set.of(CONTEST_ADMIN)),
+                userWithRoles(lili.getJid(), Set.of(CONTEST_ADMIN)));
+    }
+
+    @Test
+    void remove_roles__bad_request() {
+        assertBadRequest(() -> roleClient.removeRoles(adminToken, removeData("superadmin", SUPERADMIN)))
+                .hasMessageContaining("Cannot remove SUPERADMIN.");
+        assertBadRequest(() -> roleClient.removeRoles(adminToken, removeData("superadmin")))
+                .hasMessageContaining("No role given.");
+    }
+
+    @Test
+    void remove_roles__forbidden() {
+        User lolo = createUser("lolo");
+        roleClient.addRoles(adminToken, addData(lolo, SYSTEM_ADMIN));
+
+        assertForbidden(() -> roleClient.removeRoles(adminToken, new UserRolesRemoveData.Builder()
+                .addUsernames(lolo.getUsername(), admin.getUsername())
+                .addRoles(SYSTEM_ADMIN)
+                .build()));
+
+        assertThat(getRoles(ADMIN, lolo.getJid(), admin.getJid())).containsExactly(
+                userWithRoles(lolo.getJid(), Set.of(SYSTEM_ADMIN)),
+                userWithRoles(admin.getJid(), ADMIN_ROLES));
+    }
+
+    @Test
+    void add_roles__bad_request() {
         User caca = createUser("caca");
 
-        assertBadRequest(() -> roleClient.setRoles(adminToken, caca.getJid(), Set.of(SUPERADMIN)))
-                .hasMessageContaining("Cannot grant SUPERADMIN.");
         assertBadRequest(() -> roleClient.addRoles(adminToken, new UserRolesAddData.Builder()
                 .addUsernames("caca")
                 .addRoles(SUPERADMIN)
@@ -226,28 +266,8 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void set_roles__not_found() {
-        assertNotFound(() -> roleClient.setRoles(adminToken, "bogus", ADMIN_ROLES))
-                .hasMessageContaining("User 'bogus' not found.");
-    }
-
-    @Test
-    void set_roles__forbidden() {
-        String superadminJid = getSuperadminJid();
-
-        assertForbidden(() -> roleClient.setRoles(adminToken, superadminJid, ADMIN_ROLES));
-        assertForbidden(() -> roleClient.setRoles(superadminToken, superadminJid, Set.of()));
-
-        assertForbidden(() -> roleClient.setRoles(adminToken, admin.getJid(), Set.of(PROBLEM_ADMIN)));
-        assertForbidden(() -> roleClient.setRoles(adminToken, admin.getJid(), Set.of()));
-
-        assertThat(getRoles(ADMIN, superadminJid, admin.getJid())).containsExactly(
-                userWithRoles(admin.getJid(), ADMIN_ROLES));
-    }
-
-    @Test
     void get_roles__access() {
-        grantRoles();
+        grantEachRole();
 
         assertAccess(token -> roleClient.getRoles(token, new GetRolesParams()))
                 .unauthorized(GUEST)
@@ -265,24 +285,24 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void add_set_roles__access() {
+    void add_remove_roles__access() {
         User target = createUser("target");
-        grantRoles();
+        grantEachRole();
 
-        assertAccessToAddAndSetRole(target, UserRole.CONTEST_ADMIN)
+        assertAccessToAddAndRemoveRole(target, UserRole.CONTEST_ADMIN)
                 .unauthorized(GUEST)
                 .forbidden("problem_admin", "problem_writer", USER)
                 .permitted("superadmin", ADMIN, "system_admin");
-        assertAccessToAddAndSetRole(target, UserRole.PROBLEM_WRITER)
+        assertAccessToAddAndRemoveRole(target, UserRole.PROBLEM_WRITER)
                 .unauthorized(GUEST)
                 .forbidden("system_admin", "problem_writer", USER)
                 .permitted("superadmin", ADMIN, "problem_admin");
     }
 
-    private void grantRoles() {
-        roleClient.setRoles(superadminToken, systemAdmin.getJid(), Set.of(SYSTEM_ADMIN));
-        roleClient.setRoles(superadminToken, problemAdmin.getJid(), Set.of(PROBLEM_ADMIN));
-        roleClient.setRoles(superadminToken, problemWriter.getJid(), Set.of(PROBLEM_WRITER));
+    private static void grantEachRole() {
+        grantRoles(systemAdmin, SYSTEM_ADMIN);
+        grantRoles(problemAdmin, PROBLEM_ADMIN);
+        grantRoles(problemWriter, PROBLEM_WRITER);
     }
 
     private List<UserWithRoles> getRoles(String username, String... userJids) {
@@ -310,13 +330,17 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         return new UserWithRoles.Builder().userJid(userJid).roles(roles).build();
     }
 
-    private AccessAssert assertAccessToAddAndSetRole(User user, UserRole role) {
+    private AccessAssert assertAccessToAddAndRemoveRole(User user, UserRole role) {
         return assertAccess(
                 token -> roleClient.addRoles(token, addData(user, role)),
-                token -> roleClient.setRoles(token, user.getJid(), Set.of(role)));
+                token -> roleClient.removeRoles(token, removeData(user.getUsername(), role)));
     }
 
     private static UserRolesAddData addData(User user, UserRole role) {
         return new UserRolesAddData.Builder().addUsernames(user.getUsername()).addRoles(role).build();
+    }
+
+    private static UserRolesRemoveData removeData(String username, UserRole... roles) {
+        return new UserRolesRemoveData.Builder().addUsernames(username).addRoles(roles).build();
     }
 }

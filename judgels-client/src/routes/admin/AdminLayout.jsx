@@ -3,6 +3,7 @@ import {
   Box,
   Cog,
   Console,
+  Edit,
   Learning,
   Manual,
   PanelStats,
@@ -38,20 +39,19 @@ export default function AdminLayout() {
 
   const canAdministerSystem = isSystemAdmin(roles);
   const canWriteProblems = isProblemWriter(roles);
-  const canManageRoles = canAdministerSystem || isProblemAdmin(roles);
+  const canAdministerProblems = isProblemAdmin(roles);
   const canAdministerContests = isContestAdmin(roles);
   const canAdministerTraining = isTrainingEnabled() && isTrainingAdmin(roles);
 
   const sidebarItems = [
     {
       title: 'System',
-      visible: canManageRoles,
+      visible: canAdministerSystem,
       children: [
         {
           path: 'users',
           titleIcon: <People />,
           title: 'Users',
-          visible: canAdministerSystem,
         },
         {
           path: 'roles',
@@ -62,35 +62,44 @@ export default function AdminLayout() {
           path: 'ratings',
           titleIcon: <TimelineLineChart />,
           title: 'Ratings',
-          visible: canAdministerSystem && isRatingEnabled(),
+          visible: isRatingEnabled(),
         },
         {
           path: 'settings',
           titleIcon: <Cog />,
           title: 'Settings',
-          visible: canAdministerSystem,
         },
       ].filter(child => child.visible !== false),
     },
     {
-      title: 'Writing',
-      visible: canWriteProblems || canAdministerContests,
+      title: 'Problem',
+      visible: canWriteProblems,
       children: [
         {
           path: 'problems',
           titleIcon: <Manual />,
           title: 'Problems',
-          visible: canWriteProblems,
-          widgetComponent: isProblemAdmin(roles) ? AdminProblemTagFilter : undefined,
+          widgetComponent: canAdministerProblems ? AdminProblemTagFilter : undefined,
           widgetExact: true,
         },
+        {
+          path: 'problem-writers',
+          titleIcon: <Edit />,
+          title: 'Problem Writers',
+          visible: canAdministerProblems,
+        },
+      ].filter(child => child.visible !== false),
+    },
+    {
+      title: 'Contest',
+      visible: canAdministerContests,
+      children: [
         {
           path: 'contests',
           titleIcon: <Console />,
           title: 'Contests',
-          visible: canAdministerContests,
         },
-      ].filter(child => child.visible !== false),
+      ],
     },
     {
       title: 'Training',

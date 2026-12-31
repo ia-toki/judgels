@@ -19,8 +19,8 @@ export const addUserRolesMutationOptions = () => ({
   },
 });
 
-export const setUserRolesMutationOptions = userJid => ({
-  mutationFn: roles => userRoleAPI.setRoles(getToken(), userJid, roles),
+export const removeUserRolesMutationOptions = () => ({
+  mutationFn: ({ usernames, roles }) => userRoleAPI.removeRoles(getToken(), usernames, roles),
   onSuccess: () => {
     queryClient.invalidateQueries(userRolesQueryOptions());
   },

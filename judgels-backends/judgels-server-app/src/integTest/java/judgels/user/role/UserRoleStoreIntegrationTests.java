@@ -1,7 +1,6 @@
 package judgels.user.role;
 
 import static judgels.api.user.role.UserRole.CONTEST_ADMIN;
-import static judgels.api.user.role.UserRole.PROBLEM_ADMIN;
 import static judgels.api.user.role.UserRole.PROBLEM_WRITER;
 import static judgels.api.user.role.UserRole.SUPERADMIN;
 import static judgels.api.user.role.UserRole.SYSTEM_ADMIN;
@@ -19,39 +18,11 @@ import org.junit.jupiter.api.Test;
 
 @WithHibernateSession(models = {UserRoleModel.class})
 class UserRoleStoreIntegrationTests extends BaseUserIntegrationTests {
-    private static final Set<UserRole> ADMIN_ROLES = Set.of(SYSTEM_ADMIN, PROBLEM_ADMIN, CONTEST_ADMIN, TRAINING_ADMIN);
-
     private UserRoleStore store;
 
     @BeforeEach
     void before(SessionFactory sessionFactory) {
         store = createComponent(sessionFactory).userRoleStore();
-    }
-
-    @Test
-    void set_roles() {
-        assertThat(store.getRoles("andi")).isEmpty();
-
-        store.setRoles("andi", Set.of(PROBLEM_ADMIN, CONTEST_ADMIN), ADMIN_ROLES);
-        assertThat(store.getRoles("andi")).containsExactlyInAnyOrder(PROBLEM_ADMIN, CONTEST_ADMIN);
-
-        store.setRoles("andi", Set.of(CONTEST_ADMIN, TRAINING_ADMIN), ADMIN_ROLES);
-        assertThat(store.getRoles("andi")).containsExactlyInAnyOrder(CONTEST_ADMIN, TRAINING_ADMIN);
-        assertThat(store.getUserJidsByRole(PROBLEM_ADMIN)).isEmpty();
-
-        store.setRoles("andi", Set.of(), ADMIN_ROLES);
-        assertThat(store.getRoles("andi")).isEmpty();
-    }
-
-    @Test
-    void set_roles_leaves_roles_outside_scope_alone() {
-        store.addRoles("andi", Set.of(PROBLEM_WRITER, CONTEST_ADMIN));
-
-        store.setRoles("andi", Set.of(TRAINING_ADMIN), ADMIN_ROLES);
-        assertThat(store.getRoles("andi")).containsExactlyInAnyOrder(PROBLEM_WRITER, TRAINING_ADMIN);
-
-        store.setRoles("andi", Set.of(SUPERADMIN), ADMIN_ROLES);
-        assertThat(store.getRoles("andi")).containsExactly(PROBLEM_WRITER);
     }
 
     @Test
@@ -62,6 +33,18 @@ class UserRoleStoreIntegrationTests extends BaseUserIntegrationTests {
 
         assertThat(store.getRoles("andi")).containsExactlyInAnyOrder(CONTEST_ADMIN, TRAINING_ADMIN);
         assertThat(store.getUserJidsByRole(CONTEST_ADMIN)).containsExactly("andi", "budi");
+    }
+
+    @Test
+    void remove_roles() {
+        store.addRoles("andi", Set.of(PROBLEM_WRITER, CONTEST_ADMIN));
+
+        assertThat(store.removeRoles("andi", Set.of(CONTEST_ADMIN, TRAINING_ADMIN))).isTrue();
+        assertThat(store.getRoles("andi")).containsExactly(PROBLEM_WRITER);
+        assertThat(store.getUserJidsByRole(CONTEST_ADMIN)).isEmpty();
+
+        assertThat(store.removeRoles("andi", Set.of(CONTEST_ADMIN))).isFalse();
+        assertThat(store.getRoles("andi")).containsExactly(PROBLEM_WRITER);
     }
 
     @Test

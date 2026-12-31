@@ -4,7 +4,6 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
-import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
@@ -15,17 +14,17 @@ import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import java.util.Map;
 import java.util.Set;
 import judgels.api.profile.Profile;
 import judgels.api.user.UsersAddResponse;
+import judgels.api.user.UsersRemoveResponse;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserRolesAddData;
+import judgels.api.user.role.UserRolesRemoveData;
 import judgels.api.user.role.UserRolesResponse;
 import judgels.api.user.role.UserWithRoles;
 import judgels.core.api.AuthHeader;
@@ -34,7 +33,6 @@ import judgels.profile.ProfileStore;
 import judgels.session.ActorChecker;
 import judgels.user.UserBatchEditor;
 import judgels.user.UserRoleChecker;
-import judgels.user.UserStore;
 
 @Path("/api/v2/user-roles")
 public class UserRoleResource {
@@ -42,7 +40,6 @@ public class UserRoleResource {
 
     @Inject protected ActorChecker actorChecker;
     @Inject protected UserRoleChecker roleChecker;
-    @Inject protected UserStore userStore;
     @Inject protected UserBatchEditor userBatchEditor;
     @Inject protected UserRoleStore userRoleStore;
     @Inject protected ProfileStore profileStore;
@@ -99,31 +96,30 @@ public class UserRoleResource {
                 userJid -> userRoleStore.addRoles(userJid, data.getRoles()));
     }
 
-    @PUT
-    @Path("/{userJid}")
+    @POST
+    @Path("/remove")
     @Consumes(APPLICATION_JSON)
+    @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public void setRoles(
+    public UsersRemoveResponse removeRoles(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
-            @PathParam("userJid") String userJid,
-            Set<UserRole> roles) {
+            UserRolesRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
         Set<UserRole> manageableRoles = roleChecker.getManageableRoles(actorJid);
         checkAllowed(!manageableRoles.isEmpty());
-        checkFound("User", userJid, userStore.getUserByJid(userJid));
 
-        checkRoles(roles, manageableRoles);
-        checkAllowed(!isSuperadmin(userJid));
-        checkAllowed(!userJid.equals(actorJid)
-                || !manageableRoles.contains(UserRole.SYSTEM_ADMIN)
-                || roles.contains(UserRole.SYSTEM_ADMIN));
+        checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");
+        checkArgument(!data.getRoles().contains(UserRole.SUPERADMIN), "Cannot remove %s.", UserRole.SUPERADMIN);
+        checkRoles(data.getRoles(), manageableRoles);
+        checkArgument(!data.getRoles().isEmpty(), "No role given.");
 
-        userRoleStore.setRoles(userJid, roles, manageableRoles);
-    }
-
-    private boolean isSuperadmin(String userJid) {
-        return userRoleStore.getRoles(userJid).contains(UserRole.SUPERADMIN);
+        return userBatchEditor.removeUsers(
+                data.getUsernames(),
+                userJid -> {
+                    checkAllowed(!userJid.equals(actorJid) || !data.getRoles().contains(UserRole.SYSTEM_ADMIN));
+                    return userRoleStore.removeRoles(userJid, data.getRoles());
+                });
     }
 
     private static void checkRoles(Set<UserRole> roles, Set<UserRole> manageableRoles) {

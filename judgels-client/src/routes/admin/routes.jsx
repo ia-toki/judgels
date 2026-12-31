@@ -107,21 +107,13 @@ export const createAdminRoutes = appRoute => {
   const adminRolesRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: 'roles',
-    component: lazyRouteComponent(retryImport(() => import('./roles/RolesIndexPage'))),
-  });
-
-  const adminRoleAdminsRoute = createRoute({
-    getParentRoute: () => adminRoute,
-    path: 'roles/admins',
-    component: lazyRouteComponent(retryImport(() => import('./roles/admins/RolesPage/RolesPage'))),
+    component: lazyRouteComponent(retryImport(() => import('./roles/RolesPage/RolesPage'))),
   });
 
   const adminProblemWritersRoute = createRoute({
     getParentRoute: () => adminRoute,
-    path: 'roles/problem-writers',
-    component: lazyRouteComponent(
-      retryImport(() => import('./roles/problemWriters/ProblemWritersPage/ProblemWritersPage'))
-    ),
+    path: 'problem-writers',
+    component: lazyRouteComponent(retryImport(() => import('./problemWriters/ProblemWritersPage/ProblemWritersPage'))),
   });
 
   const adminRatingsRoute = createRoute({
@@ -713,7 +705,6 @@ export const createAdminRoutes = appRoute => {
     adminUserImportRoute,
     adminUserRoute,
     adminRolesRoute,
-    adminRoleAdminsRoute,
     adminProblemWritersRoute,
     adminRatingsRoute,
     adminContestRatingChangesRoute,

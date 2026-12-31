@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -66,6 +65,7 @@ import judgels.api.user.User;
 import judgels.api.user.UserData;
 import judgels.api.user.role.UserRole;
 import judgels.api.user.role.UserRolesAddData;
+import judgels.api.user.role.UserRolesRemoveData;
 import judgels.client.LessonClient;
 import judgels.client.ProblemClient;
 import judgels.client.ProblemEditorialClient;
@@ -123,11 +123,12 @@ public abstract class BaseJudgelsApiIntegrationTests {
 
         admin = createUser(ADMIN);
         adminToken = getToken(admin);
-        createClient(UserRoleClient.class).setRoles(superadminToken, admin.getJid(), Set.of(
+        grantRoles(
+                admin,
                 UserRole.SYSTEM_ADMIN,
                 UserRole.PROBLEM_ADMIN,
                 UserRole.CONTEST_ADMIN,
-                UserRole.TRAINING_ADMIN));
+                UserRole.TRAINING_ADMIN);
 
         user = createUser(USER);
         userToken = getToken(user);
@@ -372,9 +373,20 @@ public abstract class BaseJudgelsApiIntegrationTests {
     }
 
     protected static void grantProblemWriter(User user) {
+        grantRoles(user, UserRole.PROBLEM_WRITER);
+    }
+
+    protected static void grantRoles(User user, UserRole... roles) {
         createClient(UserRoleClient.class).addRoles(superadminToken, new UserRolesAddData.Builder()
                 .addUsernames(user.getUsername())
-                .addRoles(UserRole.PROBLEM_WRITER)
+                .addRoles(roles)
+                .build());
+    }
+
+    protected static void removeRoles(User user, UserRole... roles) {
+        createClient(UserRoleClient.class).removeRoles(superadminToken, new UserRolesRemoveData.Builder()
+                .addUsernames(user.getUsername())
+                .addRoles(roles)
                 .build());
     }
 

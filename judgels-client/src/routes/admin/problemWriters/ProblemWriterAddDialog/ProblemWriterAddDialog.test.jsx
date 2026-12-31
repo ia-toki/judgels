@@ -1,15 +1,15 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { setSession } from '../../../../../modules/session';
-import { QueryClientProviderWrapper } from '../../../../../test/QueryClientProviderWrapper';
-import { TestRouter } from '../../../../../test/RouterWrapper';
-import { nockApi } from '../../../../../utils/nock';
-import { RoleAddDialog } from './RoleAddDialog';
+import { setSession } from '../../../../modules/session';
+import { QueryClientProviderWrapper } from '../../../../test/QueryClientProviderWrapper';
+import { TestRouter } from '../../../../test/RouterWrapper';
+import { nockApi } from '../../../../utils/nock';
+import { ProblemWriterAddDialog } from './ProblemWriterAddDialog';
 
-describe('RoleAddDialog', () => {
+describe('ProblemWriterAddDialog', () => {
   beforeEach(() => {
-    setSession('token', { jid: 'userJid1' });
+    setSession('token', { jid: 'userJid' });
   });
 
   const openDialog = async () => {
@@ -17,25 +17,23 @@ describe('RoleAddDialog', () => {
       render(
         <QueryClientProviderWrapper>
           <TestRouter>
-            <RoleAddDialog />
+            <ProblemWriterAddDialog />
           </TestRouter>
         </QueryClientProviderWrapper>
       )
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /add admins/i }));
+    await user.click(screen.getByRole('button', { name: /add problem writers/i }));
     return user;
   };
 
-  test('adds admins, keeping the users not found', async () => {
+  test('adds writers, keeping the users not found', async () => {
     const user = await openDialog();
 
-    await user.type(await screen.findByLabelText(/usernames/i), 'caca\ndodi');
-    expect(screen.getByRole('button', { name: /^submit$/i })).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /contest admin/i }));
+    await user.type(await screen.findByLabelText(/usernames/i), 'caca\n\n dodi \ncaca');
 
     const scope = nockApi()
-      .post('/v2/user-roles/add', { usernames: ['caca', 'dodi'], roles: ['CONTEST_ADMIN'] })
+      .post('/v2/user-roles/add', { usernames: ['caca', 'dodi'], roles: ['PROBLEM_WRITER'] })
       .reply(200, {
         addedProfilesMap: { caca: { username: 'caca' } },
         alreadyAddedProfilesMap: {},
@@ -52,10 +50,9 @@ describe('RoleAddDialog', () => {
     const user = await openDialog();
 
     await user.type(await screen.findByLabelText(/usernames/i), 'caca');
-    await user.click(screen.getByRole('checkbox', { name: /contest admin/i }));
 
     nockApi()
-      .post('/v2/user-roles/add', { usernames: ['caca'], roles: ['CONTEST_ADMIN'] })
+      .post('/v2/user-roles/add', { usernames: ['caca'], roles: ['PROBLEM_WRITER'] })
       .reply(200, {
         addedProfilesMap: { caca: { username: 'caca' } },
         alreadyAddedProfilesMap: {},

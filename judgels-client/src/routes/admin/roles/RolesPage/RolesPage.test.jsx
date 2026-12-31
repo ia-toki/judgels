@@ -2,12 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 
-import { userWebConfigQueryOptions } from '../../../../../modules/queries/userWeb';
-import { queryClient } from '../../../../../modules/queryClient';
-import { setSession } from '../../../../../modules/session';
-import { QueryClientProviderWrapper } from '../../../../../test/QueryClientProviderWrapper';
-import { TestRouter } from '../../../../../test/RouterWrapper';
-import { nockApi } from '../../../../../utils/nock';
+import { userWebConfigQueryOptions } from '../../../../modules/queries/userWeb';
+import { queryClient } from '../../../../modules/queryClient';
+import { setSession } from '../../../../modules/session';
+import { QueryClientProviderWrapper } from '../../../../test/QueryClientProviderWrapper';
+import { TestRouter } from '../../../../test/RouterWrapper';
+import { nockApi } from '../../../../utils/nock';
 import RolesPage from './RolesPage';
 
 describe('RolesPage', () => {
@@ -21,9 +21,6 @@ describe('RolesPage', () => {
 
   const renderComponent = async () => {
     queryClient.setQueryData(userWebConfigQueryOptions().queryKey, { trainingEnabled: true });
-    nockApi()
-      .get('/v2/user-web/config')
-      .reply(200, { roles: ['SYSTEM_ADMIN', 'TRAINING_ADMIN'], trainingEnabled: true });
     nockApi()
       .get('/v2/user-roles')
       .query({ role: ['SYSTEM_ADMIN', 'PROBLEM_ADMIN', 'CONTEST_ADMIN', 'TRAINING_ADMIN'] })
@@ -45,7 +42,7 @@ describe('RolesPage', () => {
     await act(async () =>
       render(
         <QueryClientProviderWrapper>
-          <TestRouter initialEntries={['/admin/roles/admins']}>
+          <TestRouter initialEntries={['/admin/roles']}>
             <RolesPage />
           </TestRouter>
         </QueryClientProviderWrapper>
@@ -88,14 +85,19 @@ describe('RolesPage', () => {
     expect(screen.getByRole('checkbox', { name: /problem admin/i })).toBeChecked();
   });
 
-  test('removes a user, keeping the problem writer role', async () => {
+  test('removes all admin roles of a user', async () => {
     await renderComponent();
     const user = userEvent.setup();
 
     await user.click(within(await rowOf('budi')).getByRole('button', { name: /remove/i }));
     expect(screen.getByText('Remove all admin roles from budi?')).toBeInTheDocument();
 
-    const scope = nockApi().put('/v2/user-roles/userJid2', ['PROBLEM_WRITER']).reply(200);
+    const scope = nockApi()
+      .post('/v2/user-roles/remove', {
+        usernames: ['budi'],
+        roles: ['SYSTEM_ADMIN', 'PROBLEM_ADMIN', 'CONTEST_ADMIN', 'TRAINING_ADMIN'],
+      })
+      .reply(200, {});
     await user.click(screen.getByRole('button', { name: /^remove$/i }));
     await waitFor(() => expect(scope.isDone()).toBe(true));
   });
