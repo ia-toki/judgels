@@ -159,6 +159,9 @@ public class ProblemSetResource {
         checkArgument(data.getProblemSetSlugs().size() <= 20, "Cannot get more than 20 problem sets.");
 
         Map<String, ProblemSet> problemSetsMap = problemSetStore.getProblemSetsBySlugs(data.getProblemSetSlugs());
+        for (String slug : data.getProblemSetSlugs()) {
+            checkFound("Problem set", slug, Optional.ofNullable(problemSetsMap.get(slug)));
+        }
 
         var problemSetJids = Collections2.transform(problemSetsMap.values(), ProblemSet::getJid);
         Map<String, List<ProblemSetProblem>> problemsMap = problemSetProblemStore.getProblems(problemSetJids);
@@ -175,18 +178,10 @@ public class ProblemSetResource {
 
         Map<String, Map<String, Map<String, ProblemProgress>>> userProgressesMap = new LinkedHashMap<>();
         for (String username : data.getUsernames()) {
-            if (!usernameToJidsMap.containsKey(username)) {
-                continue;
-            }
-
-            String userJid = usernameToJidsMap.get(username);
+            String userJid = checkFound("User", username, Optional.ofNullable(usernameToJidsMap.get(username)));
             userProgressesMap.put(username, new LinkedHashMap<>());
 
             for (String problemSetSlug : data.getProblemSetSlugs()) {
-                if (!problemSetsMap.containsKey(problemSetSlug)) {
-                    continue;
-                }
-
                 String problemSetJid = problemSetsMap.get(problemSetSlug).getJid();
                 userProgressesMap.get(username).put(problemSetSlug, new LinkedHashMap<>());
 

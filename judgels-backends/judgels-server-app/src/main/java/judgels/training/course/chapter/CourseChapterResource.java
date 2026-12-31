@@ -136,10 +136,7 @@ public class CourseChapterResource {
 
         Map<String, List<Integer>> userProgressesMap = new LinkedHashMap<>();
         for (String username : data.getUsernames()) {
-            if (!usernameToJidsMap.containsKey(username)) {
-                continue;
-            }
-            String userJid = usernameToJidsMap.get(username);
+            String userJid = checkFound("User", username, Optional.ofNullable(usernameToJidsMap.get(username)));
             userProgressesMap.put(username, chapters.stream()
                     .map(CourseChapter::getChapterJid)
                     .map(chapterJid -> userSolvedProblemsMap.get(userJid).get(chapterJid))
