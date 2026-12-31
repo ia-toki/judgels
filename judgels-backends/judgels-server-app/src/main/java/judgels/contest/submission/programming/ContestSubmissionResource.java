@@ -252,8 +252,9 @@ public class ContestSubmissionResource {
 
     @POST
     @Consumes(MULTIPART_FORM_DATA)
+    @Produces(APPLICATION_JSON)
     @UnitOfWork
-    public void createSubmission(
+    public Submission createSubmission(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             FormDataMultiPart parts) {
 
@@ -286,6 +287,8 @@ public class ContestSubmissionResource {
         submissionSourceBuilder.storeSubmissionSource(submission.getJid(), source);
 
         contestLogger.log(contestJid, "SUBMIT", submission.getJid(), problemJid);
+
+        return submission;
     }
 
     @POST

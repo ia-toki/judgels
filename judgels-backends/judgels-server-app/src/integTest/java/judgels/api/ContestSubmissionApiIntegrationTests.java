@@ -345,13 +345,12 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     private Submission submit(String username, String problemAlias, String filename) {
-        submissionClient.createSubmission(
+        return submissionClient.createSubmission(
                 tokenOf(username),
                 contest.getJid(),
                 problemAlias,
                 "Cpp11",
                 sourceFile(filename));
-        return submissionClient.getSubmissions(tokenOf(username), contest.getJid(), null).getData().getPage().get(0);
     }
 
     private Grading awaitGrading(Submission submission) {

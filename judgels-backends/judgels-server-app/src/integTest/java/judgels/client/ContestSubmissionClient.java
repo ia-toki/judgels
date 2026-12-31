@@ -8,6 +8,7 @@ import feign.Response;
 import feign.form.FormData;
 import judgels.api.contest.submission.programming.ContestSubmissionsResponse;
 import judgels.api.contest.submission.programming.ContestUserProblemSubmissionsResponse;
+import judgels.api.submission.programming.Submission;
 import judgels.api.submission.programming.SubmissionWithSourceResponse;
 
 public interface ContestSubmissionClient {
@@ -39,7 +40,7 @@ public interface ContestSubmissionClient {
 
     @RequestLine("POST /api/v2/contests/submissions/programming")
     @Headers({"Authorization: Bearer {token}", "Content-Type: multipart/form-data"})
-    void createSubmission(
+    Submission createSubmission(
             @Param("token") String token,
             @Param("contestJid") String contestJid,
             @Param("problemAlias") String problemAlias,
