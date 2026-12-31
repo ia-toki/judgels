@@ -92,7 +92,7 @@ public class ContestModuleResource {
     @GET
     @Path("/config")
     @Produces(APPLICATION_JSON)
-    @UnitOfWork
+    @UnitOfWork(readOnly = true)
     public ContestModulesConfig getModulesConfig(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @PathParam("contestJid") String contestJid) {

@@ -80,7 +80,7 @@ public class ContestItemSubmissionResource {
 
     @GET
     @Produces(APPLICATION_JSON)
-    @UnitOfWork
+    @UnitOfWork(readOnly = true)
     public ContestItemSubmissionsResponse getItemSubmissions(
             @HeaderParam(AUTHORIZATION) AuthHeader authHeader,
             @QueryParam("contestJid") String contestJid,
