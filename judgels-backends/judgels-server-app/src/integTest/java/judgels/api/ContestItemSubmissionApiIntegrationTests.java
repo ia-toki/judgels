@@ -13,6 +13,8 @@ import judgels.api.catalog.problem.bundle.MultipleChoiceItemConfig;
 import judgels.api.catalog.problem.bundle.StatementItemConfig;
 import judgels.api.catalog.problem.bundle.item.ProblemItemUpdateData;
 import judgels.api.contest.Contest;
+import judgels.api.contest.problem.ContestProblemData;
+import judgels.api.contest.problem.ContestProblemStatus;
 import judgels.api.contest.submission.bundle.ContestSubmissionSummaryResponse;
 import judgels.api.submission.bundle.Grading;
 import judgels.api.submission.bundle.ItemSubmission;
@@ -20,24 +22,26 @@ import judgels.api.submission.bundle.ItemSubmissionData;
 import judgels.api.submission.bundle.ItemVerdict;
 import judgels.client.ContestItemSubmissionClient;
 import judgels.client.ProblemItemClient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegrationTests {
     private final ContestItemSubmissionClient submissionClient = createClient(ContestItemSubmissionClient.class);
 
+    private static Problem problem;
+    private static String statementJid;
+    private static String choice1Jid;
+    private static String choice2Jid;
+    private static String shortAnswerJid;
+    private static String essayJid;
+
     private Contest contest;
 
-    private Problem problem;
-    private String statementJid;
-    private String choice1Jid;
-    private String choice2Jid;
-    private String shortAnswerJid;
-    private String essayJid;
-
-    @BeforeEach
-    void before() {
-        problem = createBundleProblem(MANAGER, randomString());
+    // Creating a problem is slow, so the tests share one.
+    @BeforeAll
+    static void beforeAll() {
+        problem = createBundleProblem(MANAGER, "quiz");
         updateProblemStatement(MANAGER, problem, "Quiz", "text");
 
         statementJid = createBundleProblemItem(
@@ -52,7 +56,11 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 MANAGER, problem, ItemType.SHORT_ANSWER, "3", shortAnswerConfig(4, -1, "123"));
         essayJid = createBundleProblemItem(
                 MANAGER, problem, ItemType.ESSAY, "4", essayConfig(12));
+        commitProblem(MANAGER, problem, "Add items");
+    }
 
+    @BeforeEach
+    void before() {
         contest = buildContestWithRoles()
                 .begun()
                 .problems("A", PROBLEM_1_SLUG, "B", problem.getSlug())
@@ -173,29 +181,36 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
     @Test
     void regrade_submissions() {
-        submit(CONTESTANT, choice1Jid, "a");
-        submit(CONTESTANT, choice2Jid, "b");
+        Problem ownProblem = useOwnProblem();
+        String item1Jid = createBundleProblemItem(
+                MANAGER, ownProblem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(1, 0, "b"));
+        String item2Jid = createBundleProblemItem(
+                MANAGER, ownProblem, ItemType.MULTIPLE_CHOICE, "2", multipleChoiceConfig(4, -1, "a"));
+        commitProblem(MANAGER, ownProblem, "Add items");
+
+        submit(CONTESTANT, item1Jid, "a");
+        submit(CONTESTANT, item2Jid, "b");
         assertThat(getGradings()).isEqualTo(Map.of(
-                choice1Jid, grading(ItemVerdict.WRONG_ANSWER, 0),
-                choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+                item1Jid, grading(ItemVerdict.WRONG_ANSWER, 0),
+                item2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         // The answer keys turn out to be wrong.
-        updateChoiceItem(choice1Jid, "1", multipleChoiceConfig(1, 0, "a"));
-        updateChoiceItem(choice2Jid, "2", multipleChoiceConfig(4, -1, "b"));
+        updateChoiceItem(ownProblem, item1Jid, "1", multipleChoiceConfig(1, 0, "a"));
+        updateChoiceItem(ownProblem, item2Jid, "2", multipleChoiceConfig(4, -1, "b"));
 
-        String submission1Jid = getSummary(MANAGER, CONTESTANT).getSubmissionsByItemJid().get(choice1Jid).getJid();
+        String submission1Jid = getSummary(MANAGER, CONTESTANT).getSubmissionsByItemJid().get(item1Jid).getJid();
         submissionClient.regradeItemSubmission(managerToken, submission1Jid);
         assertThat(getGradings()).isEqualTo(Map.of(
-                choice1Jid, grading(ItemVerdict.ACCEPTED, 1),
-                choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+                item1Jid, grading(ItemVerdict.ACCEPTED, 1),
+                item2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
 
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
         params.contestJid = contest.getJid();
         params.problemAlias = "B";
         submissionClient.regradeItemSubmissions(managerToken, params);
         assertThat(getGradings()).isEqualTo(Map.of(
-                choice1Jid, grading(ItemVerdict.ACCEPTED, 1),
-                choice2Jid, grading(ItemVerdict.ACCEPTED, 4)));
+                item1Jid, grading(ItemVerdict.ACCEPTED, 1),
+                item2Jid, grading(ItemVerdict.ACCEPTED, 4)));
     }
 
     @Test
@@ -250,8 +265,13 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
 
     @Test
     void regrade_submissions__not_found() {
-        submit(CONTESTANT, choice2Jid, "b");
-        updateChoiceItem(choice2Jid, "2", multipleChoiceConfig(4, -1, "b"));
+        Problem ownProblem = useOwnProblem();
+        String itemJid = createBundleProblemItem(
+                MANAGER, ownProblem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(4, -1, "a"));
+        commitProblem(MANAGER, ownProblem, "Add item");
+
+        submit(CONTESTANT, itemJid, "b");
+        updateChoiceItem(ownProblem, itemJid, "1", multipleChoiceConfig(4, -1, "b"));
 
         var params = new ContestItemSubmissionClient.RegradeItemSubmissionsParams();
         params.contestJid = contest.getJid();
@@ -259,7 +279,7 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
         assertNotFound(() -> submissionClient.regradeItemSubmissions(managerToken, params))
                 .hasMessageContaining("Problem 'bogus' not found.");
 
-        assertThat(getGradings()).isEqualTo(Map.of(choice2Jid, grading(ItemVerdict.WRONG_ANSWER, -1)));
+        assertThat(getGradings()).isEqualTo(Map.of(itemJid, grading(ItemVerdict.WRONG_ANSWER, -1)));
     }
 
     @Test
@@ -312,7 +332,23 @@ class ContestItemSubmissionApiIntegrationTests extends BaseContestApiIntegration
                 .build();
     }
 
-    private void updateChoiceItem(String itemJid, String meta, MultipleChoiceItemConfig config) {
+    /** Replaces problem B with a new one, for a test that changes the answer keys. */
+    private Problem useOwnProblem() {
+        Problem ownProblem = createBundleProblem(MANAGER, randomString());
+        problemClient.setProblems(managerToken, contest.getJid(), List.of(new ContestProblemData.Builder()
+                .alias("B")
+                .slug(ownProblem.getSlug())
+                .status(ContestProblemStatus.OPEN)
+                .build()));
+        return ownProblem;
+    }
+
+    private static void updateChoiceItem(
+            Problem problem,
+            String itemJid,
+            String meta,
+            MultipleChoiceItemConfig config) {
+
         createClient(ProblemItemClient.class).updateItem(
                 managerToken, problem.getJid(), itemJid, "en-US", new ProblemItemUpdateData.Builder()
                         .type(ItemType.MULTIPLE_CHOICE)

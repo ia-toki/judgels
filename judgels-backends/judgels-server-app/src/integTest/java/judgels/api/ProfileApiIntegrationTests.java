@@ -98,6 +98,18 @@ class ProfileApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                         .build());
     }
 
+    // The limits are the same for every endpoint with pages, so they are tested only here.
+    @Test
+    void get_top_rated_profiles__bad_request() {
+        assertBadRequest(() -> profileClient.getTopRatedProfiles(0, 10))
+                .hasMessageContaining("Query param 'page' must be at least 1");
+        assertBadRequest(() -> profileClient.getTopRatedProfiles(1, 0))
+                .hasMessageContaining("Query param 'pageSize' must be at least 1");
+        assertBadRequest(() -> profileClient.getTopRatedProfiles(1, 1001))
+                .hasMessageContaining("Query param 'pageSize' must be at most 1000");
+        assertPermitted(() -> profileClient.getTopRatedProfiles(1, 1000));
+    }
+
     @Test
     void get_profile__not_found() {
         assertNotFound(() -> profileClient.getProfile("bogus")).hasMessageContaining("User 'bogus' not found.");

@@ -12,6 +12,7 @@ import judgels.api.training.problemset.ProblemSet;
 import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.client.TrainingSubmissionClient;
 import judgels.grading.api.Verdict;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,10 +21,13 @@ class TrainingSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTe
 
     private ProblemSet problemSet;
 
+    @BeforeAll
+    static void beforeAll() {
+        updateProblemStatement(ADMIN, problem1, "Problem 1", "text");
+    }
+
     @BeforeEach
     void before() {
-        updateProblemStatement(ADMIN, problem1, "Problem 1", "text");
-
         problemSet = createProblemSet(createArchive("archive"), "problem-set");
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG),

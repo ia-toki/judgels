@@ -435,6 +435,7 @@ public abstract class BaseJudgelsApiIntegrationTests {
                         .build());
     }
 
+    /** Adds an item as a local change. Call {@link #commitProblem} after the last one, so that others see them. */
     protected static String createBundleProblemItem(
             String username,
             Problem problem,
@@ -452,8 +453,6 @@ public abstract class BaseJudgelsApiIntegrationTests {
                 .meta(meta)
                 .config(config)
                 .build());
-
-        commitProblem(username, problem, "Add item");
 
         return itemJid;
     }

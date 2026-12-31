@@ -23,6 +23,7 @@ import judgels.api.contest.module.ClarificationTimeLimitModuleConfig;
 import judgels.api.contest.module.ContestModulesConfig;
 import judgels.api.contest.supervisor.SupervisorManagementPermission;
 import judgels.client.ContestClarificationClient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,12 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
     private final ContestClarificationClient clarificationClient = createClient(ContestClarificationClient.class);
 
     private Contest contest;
+
+    @BeforeAll
+    static void beforeAll() {
+        updateProblemStatement(MANAGER, problem1, "Problem 1", "text");
+        updateProblemStatement(MANAGER, problem2, "Problem 2", "text");
+    }
 
     @BeforeEach
     void before() {
@@ -41,9 +48,6 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
                 .modules(REGISTRATION, CLARIFICATION)
                 .problems("A", PROBLEM_1_SLUG, "B", PROBLEM_2_SLUG)
                 .build();
-
-        updateProblemStatement(MANAGER, problem1, "Problem 1", "text");
-        updateProblemStatement(MANAGER, problem2, "Problem 2", "text");
     }
 
     @Test
