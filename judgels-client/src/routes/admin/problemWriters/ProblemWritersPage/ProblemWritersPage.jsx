@@ -5,17 +5,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import { useState } from 'react';
 
-import { ContentCard } from '../../../../../components/ContentCard/ContentCard';
-import { LoadingState } from '../../../../../components/LoadingState/LoadingState';
-import Pagination from '../../../../../components/Pagination/Pagination';
-import SearchBox from '../../../../../components/SearchBox/SearchBox';
-import { UserRef } from '../../../../../components/UserRef/UserRef';
-import { UserRole } from '../../../../../modules/api/userRole';
-import { setUserRolesMutationOptions, userRolesQueryOptions } from '../../../../../modules/queries/userRole';
-import { RolesTopbar } from '../../RolesTopbar/RolesTopbar';
+import { ContentCard } from '../../../../components/ContentCard/ContentCard';
+import { LoadingState } from '../../../../components/LoadingState/LoadingState';
+import Pagination from '../../../../components/Pagination/Pagination';
+import SearchBox from '../../../../components/SearchBox/SearchBox';
+import { UserRef } from '../../../../components/UserRef/UserRef';
+import { UserRole } from '../../../../modules/api/userRole';
+import { removeUserRolesMutationOptions, userRolesQueryOptions } from '../../../../modules/queries/userRole';
+import { ProblemWriterAddDialog } from '../ProblemWriterAddDialog/ProblemWriterAddDialog';
 
-import * as toastActions from '../../../../../modules/toast/toastActions';
-import { RolesActions } from '../../RolesActions/RolesActions';
+import * as toastActions from '../../../../modules/toast/toastActions';
 
 const PAGE_SIZE = 20;
 
@@ -29,14 +28,17 @@ export default function ProblemWritersPage() {
   );
 
   const [writerToRemove, setWriterToRemove] = useState(undefined);
-  const removeWriterMutation = useMutation(setUserRolesMutationOptions(writerToRemove?.userJid));
+  const removeWriterMutation = useMutation(removeUserRolesMutationOptions());
 
   const searchBoxUpdateQueries = (term, queries) => {
     return { ...queries, page: undefined, term };
   };
 
   const removeWriter = async () => {
-    await removeWriterMutation.mutateAsync(writerToRemove.roles.filter(role => role !== UserRole.ProblemWriter));
+    await removeWriterMutation.mutateAsync({
+      usernames: [writerToRemove.username],
+      roles: [UserRole.ProblemWriter],
+    });
     toastActions.showSuccessToast('Writer removed.');
     setWriterToRemove(undefined);
   };
@@ -47,9 +49,8 @@ export default function ProblemWritersPage() {
     }
 
     const { data, profilesMap } = response;
-    const writers = data.page.map(({ userJid, roles }) => ({
+    const writers = data.page.map(({ userJid }) => ({
       userJid,
-      roles,
       profile: profilesMap[userJid],
       username: profilesMap[userJid]?.username ?? userJid,
     }));
@@ -91,9 +92,8 @@ export default function ProblemWritersPage() {
   };
 
   return (
-    <ContentCard title="Roles" action={<RolesActions />}>
+    <ContentCard title="Problem Writers" action={<ProblemWriterAddDialog />}>
       <Flex flexDirection="column" gap={5}>
-        <RolesTopbar activeItemPath="/admin/roles/problem-writers" />
         <SearchBox onRouteChange={searchBoxUpdateQueries} initialValue={term || ''} isLoading={isFetching} />
         {renderContent()}
         {response && <Pagination pageSize={PAGE_SIZE} totalCount={response.data.totalCount} />}

@@ -122,7 +122,7 @@ A site-wide option the system admin sets, such as the site's name and slogan or 
 A user who can create and manage every contest.
 
 **Problem admin**:
-A user who can see, create and manage every problem. A problem admin can do everything a problem writer can.
+A user who can see, create and manage every problem, and chooses the problem writers. A problem admin can do everything a problem writer can.
 
 **Problem writer**:
 A user who can create problems, and see and edit the problems they author or are a partner on. Not the writer among a problem's setters.
@@ -131,7 +131,7 @@ A user who can create problems, and see and edit the problems they author or are
 A user who manages training, including every lesson.
 
 **System admin**:
-A user who manages every user, the roles users hold and the site settings.
+A user who manages every user, the admin roles users hold and the site settings.
 _Avoid_: User admin, account admin
 
 **Superadmin**:

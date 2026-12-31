@@ -49,31 +49,23 @@ public class UserRoleStore {
                 .toList());
     }
 
-    public void setRoles(String userJid, Set<UserRole> roles, Set<UserRole> scope) {
-        Set<UserRole> held = EnumSet.noneOf(UserRole.class);
-        for (UserRoleModel m : userRoleDao.selectAllByUserJid(userJid)) {
-            UserRole role = UserRole.valueOf(m.role);
-            if (roles.contains(role) || !scope.contains(role)) {
-                held.add(role);
-            } else {
-                userRoleDao.delete(m);
-            }
-        }
-        userRoleDao.flush();
-
-        for (UserRole role : roles) {
-            if (scope.contains(role) && !held.contains(role)) {
-                insert(userJid, role);
-            }
-        }
-    }
-
     public boolean addRoles(String userJid, Set<UserRole> roles) {
         Set<UserRole> newRoles = Sets.difference(roles, getRoles(userJid));
         for (UserRole role : newRoles) {
             insert(userJid, role);
         }
         return !newRoles.isEmpty();
+    }
+
+    public boolean removeRoles(String userJid, Set<UserRole> roles) {
+        boolean removed = false;
+        for (UserRoleModel m : userRoleDao.selectAllByUserJid(userJid)) {
+            if (roles.contains(UserRole.valueOf(m.role))) {
+                userRoleDao.delete(m);
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     private void insert(String userJid, UserRole role) {

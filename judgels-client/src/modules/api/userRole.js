@@ -1,7 +1,7 @@
 import { stringify } from 'query-string';
 
 import { APP_CONFIG } from '../../conf';
-import { get, post, put } from './http';
+import { get, post } from './http';
 
 export const UserRole = {
   Superadmin: 'SUPERADMIN',
@@ -38,7 +38,7 @@ export const userRoleAPI = {
     return post(`${baseURL}/add`, token, { usernames, roles });
   },
 
-  setRoles: (token, userJid, roles) => {
-    return put(`${baseURL}/${userJid}`, token, roles);
+  removeRoles: (token, usernames, roles) => {
+    return post(`${baseURL}/remove`, token, { usernames, roles });
   },
 };

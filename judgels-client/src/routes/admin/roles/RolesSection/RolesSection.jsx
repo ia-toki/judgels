@@ -4,15 +4,15 @@ import { Flex } from '@blueprintjs/labs';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { ActionButtons } from '../../../../../components/ActionButtons/ActionButtons';
-import { UserRef } from '../../../../../components/UserRef/UserRef';
-import { adminRoles } from '../../../../../modules/api/userRole';
-import { setUserRolesMutationOptions } from '../../../../../modules/queries/userRole';
-import { useSession } from '../../../../../modules/session';
+import { ActionButtons } from '../../../../components/ActionButtons/ActionButtons';
+import { UserRef } from '../../../../components/UserRef/UserRef';
+import { adminRoles } from '../../../../modules/api/userRole';
+import { removeUserRolesMutationOptions } from '../../../../modules/queries/userRole';
+import { useSession } from '../../../../modules/session';
 import { getRoleFields } from '../RoleCheckboxes/RoleCheckboxes';
 import { RoleEditDialog } from '../RoleEditDialog/RoleEditDialog';
 
-import * as toastActions from '../../../../../modules/toast/toastActions';
+import * as toastActions from '../../../../modules/toast/toastActions';
 
 export function RolesSection({ roles }) {
   const { user: actor } = useSession();
@@ -20,7 +20,7 @@ export function RolesSection({ roles }) {
   const [userToEdit, setUserToEdit] = useState(undefined);
   const [userToRemove, setUserToRemove] = useState(undefined);
 
-  const removeRoleMutation = useMutation(setUserRolesMutationOptions(userToRemove?.userJid));
+  const removeRoleMutation = useMutation(removeUserRolesMutationOptions());
 
   const roleFields = getRoleFields();
   const { data, profilesMap } = roles;
@@ -33,7 +33,7 @@ export function RolesSection({ roles }) {
   }));
 
   const removeUser = async () => {
-    await removeRoleMutation.mutateAsync(userToRemove.roles.filter(role => !adminRoles.includes(role)));
+    await removeRoleMutation.mutateAsync({ usernames: [userToRemove.username], roles: adminRoles });
     toastActions.showSuccessToast('Roles removed.');
     setUserToRemove(undefined);
   };

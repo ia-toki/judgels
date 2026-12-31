@@ -5,13 +5,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Field, Form } from 'react-final-form';
 
-import { FormTextArea } from '../../../../../components/forms/FormTextArea/FormTextArea';
-import { parseUsernames } from '../../../../../components/forms/UsernamesEditForm/UsernamesEditForm';
-import { Required } from '../../../../../components/forms/validations';
-import { addUserRolesMutationOptions } from '../../../../../modules/queries/userRole';
+import { FormTextArea } from '../../../../components/forms/FormTextArea/FormTextArea';
+import { parseUsernames } from '../../../../components/forms/UsernamesEditForm/UsernamesEditForm';
+import { Required } from '../../../../components/forms/validations';
+import { addUserRolesMutationOptions } from '../../../../modules/queries/userRole';
 import { RoleCheckboxes } from '../RoleCheckboxes/RoleCheckboxes';
 
-import * as toastActions from '../../../../../modules/toast/toastActions';
+import * as toastActions from '../../../../modules/toast/toastActions';
 
 const usernamesField = {
   name: 'usernames',

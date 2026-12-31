@@ -3,7 +3,6 @@ package judgels.api;
 import static judgels.api.catalog.lesson.LessonErrors.SLUG_ALREADY_EXISTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.Set;
 import judgels.api.catalog.lesson.Lesson;
 import judgels.api.catalog.lesson.LessonCreateData;
 import judgels.api.catalog.lesson.LessonUpdateData;
@@ -11,7 +10,6 @@ import judgels.api.user.User;
 import judgels.api.user.role.UserRole;
 import judgels.client.LessonClient;
 import judgels.client.LessonClient.GetLessonsParams;
-import judgels.client.UserRoleClient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +17,6 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     private static final String AUTHOR = "author";
 
     private final LessonClient lessonClient = createClient(LessonClient.class);
-    private final UserRoleClient roleClient = createClient(UserRoleClient.class);
 
     private static User author;
 
@@ -137,9 +134,9 @@ class LessonApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     }
 
     private Lesson createLessonAsFormerAdmin(User author, String slug) {
-        roleClient.setRoles(adminToken, author.getJid(), Set.of(UserRole.TRAINING_ADMIN));
+        grantRoles(author, UserRole.TRAINING_ADMIN);
         Lesson lesson = createLesson(author.getUsername(), slug);
-        roleClient.setRoles(adminToken, author.getJid(), Set.of());
+        removeRoles(author, UserRole.TRAINING_ADMIN);
         return lesson;
     }
 
