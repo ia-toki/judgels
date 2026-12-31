@@ -237,6 +237,8 @@ class ContestProblemApiIntegrationTests extends BaseContestApiIntegrationTests {
                 .score(12)
                 .build());
 
+        commitProblem(MANAGER, problem3, "Add items");
+
         problemClient.setProblems(managerToken, contest.getJid(), List.of(
                 new ContestProblemData.Builder()
                         .alias("D")

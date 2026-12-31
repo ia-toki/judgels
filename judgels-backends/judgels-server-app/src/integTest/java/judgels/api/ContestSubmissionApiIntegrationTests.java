@@ -28,6 +28,7 @@ import judgels.client.ContestSubmissionClient;
 import judgels.grading.api.SourceFile;
 import judgels.grading.api.Verdict;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,11 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
     private final ContestSubmissionClient submissionClient = createClient(ContestSubmissionClient.class);
 
     private Contest contest;
+
+    @BeforeAll
+    static void beforeAll() {
+        updateProblemStatement(MANAGER, problem1, "Problem 1", "text");
+    }
 
     @BeforeEach
     void before() {
@@ -48,8 +54,6 @@ class ContestSubmissionApiIntegrationTests extends BaseContestApiIntegrationTest
                         "B", PROBLEM_2_SLUG)
                 .modules(REGISTRATION)
                 .build();
-
-        updateProblemStatement(MANAGER, problem1, "Problem 1", "text");
     }
 
     @Test

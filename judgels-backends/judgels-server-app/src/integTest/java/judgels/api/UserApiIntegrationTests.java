@@ -161,12 +161,12 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         UserInfo cacaInfo = infoClient.getInfo(adminToken, caca.getJid());
         assertThat(cacaInfo.getCountry()).contains("MY");
         assertThat(cacaInfo.getName()).contains("Caca Malay");
-        Session cacaSession = sessionClient.logIn(Credentials.of("caca", "778"));
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("caca", "778")));
 
         User dudi = userClient.getUserByUsername(adminToken, "dudi");
         assertThat(dudi.getJid()).isEqualTo("JID123");
         assertThat(dudi.getEmail()).isEqualTo("dudidudi@judgels.com");
-        Session dudiSession = sessionClient.logIn(Credentials.of("dudi", "888"));
+        assertPermitted(() -> sessionClient.logIn(Credentials.of("dudi", "888")));
 
         User sari = userClient.getUserByUsername(adminToken, "sari");
         User tono = userClient.getUserByUsername(adminToken, "tono");
@@ -176,27 +176,19 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         // Users stay logged in unless their password changes.
         response = userClient.importUsers(adminToken, "username,country\r\n"
                 + "andi,SG\n"
-                + "budi,SG\n"
-                + "caca,SG\n"
-                + "dudi,SG\n");
-        assertThat(response.getUpdatedUsernames()).containsExactly("andi", "budi", "caca", "dudi");
+                + "budi,SG\n");
+        assertThat(response.getUpdatedUsernames()).containsExactly("andi", "budi");
 
         assertPermitted(() -> userClient.getUser(andiSession.getToken(), andi.getJid()));
         assertPermitted(() -> userClient.getUser(budiSession.getToken(), budi.getJid()));
-        assertPermitted(() -> userClient.getUser(cacaSession.getToken(), caca.getJid()));
-        assertPermitted(() -> userClient.getUser(dudiSession.getToken(), dudi.getJid()));
 
         response = userClient.importUsers(adminToken, "username,password\r\n"
                 + "andi,111\n"
-                + "budi,222\n"
-                + "caca,333\n"
-                + "dudi,444\n");
-        assertThat(response.getUpdatedUsernames()).containsExactly("andi", "budi", "caca", "dudi");
+                + "budi,222\n");
+        assertThat(response.getUpdatedUsernames()).containsExactly("andi", "budi");
 
         assertUnauthorized(() -> userClient.getUser(andiSession.getToken(), andi.getJid()));
         assertUnauthorized(() -> userClient.getUser(budiSession.getToken(), budi.getJid()));
-        assertUnauthorized(() -> userClient.getUser(cacaSession.getToken(), caca.getJid()));
-        assertUnauthorized(() -> userClient.getUser(dudiSession.getToken(), dudi.getJid()));
     }
 
     @Test

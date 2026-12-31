@@ -18,34 +18,37 @@ import judgels.api.training.problemset.problem.ProblemSetProblemData;
 import judgels.api.training.submission.bundle.TrainingSubmissionSummaryResponse;
 import judgels.client.ProblemItemClient;
 import judgels.client.TrainingItemSubmissionClient;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     private final TrainingItemSubmissionClient submissionClient = createClient(TrainingItemSubmissionClient.class);
 
+    private static Problem problem;
+    private static String statementJid;
+    private static String choiceJid;
+    private static String shortAnswerJid;
+
     private ProblemSet problemSet;
 
-    private Problem problem;
-    private String statementJid;
-    private String choiceJid;
-    private String shortAnswerJid;
-
-    @BeforeEach
-    void before() {
-        problem = createBundleProblem(ADMIN, randomString());
+    // Creating a problem is slow, so the tests share one.
+    @BeforeAll
+    static void beforeAll() {
+        problem = createBundleProblem(ADMIN, "quiz");
         updateProblemStatement(ADMIN, problem, "Quiz", "text");
         statementJid = createBundleProblemItem(
                 ADMIN, problem, ItemType.STATEMENT, "1-2", new StatementItemConfig.Builder().statement("text").build());
-        choiceJid = createBundleProblemItem(
-                ADMIN, problem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(4, -1, "a"));
+        choiceJid = createChoiceItem(problem);
         shortAnswerJid = createBundleProblemItem(
                 ADMIN, problem, ItemType.SHORT_ANSWER, "2", shortAnswerConfig(4, -1, "123"));
+        commitProblem(ADMIN, problem, "Add items");
+    }
 
+    @BeforeEach
+    void before() {
         problemSet = createProblemSet(createArchive("archive"), "problem-set");
-        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
-                problemSetProblemData("A", PROBLEM_1_SLUG),
-                new ProblemSetProblemData.Builder().alias("C").slug(problem.getSlug()).type(BUNDLE).build()));
+        setProblemC(problem);
     }
 
     @Test
@@ -126,17 +129,21 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
 
     @Test
     void regrade_submissions__with_filters() {
-        submit(USER_A, choiceJid, "b");
-        submit(USER_B, choiceJid, "b");
+        Problem ownProblem = useOwnProblem();
+        String itemJid = createChoiceItem(ownProblem);
+        commitProblem(ADMIN, ownProblem, "Add item");
 
-        fixAnswerKey();
+        submit(USER_A, itemJid, "b");
+        submit(USER_B, itemJid, "b");
+
+        fixAnswerKey(ownProblem, itemJid);
 
         regrade(USER_A, "C");
-        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.ACCEPTED);
-        assertThat(getChoiceVerdict(USER_B)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+        assertThat(getVerdict(USER_A, itemJid)).isEqualTo(ItemVerdict.ACCEPTED);
+        assertThat(getVerdict(USER_B, itemJid)).isEqualTo(ItemVerdict.WRONG_ANSWER);
 
         regrade(null, "C");
-        assertThat(getChoiceVerdict(USER_B)).isEqualTo(ItemVerdict.ACCEPTED);
+        assertThat(getVerdict(USER_B, itemJid)).isEqualTo(ItemVerdict.ACCEPTED);
     }
 
     @Test
@@ -173,25 +180,33 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
 
     @Test
     void regrade_submissions__bad_request() {
-        submit(USER_A, choiceJid, "b");
-        fixAnswerKey();
+        Problem ownProblem = useOwnProblem();
+        String itemJid = createChoiceItem(ownProblem);
+        commitProblem(ADMIN, ownProblem, "Add item");
+
+        submit(USER_A, itemJid, "b");
+        fixAnswerKey(ownProblem, itemJid);
 
         assertBadRequest(() -> submissionClient.regradeItemSubmissions(
                 adminToken, new TrainingItemSubmissionClient.RegradeItemSubmissionsParams()))
                 .hasMessageContaining("containerJid is required");
 
-        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+        assertThat(getVerdict(USER_A, itemJid)).isEqualTo(ItemVerdict.WRONG_ANSWER);
     }
 
     @Test
     void regrade_submissions__not_found() {
-        submit(USER_A, choiceJid, "b");
-        fixAnswerKey();
+        Problem ownProblem = useOwnProblem();
+        String itemJid = createChoiceItem(ownProblem);
+        commitProblem(ADMIN, ownProblem, "Add item");
+
+        submit(USER_A, itemJid, "b");
+        fixAnswerKey(ownProblem, itemJid);
 
         assertNotFound(() -> regrade("bogus", "C")).hasMessageContaining("User 'bogus' not found.");
         assertNotFound(() -> regrade(USER_A, "bogus")).hasMessageContaining("Problem 'bogus' not found.");
 
-        assertThat(getChoiceVerdict(USER_A)).isEqualTo(ItemVerdict.WRONG_ANSWER);
+        assertThat(getVerdict(USER_A, itemJid)).isEqualTo(ItemVerdict.WRONG_ANSWER);
     }
 
     @Test
@@ -250,9 +265,27 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
                 .build());
     }
 
-    private void fixAnswerKey() {
+    private void setProblemC(Problem problem) {
+        problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
+                problemSetProblemData("A", PROBLEM_1_SLUG),
+                new ProblemSetProblemData.Builder().alias("C").slug(problem.getSlug()).type(BUNDLE).build()));
+    }
+
+    /** Replaces problem C with a new one, for a test that changes the answer key. */
+    private Problem useOwnProblem() {
+        Problem ownProblem = createBundleProblem(ADMIN, randomString());
+        setProblemC(ownProblem);
+        return ownProblem;
+    }
+
+    private static String createChoiceItem(Problem problem) {
+        return createBundleProblemItem(
+                ADMIN, problem, ItemType.MULTIPLE_CHOICE, "1", multipleChoiceConfig(4, -1, "a"));
+    }
+
+    private static void fixAnswerKey(Problem problem, String itemJid) {
         createClient(ProblemItemClient.class).updateItem(
-                adminToken, problem.getJid(), choiceJid, "en-US", new ProblemItemUpdateData.Builder()
+                adminToken, problem.getJid(), itemJid, "en-US", new ProblemItemUpdateData.Builder()
                         .type(ItemType.MULTIPLE_CHOICE)
                         .meta("1")
                         .config(multipleChoiceConfig(4, -1, "b"))
@@ -268,8 +301,8 @@ class TrainingItemSubmissionApiIntegrationTests extends BaseTrainingApiIntegrati
         submissionClient.regradeItemSubmissions(adminToken, params);
     }
 
-    private ItemVerdict getChoiceVerdict(String username) {
-        return getSummary(username, null).getSubmissionsByItemJid().get(choiceJid).getGrading().get().getVerdict();
+    private ItemVerdict getVerdict(String username, String itemJid) {
+        return getSummary(username, null).getSubmissionsByItemJid().get(itemJid).getGrading().get().getVerdict();
     }
 
     private Map<String, ItemSubmission> getLatestAnswers(String username, String filterUsername) {

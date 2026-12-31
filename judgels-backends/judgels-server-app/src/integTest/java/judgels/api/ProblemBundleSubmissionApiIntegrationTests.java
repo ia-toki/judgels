@@ -40,6 +40,7 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
         String choiceItemJid = createChoiceItem(problem);
         String essayItemJid = createBundleProblemItem(ADMIN, problem, ItemType.ESSAY, "2",
                 essayConfig(10));
+        commitProblem(ADMIN, problem, "Add items");
 
         submissionClient.createBundleSubmission(adminToken, problemJid, answer(Map.of(choiceItemJid, "b")));
         submissionClient.createBundleSubmission(adminToken, problemJid, answer(Map.of(
@@ -76,6 +77,7 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
         Problem problem = createBundleProblem(ADMIN, "problem");
         String problemJid = problem.getJid();
         String choiceItemJid = createChoiceItem(problem);
+        commitProblem(ADMIN, problem, "Add item");
 
         assertBadRequest(() -> submissionClient.createBundleSubmission(
                 adminToken,
@@ -88,7 +90,9 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
     @Test
     void create_get_regrade_bundle_submission__not_found() {
         Problem problem = createBundleProblem(ADMIN, "problem");
-        BundleSubmission submission = createSubmission(problem, createChoiceItem(problem));
+        String choiceItemJid = createChoiceItem(problem);
+        commitProblem(ADMIN, problem, "Add item");
+        BundleSubmission submission = createSubmission(problem, choiceItemJid);
 
         // A submission is reachable only through its own problem.
         String otherProblemJid = createBundleProblem(ADMIN, "other-problem").getJid();
@@ -114,6 +118,7 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
         Problem problem = createBundleProblem(ADMIN, "problem");
         String problemJid = problem.getJid();
         String choiceItemJid = createChoiceItem(problem);
+        commitProblem(ADMIN, problem, "Add item");
 
         // A submission is graded against the committed version, so the actor's local changes would be left out.
         itemClient.moveItemDown(adminToken, problemJid, choiceItemJid);
@@ -134,6 +139,7 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
         Problem problem = createBundleProblemWithPartner("problem");
         String problemJid = problem.getJid();
         String choiceItemJid = createChoiceItem(problem);
+        commitProblem(ADMIN, problem, "Add item");
         BundleSubmission submission = createSubmission(problem, choiceItemJid);
 
         assertAccess(
