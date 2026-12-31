@@ -7,6 +7,7 @@ import judgels.api.training.chapter.Chapter;
 import judgels.api.training.course.Course;
 import judgels.api.training.course.CourseErrors;
 import judgels.api.training.course.chapter.CourseChapter;
+import judgels.api.training.course.chapter.CourseChapterUserProgressesData;
 import org.junit.jupiter.api.Test;
 
 /** The progress of users in the chapters is covered in {@link TrainingFlowIntegrationTests}. */
@@ -85,13 +86,24 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
     }
 
     @Test
-    void set_chapters__access() {
+    void set_get_chapters__access() {
         Course course = createCourse("course");
 
         assertAccess(token -> courseChapterClient.setChapters(token, course.getJid(), List.of()))
                 .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN);
+
+        // Guests may get these, but an invalid token is still rejected.
+        createChapter("chapter");
+        courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterData("A", "chapter")));
+        var data = new CourseChapterUserProgressesData.Builder().addUsernames(USER).build();
+        assertAccess(
+                token -> courseChapterClient.getChapter(token, course.getJid(), "A"),
+                token -> courseChapterClient.getChapterUserProgresses(token, course.getJid(), data))
+                .permitted(ADMIN, USER, GUEST);
+        assertUnauthorized(() -> courseChapterClient.getChapter("bogus", course.getJid(), "A"));
+        assertUnauthorized(() -> courseChapterClient.getChapterUserProgresses("bogus", course.getJid(), data));
     }
 
     private List<CourseChapter> getChapters(Course course) {
