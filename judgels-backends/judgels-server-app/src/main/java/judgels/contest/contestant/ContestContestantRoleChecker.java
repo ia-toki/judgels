@@ -78,7 +78,8 @@ public class ContestContestantRoleChecker {
     }
 
     private boolean canRegisterIgnoringDivision(String userJid, Contest contest) {
-        return !contestRoleDao.isContestant(userJid, contest.getJid())
+        return contestRoleChecker.canView(userJid, contest)
+                && !contestRoleDao.isContestant(userJid, contest.getJid())
                 && !canSupervise(userJid, contest)
                 && moduleStore.hasRegistrationModule(contest.getJid())
                 && !contestTimer.hasEnded(contest);

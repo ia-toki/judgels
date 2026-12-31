@@ -148,6 +148,10 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
                 .permitted(USER_A);
         disableModule(contest, DIVISION);
 
+        enableModule(contest, HIDDEN);
+        register.forbidden(USER);
+        disableModule(contest, HIDDEN);
+
         endContest(contest);
         register.forbidden(USER);
     }
