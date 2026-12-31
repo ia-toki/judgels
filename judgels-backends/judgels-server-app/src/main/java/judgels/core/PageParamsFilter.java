@@ -5,22 +5,32 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.ext.Provider;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
-/** Rejects a page number or page size below 1, for every endpoint with pages. */
+/** Rejects a page number or page size below 1, and a page size above 1000, for every endpoint with pages. */
 @Provider
 public class PageParamsFilter implements ContainerRequestFilter {
-    private static final List<String> PARAMS = List.of("page", "pageSize");
-    private static final Pattern BELOW_ONE_PATTERN = Pattern.compile("-\\d+|[+-]?0+");
+    private static final int MAX_PAGE_SIZE = 1000;
 
     @Override
     public void filter(ContainerRequestContext context) {
-        for (String param : PARAMS) {
-            // A value that is not a number is rejected when the param is parsed.
-            String value = context.getUriInfo().getQueryParameters().getFirst(param);
-            if (value != null && BELOW_ONE_PATTERN.matcher(value).matches()) {
+        for (String param : List.of("page", "pageSize")) {
+            if (getValue(context, param).filter(value -> value < 1).isPresent()) {
                 throw new BadRequestException("Query param '" + param + "' must be at least 1");
             }
+        }
+        if (getValue(context, "pageSize").filter(value -> value > MAX_PAGE_SIZE).isPresent()) {
+            throw new BadRequestException("Query param 'pageSize' must be at most " + MAX_PAGE_SIZE);
+        }
+    }
+
+    private static Optional<Integer> getValue(ContainerRequestContext context, String param) {
+        String value = context.getUriInfo().getQueryParameters().getFirst(param);
+        try {
+            return Optional.ofNullable(value).map(Integer::valueOf);
+        } catch (NumberFormatException e) {
+            // A value that is not a number is rejected when the param is parsed.
+            return Optional.empty();
         }
     }
 }

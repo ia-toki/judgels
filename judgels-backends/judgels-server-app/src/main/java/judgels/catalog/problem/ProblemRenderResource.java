@@ -30,7 +30,7 @@ public class ProblemRenderResource {
 
     @GET
     @Path("/render/{mediaFilename}")
-    @UnitOfWork
+    @UnitOfWork(readOnly = true)
     public Response renderStatementMediaFile(
             @HeaderParam("If-Modified-Since") Optional<String> ifModifiedSince,
             @PathParam("problemJid") String problemJid,
@@ -45,7 +45,7 @@ public class ProblemRenderResource {
 
     @GET
     @Path("/editorials/render/{mediaFilename}")
-    @UnitOfWork
+    @UnitOfWork(readOnly = true)
     public Response renderEditorialMediaFile(
             @HeaderParam("If-Modified-Since") Optional<String> ifModifiedSince,
             @PathParam("problemJid") String problemJid,
