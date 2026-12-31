@@ -131,6 +131,13 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 + "JID123,dudi@judgels.com,dudi,888\n");
         assertThat(response.getCreatedUsernames()).containsExactly("dudi");
 
+        response = userClient.importUsers(adminToken, "jid,email,username,password\r\n"
+                + ",sari@judgels.com,sari,999\n"
+                + " ,tono@judgels.com,tono,999\n"
+                + ",caca@judgels.com,caca,778\n");
+        assertThat(response.getCreatedUsernames()).containsExactly("sari", "tono");
+        assertThat(response.getUpdatedUsernames()).containsExactly("caca");
+
         response = userClient.importUsers(adminToken, "username,email\r\n"
                 + "dudi,dudidudi@judgels.com\n");
         assertThat(response.getUpdatedUsernames()).containsExactly("dudi");
@@ -160,6 +167,11 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(dudi.getJid()).isEqualTo("JID123");
         assertThat(dudi.getEmail()).isEqualTo("dudidudi@judgels.com");
         Session dudiSession = sessionClient.logIn(Credentials.of("dudi", "888"));
+
+        User sari = userClient.getUserByUsername(adminToken, "sari");
+        User tono = userClient.getUserByUsername(adminToken, "tono");
+        assertThat(sari.getJid()).startsWith("JIDUSER");
+        assertThat(tono.getJid()).startsWith("JIDUSER").isNotEqualTo(sari.getJid());
 
         // Users stay logged in unless their password changes.
         response = userClient.importUsers(adminToken, "username,country\r\n"
@@ -300,6 +312,15 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertBadRequest(() -> userClient.importUsers(adminToken, "jid,username\n"
                 + nana.getJid() + ",mimi\n"))
                 .hasMessageContaining("Row 2: Username 'mimi' already exists.");
+
+        assertBadRequest(() -> userClient.importUsers(adminToken, "jid,email\n"
+                + nana.getJid() + ",nana2@domain.com\n"
+                + ",oki@domain.com\n"))
+                .hasMessageContaining("Row 3: either 'jid' or 'username' must be filled in.");
+        assertBadRequest(() -> userClient.importUsers(adminToken, "jid,username,password,email\n"
+                + ",,123,oki@domain.com\n"))
+                .hasMessageContaining("Row 2: either 'jid' or 'username' must be filled in.");
+        assertThat(userClient.getUserByUsername(adminToken, "nana").getEmail()).isEqualTo("nana@domain.com");
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "bad user!,123,bad@domain.com\n"))

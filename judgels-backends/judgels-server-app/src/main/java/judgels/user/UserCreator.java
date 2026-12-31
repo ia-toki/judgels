@@ -83,7 +83,7 @@ public class UserCreator {
 
             User user;
             Optional<User> existingUser;
-            Optional<String> jid = getCsvValue(headerMap, line, "jid");
+            Optional<String> jid = getCsvValue(headerMap, line, "jid").filter(value -> !value.isEmpty());
             Optional<String> username = getCsvValue(headerMap, line, "username");
             Optional<String> password = getCsvValue(headerMap, line, "password");
             Optional<String> email = getCsvValue(headerMap, line, "email");
@@ -91,6 +91,10 @@ public class UserCreator {
             if (jid.isPresent()) {
                 existingUser = userStore.getUserByJid(jid.get());
             } else {
+                if (username.orElse("").isEmpty()) {
+                    result.errorMessage = Optional.of("Row " + row + ": either 'jid' or 'username' must be filled in.");
+                    return result;
+                }
                 existingUser = userStore.getUserByUsername(username.get());
             }
 
