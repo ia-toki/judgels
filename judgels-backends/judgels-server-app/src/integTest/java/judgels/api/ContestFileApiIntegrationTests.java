@@ -31,20 +31,20 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
     @Test
     void upload_get_download_files() throws IOException {
         uploadFile("editorial.txt", "EDITORIAL");
-        uploadFile("hints.txt", "HINT");
+        uploadFile("hints; part 2.txt", "HINT");
 
         for (String username : List.of(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B)) {
             var response = fileClient.getFiles(tokenOf(username), contest.getJid());
             assertThat(response.getData()).as(username)
                     .extracting(ContestFile::getName)
-                    .containsExactly("editorial.txt", "hints.txt");
+                    .containsExactly("editorial.txt", "hints; part 2.txt");
             assertThat(response.getConfig().getCanManage()).as(username).isEqualTo(!username.equals(SUPERVISOR_B));
         }
 
-        assertThat(downloadFile("hints.txt")).isEqualTo("HINT");
+        assertThat(downloadFile("hints; part 2.txt")).isEqualTo("HINT");
 
-        uploadFile("hints.txt", "BETTER HINT");
-        assertThat(downloadFile("hints.txt")).isEqualTo("BETTER HINT");
+        uploadFile("hints; part 2.txt", "BETTER HINT");
+        assertThat(downloadFile("hints; part 2.txt")).isEqualTo("BETTER HINT");
     }
 
     @Test
@@ -93,6 +93,8 @@ class ContestFileApiIntegrationTests extends BaseContestApiIntegrationTests {
     private String downloadFile(String filename) throws IOException {
         try (var response = fileClient.downloadFile(contest.getJid(), filename)) {
             assertThat(response.status()).isEqualTo(200);
+            assertThat(response.headers().get("Content-Disposition"))
+                    .containsExactly("attachment; filename=\"" + filename + "\"");
             return new String(response.body().asInputStream().readAllBytes());
         }
     }

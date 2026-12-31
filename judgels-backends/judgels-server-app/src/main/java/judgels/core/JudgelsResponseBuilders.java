@@ -19,6 +19,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Optional;
+import org.glassfish.jersey.media.multipart.ContentDisposition;
 
 public class JudgelsResponseBuilders {
     private JudgelsResponseBuilders() {}
@@ -34,7 +35,7 @@ public class JudgelsResponseBuilders {
             }
             return Response.ok(file)
                     .header(CONTENT_TYPE, "application/x-download")
-                    .header(CONTENT_DISPOSITION, "attachment; filename=" + file.getName())
+                    .header(CONTENT_DISPOSITION, ContentDisposition.type("attachment").fileName(file.getName()).build())
                     .build();
         }
     }

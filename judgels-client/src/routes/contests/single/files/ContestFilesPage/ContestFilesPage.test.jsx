@@ -16,7 +16,7 @@ describe('ContestFilesPage', () => {
   const renderComponent = async ({
     files = [
       { name: 'editorial.pdf', size: 100, lastModifiedTime: 12345 },
-      { name: 'solutions.zip', size: 100, lastModifiedTime: 12345 },
+      { name: 'round#1.zip', size: 100, lastModifiedTime: 12345 },
     ],
   } = {}) => {
     nockApi().get('/v2/contests/slug/contest-slug').reply(200, {
@@ -65,7 +65,11 @@ describe('ContestFilesPage', () => {
       ['', 'Upload new file...'],
       [],
       ['editorial.pdf', '100 B', expect.any(String), ''],
-      ['solutions.zip', '100 B', expect.any(String), ''],
+      ['round#1.zip', '100 B', expect.any(String), ''],
+    ]);
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+      expect.stringMatching(/\/v2\/contests\/contestJid\/files\/editorial\.pdf$/),
+      expect.stringMatching(/\/v2\/contests\/contestJid\/files\/round%231\.zip$/),
     ]);
   });
 

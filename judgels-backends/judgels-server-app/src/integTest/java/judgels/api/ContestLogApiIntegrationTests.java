@@ -75,11 +75,11 @@ class ContestLogApiIntegrationTests extends BaseContestApiIntegrationTests {
                 .containsExactly("CREATE_CLARIFICATION");
 
         var config = logClient.getLogs(managerToken, contest.getJid(), null).getConfig();
-        assertThat(config.getUserJids()).containsExactlyInAnyOrder(
+        assertThat(config.getUserJids()).containsExactly(
+                admin.getJid(),
                 contestant.getJid(),
-                supervisor.getJid(),
                 manager.getJid(),
-                admin.getJid());
+                supervisor.getJid());
         assertThat(config.getProblemJids()).containsExactly(problem1.getJid());
     }
 
