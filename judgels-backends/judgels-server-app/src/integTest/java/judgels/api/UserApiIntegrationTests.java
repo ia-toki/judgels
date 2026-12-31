@@ -49,12 +49,12 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         assertThat(response.getLastSessionTimesMap()).containsKeys(fani.getJid());
         assertThat(response.getLastSessionTimesMap()).doesNotContainKeys(eka.getJid());
 
-        String exportedCsv = userClient.exportUsers(adminToken, List.of("eka", "fani", "bogus"));
+        String exportedCsv = userClient.exportUsers(adminToken, List.of("eka", "fani"));
         assertThat(exportedCsv).isEqualTo(String.format("username,jid,email\n"
                 + "eka,%s,eka@domain.com\n"
                 + "fani,%s,fani@domain.com\n", eka.getJid(), fani.getJid()));
 
-        exportedCsv = userClient.exportUsers(List.of("eka", "fani", "bogus"));
+        exportedCsv = userClient.exportUsers(List.of("eka", "fani"));
         assertThat(exportedCsv).isEqualTo(String.format("username,jid\n"
                 + "eka,%s\n"
                 + "fani,%s\n", eka.getJid(), fani.getJid()));
@@ -273,7 +273,9 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     }
 
     @Test
-    void get_update_user__not_found() {
+    void get_update_export_users__not_found() {
+        assertNotFound(() -> userClient.exportUsers(adminToken, List.of(USER, "bogus")))
+                .hasMessageContaining("User 'bogus' not found.");
         assertNotFound(() -> userClient.getUser(adminToken, "bogus"));
         assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()));
     }

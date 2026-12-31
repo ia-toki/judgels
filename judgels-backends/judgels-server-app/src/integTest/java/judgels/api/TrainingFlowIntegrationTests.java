@@ -112,15 +112,21 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
                         course.getJid(),
                         new CourseProgress.Builder().solvedProblems(1).totalProblems(2).build());
 
-        // A teacher follows the progress of several users at once. Unknown usernames are left out.
+        // A teacher follows the progress of several users at once.
 
         var userProgresses = courseChapterClient.getChapterUserProgresses(
                 tokenOf(GUEST),
                 course.getJid(),
-                new CourseChapterUserProgressesData.Builder().addUsernames(USER_A, USER, "bogus").build());
+                new CourseChapterUserProgressesData.Builder().addUsernames(USER_A, USER).build());
         assertThat(userProgresses.getTotalProblemsList()).containsExactly(2);
         assertThat(userProgresses.getUserProgressesMap())
                 .isEqualTo(Map.of(USER_A, List.of(1), USER, List.of(0)));
+
+        assertNotFound(() -> courseChapterClient.getChapterUserProgresses(
+                tokenOf(GUEST),
+                course.getJid(),
+                new CourseChapterUserProgressesData.Builder().addUsernames(USER_A, "bogus").build()))
+                .hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -180,14 +186,25 @@ class TrainingFlowIntegrationTests extends BaseTrainingApiIntegrationTests {
                 .containsEntry(problemSet.getJid(), progress);
 
         assertThat(problemSetClient.getProblemSetUserProgresses(new ProblemSetUserProgressesData.Builder()
-                .addUsernames(USER_A, USER, "bogus")
-                .addProblemSetSlugs("contest-2020", "bogus")
+                .addUsernames(USER_A, USER)
+                .addProblemSetSlugs("contest-2020")
                 .build()).getUserProgressesMap())
                 .isEqualTo(Map.of(
                         USER_A, Map.of("contest-2020", Map.of(
                                 "A", progress(Verdict.ACCEPTED, 100),
                                 "B", progress(Verdict.WRONG_ANSWER, 30))),
                         USER, Map.of("contest-2020", Map.of())));
+
+        assertNotFound(() -> problemSetClient.getProblemSetUserProgresses(new ProblemSetUserProgressesData.Builder()
+                .addUsernames(USER_A, "bogus")
+                .addProblemSetSlugs("contest-2020")
+                .build()))
+                .hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> problemSetClient.getProblemSetUserProgresses(new ProblemSetUserProgressesData.Builder()
+                .addUsernames(USER_A)
+                .addProblemSetSlugs("contest-2020", "bogus")
+                .build()))
+                .hasMessageContaining("Problem set 'bogus' not found.");
 
         // All of it counts towards their total score.
 

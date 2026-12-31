@@ -73,8 +73,7 @@ public class UserResource {
 
         Map<String, User> usersMap = userStore.getUsersByUsername(Set.copyOf(usernames));
         List<User> users = usernames.stream()
-                .filter(usersMap::containsKey)
-                .map(usersMap::get)
+                .map(username -> checkFound("User", username, Optional.ofNullable(usersMap.get(username))))
                 .collect(Collectors.toList());
 
         StringWriter csv = new StringWriter();
