@@ -95,7 +95,7 @@ public class ContestLogResource {
         Map<String, String> problemAliasesMap = problemStore.getProblemAliasesByJids(contest.getJid(), problemJids);
 
         ContestLogConfig config = new ContestLogConfig.Builder()
-                .userJids(userJids)
+                .userJids(userJidsSortedByUsername)
                 .problemJids(problemJids)
                 .build();
 

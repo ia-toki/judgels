@@ -14,5 +14,6 @@ export const contestFileAPI = {
 
   renderDownloadFilesUrl: contestJid => `${baseContestURL(contestJid)}/files`,
 
-  renderDownloadFileUrl: (contestJid, filename) => `${baseContestURL(contestJid)}/files/${filename}`,
+  renderDownloadFileUrl: (contestJid, filename) =>
+    `${baseContestURL(contestJid)}/files/${encodeURIComponent(filename)}`,
 };
