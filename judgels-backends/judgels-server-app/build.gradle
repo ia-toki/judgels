@@ -74,8 +74,8 @@ run {
 }
 
 task dbDump(type: JavaExec, dependsOn: jar) {
-    group 'Database'
-    description 'Dumps current database schema.'
+    group = 'Database'
+    description = 'Dumps current database schema.'
 
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'judgels.JudgelsServerApplication'
@@ -83,8 +83,8 @@ task dbDump(type: JavaExec, dependsOn: jar) {
 }
 
 task dbMigrate(type: JavaExec, dependsOn: jar) {
-    group 'Database'
-    description 'Migrates database to the latest version.'
+    group = 'Database'
+    description = 'Migrates database to the latest version.'
 
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'judgels.JudgelsServerApplication'
@@ -92,8 +92,8 @@ task dbMigrate(type: JavaExec, dependsOn: jar) {
 }
 
 task dbFastForward(type: JavaExec, dependsOn: jar) {
-    group 'Database'
-    description 'Fast fowards database to the latest version.'
+    group = 'Database'
+    description = 'Fast fowards database to the latest version.'
 
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'judgels.JudgelsServerApplication'

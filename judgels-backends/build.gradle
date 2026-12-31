@@ -9,13 +9,17 @@ plugins {
     id 'idea'
 }
 
+def gitVersion = providers.exec {
+    commandLine 'git', 'describe', '--tags', '--always', '--first-parent'
+}.standardOutput.asText.get().trim()
+
 allprojects {
     repositories {
         mavenCentral()
     }
 
-    group 'judgels'
-    version getGitVersion()
+    group = 'judgels'
+    version = gitVersion
 }
 
 subprojects {
@@ -28,10 +32,4 @@ subprojects {
             }
         }
     }
-}
-
-static def getGitVersion() {
-    def proc = "git describe --tags --always --first-parent".execute()
-    proc.waitFor()
-    return proc.text.trim()
 }

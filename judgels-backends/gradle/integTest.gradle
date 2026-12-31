@@ -17,25 +17,13 @@ configurations {
 idea.module {
     scopes.TEST.plus += [configurations.integTestRuntimeClasspath, configurations.integTestCompileClasspath]
 
-    testSourceDirs += file('src/integTest/java')
-    testSourceDirs += file('src/integTest/resources')
-
-    iml.withXml {
-        def content = it.asNode().component.find { it.'@name' == 'NewModuleRootManager' }.content[0]
-        content.sourceFolder.each { sourceFolder ->
-            if (sourceFolder.@url?.endsWith('/resources')) {
-                sourceFolder.attributes().with {
-                    boolean isTestSource = (remove('isTestSource') == 'true')
-                    put('type', isTestSource ? 'java-test-resource' : 'java-resource')
-                }
-            }
-        }
-    }
+    testSources.from(file('src/integTest/java'))
+    testSources.from(file('src/integTest/resources'))
 }
 
 task integTest(type: Test) {
-    group 'Verification'
-    description 'Runs the integration tests.'
+    group = 'Verification'
+    description = 'Runs the integration tests.'
 
     dependencies {
         testImplementation "org.junit.jupiter:junit-jupiter-api:$junitJupiterVersion"
