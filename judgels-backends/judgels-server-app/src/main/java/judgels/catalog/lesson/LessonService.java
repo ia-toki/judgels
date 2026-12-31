@@ -15,10 +15,9 @@ import judgels.api.catalog.lesson.LessonInfo;
 import judgels.api.catalog.lesson.LessonStatement;
 import judgels.catalog.StatementLanguageStatus;
 import judgels.catalog.lesson.statement.LessonStatementStore;
-import judgels.user.role.ProblemAdminRoleChecker;
 
 public class LessonService {
-    @Inject protected ProblemAdminRoleChecker roleChecker;
+    @Inject protected LessonRoleChecker roleChecker;
     @Inject protected LessonStore lessonStore;
     @Inject protected LessonStatementStore lessonStatementStore;
 
