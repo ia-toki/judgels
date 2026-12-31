@@ -1,6 +1,8 @@
 package judgels.api;
 
 import static judgels.api.contest.module.ContestModuleType.EDITORIAL;
+import static judgels.api.contest.module.ContestModuleType.HIDDEN;
+import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import judgels.api.contest.Contest;
@@ -17,8 +19,9 @@ class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests
 
     @BeforeEach
     void before() {
-        contest = buildContest()
+        contest = buildContestWithRoles()
                 .ended()
+                .modules(REGISTRATION)
                 .problems(
                         "A", PROBLEM_1_SLUG,
                         "B", PROBLEM_2_SLUG)
@@ -64,7 +67,18 @@ class ContestEditorialApiIntegrationTests extends BaseContestApiIntegrationTests
                 .editorial(EditorialModuleConfig.DEFAULT)
                 .build());
 
-        assertAccess(token -> editorialClient.getEditorial(token, contest.getJid()))
-                .permitted(ADMIN, USER, GUEST);
+        AccessAssert getEditorial = assertAccess(token -> editorialClient.getEditorial(token, contest.getJid()));
+
+        getEditorial.permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT, USER, GUEST);
+
+        disableModule(contest, REGISTRATION);
+        getEditorial
+                .forbidden(USER, GUEST)
+                .permitted(ADMIN, MANAGER, SUPERVISOR, CONTESTANT);
+
+        enableModule(contest, HIDDEN);
+        getEditorial
+                .forbidden(SUPERVISOR, CONTESTANT, USER, GUEST)
+                .permitted(ADMIN, MANAGER);
     }
 }

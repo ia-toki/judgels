@@ -78,6 +78,7 @@ public class ContestFileResource {
                 .build();
     }
 
+    // Anyone may download a file, because announcements show files as images, which browsers load without a token.
     @GET
     @Path("/{filename}")
     @UnitOfWork(readOnly = true)

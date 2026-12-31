@@ -94,7 +94,7 @@ public class ContestWebConfigFetcher {
         if (problemRoleChecker.canView(userJid, contest)) {
             visibleTabs.add(PROBLEMS);
         }
-        if (editorialRoleChecker.canView(contest)) {
+        if (editorialRoleChecker.canView(userJid, contest)) {
             visibleTabs.add(EDITORIAL);
         }
         if (contestantRoleChecker.canSupervise(userJid, contest)) {

@@ -33,6 +33,7 @@ import judgels.api.user.UsersAddData;
 import judgels.api.user.UsersAddResponse;
 import judgels.api.user.UsersRemoveData;
 import judgels.api.user.UsersRemoveResponse;
+import judgels.contest.ContestRoleChecker;
 import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
 import judgels.contest.module.ContestModuleStore;
@@ -47,6 +48,7 @@ public class ContestContestantResource {
     private static final int PAGE_SIZE = 1000;
 
     @Inject protected ActorChecker actorChecker;
+    @Inject protected ContestRoleChecker contestRoleChecker;
     @Inject protected ContestStore contestStore;
     @Inject protected ContestLogger contestLogger;
     @Inject protected ContestContestantRoleChecker contestantRoleChecker;
@@ -169,6 +171,7 @@ public class ContestContestantResource {
 
         String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        checkAllowed(contestRoleChecker.canView(actorJid, contest));
         Profile profile = profileStore.getProfile(actorJid);
 
         return contestantRoleChecker.getContestantState(actorJid, profile.getRating(), contest);
