@@ -82,7 +82,7 @@ export default function ContestRatingChangesPage() {
 
   return (
     <ContentCard
-      title={<BreadcrumbTitle items={[{ text: 'Ratings', to: '/admin/ratings' }, { text: contest.name }]} />}
+      title={<BreadcrumbTitle items={[{ text: 'Contest Ratings', to: '/admin/ratings' }, { text: contest.name }]} />}
     >
       <Flex flexDirection="column" gap={2}>
         {renderTable()}

@@ -24,13 +24,13 @@ import judgels.api.user.rating.UserRatingEvent;
 import judgels.api.user.rating.UserRatingUpdateData;
 import judgels.core.api.AuthHeader;
 import judgels.session.ActorChecker;
-import judgels.user.UserRoleChecker;
 import judgels.user.UserStore;
+import judgels.user.role.ContestAdminRoleChecker;
 
 @Path("/api/v2/user-rating")
 public class UserRatingResource {
     @Inject protected ActorChecker actorChecker;
-    @Inject protected UserRoleChecker roleChecker;
+    @Inject protected ContestAdminRoleChecker roleChecker;
     @Inject protected UserRatingStore ratingStore;
     @Inject protected UserStore userStore;
 
@@ -41,7 +41,7 @@ public class UserRatingResource {
     @UnitOfWork
     public void updateRatings(@HeaderParam(AUTHORIZATION) AuthHeader authHeader, UserRatingUpdateData data) {
         String actorJid = actorChecker.check(authHeader);
-        checkAllowed(roleChecker.canAdminister(actorJid));
+        checkAllowed(roleChecker.isAdmin(actorJid));
 
         Set<String> userJids = data.getRatingsMap().keySet();
         Set<String> userJidsNotFound = Sets.difference(userJids, userStore.getUsersByJids(userJids).keySet());

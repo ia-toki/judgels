@@ -119,7 +119,7 @@ A site-wide option the system admin sets, such as the site's name and slogan or 
 ## Site roles
 
 **Contest admin**:
-A user who can create and manage every contest.
+A user who can create and manage every contest, and applies the rating changes of contests.
 
 **Problem admin**:
 A user who can see, create and manage every problem, and chooses the problem writers. A problem admin can do everything a problem writer can.

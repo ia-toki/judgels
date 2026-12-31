@@ -25,7 +25,7 @@ export default function RatingsPage() {
   };
 
   return (
-    <ContentCard title="Ratings">
+    <ContentCard title="Contest Ratings">
       <div>
         <h4>Contests pending rating changes</h4>
         {renderContestsPendingRatingTable()}
