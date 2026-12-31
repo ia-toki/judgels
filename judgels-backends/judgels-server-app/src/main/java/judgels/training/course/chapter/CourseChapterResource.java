@@ -92,6 +92,8 @@ public class CourseChapterResource {
             @PathParam("courseJid") String courseJid,
             @PathParam("chapterAlias") String chapterAlias) {
 
+        actorChecker.check(authHeader);
+
         checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
 
         CourseChapter courseChapter = checkFound(
@@ -117,6 +119,8 @@ public class CourseChapterResource {
             @HeaderParam(AUTHORIZATION) Optional<AuthHeader> authHeader,
             @PathParam("courseJid") String courseJid,
             CourseChapterUserProgressesData data) {
+
+        actorChecker.check(authHeader);
 
         checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
 
