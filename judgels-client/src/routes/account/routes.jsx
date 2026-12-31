@@ -98,9 +98,7 @@ export const createAccountRoutes = appRoute => {
     path: 'reset-password/$emailCode',
     component: () => (
       <EnabledRoute enabled={isTrainingAccountPasswordResetEnabled()}>
-        <GuestRoute>
-          <ResetPasswordPage />
-        </GuestRoute>
+        <ResetPasswordPage />
       </EnabledRoute>
     ),
     head: () => ({ meta: [{ title: createDocumentTitle('Reset password') }] }),

@@ -1,6 +1,8 @@
 import { AccountRegistrationErrors, accountAPI } from '../api/account';
 import { NotFoundError } from '../api/error';
 import { SubmissionError } from '../form/submissionError';
+import { queryClient } from '../queryClient';
+import { clearSession } from '../session';
 
 function toSubmissionError(error) {
   if (error.type === AccountRegistrationErrors.UsernameAlreadyExists) {
@@ -54,5 +56,9 @@ export const requestResetPasswordMutationOptions = () => ({
 });
 
 export const resetPasswordMutationOptions = () => ({
-  mutationFn: ({ emailCode, newPassword }) => accountAPI.resetPassword({ emailCode, newPassword }),
+  mutationFn: async ({ emailCode, newPassword }) => {
+    await accountAPI.resetPassword({ emailCode, newPassword });
+    clearSession();
+    queryClient.resetQueries();
+  },
 });

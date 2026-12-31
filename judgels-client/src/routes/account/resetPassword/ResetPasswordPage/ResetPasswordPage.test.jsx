@@ -2,12 +2,17 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 
+import { getToken, setSession } from '../../../../modules/session';
 import { QueryClientProviderWrapper } from '../../../../test/QueryClientProviderWrapper';
 import { TestRouter } from '../../../../test/RouterWrapper';
 import { nockApi } from '../../../../utils/nock';
 import ResetPasswordPage from './ResetPasswordPage';
 
 describe('ResetPasswordPage', () => {
+  beforeEach(() => {
+    setSession('token', { jid: 'userJid' });
+  });
+
   const renderComponent = async () => {
     await act(async () =>
       render(
@@ -37,5 +42,6 @@ describe('ResetPasswordPage', () => {
     await user.click(submitButton);
 
     await waitFor(() => expect(nock.isDone()).toBe(true));
+    await waitFor(() => expect(getToken()).toBeUndefined());
   });
 });

@@ -8,6 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import judgels.BaseJudgelsApiIntegrationTests;
 import judgels.api.session.Credentials;
+import judgels.api.session.Session;
 import judgels.api.session.SessionWithRegistrationErrors;
 import judgels.api.setting.SettingUpdateData;
 import judgels.api.setting.TrainingAccountPasswordResetSettingsUpdateData;
@@ -114,7 +115,8 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
         accountClient.requestResetPassword("fani@domain.com");
 
         // Until the password is actually reset, the old one still works.
-        assertPermitted(() -> sessionClient.logIn(Credentials.of("fani", "pass")));
+        Session session = sessionClient.logIn(Credentials.of("fani", "pass"));
+        assertPermitted(() -> userClient.getMyself(session.getToken()));
 
         String email = readEmail(0);
         String emailCode = extractEmailCode(email);
@@ -131,6 +133,7 @@ class AccountApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
         readEmail(2);
 
+        assertUnauthorized(() -> userClient.getMyself(session.getToken()));
         assertPermitted(() -> sessionClient.logIn(Credentials.of("fani", "newPass")));
         assertForbidden(() -> sessionClient.logIn(Credentials.of("fani", "pass")));
 
