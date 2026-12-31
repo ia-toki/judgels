@@ -6,8 +6,8 @@ import { get } from './http';
 const baseURL = contestJid => `${baseContestURL(contestJid)}/editorial`;
 
 export const contestEditorialAPI = {
-  getEditorial: (contestJid, language) => {
+  getEditorial: (token, contestJid, language) => {
     const params = stringify({ language });
-    return get(`${baseURL(contestJid)}?${params}`);
+    return get(`${baseURL(contestJid)}?${params}`, token);
   },
 };

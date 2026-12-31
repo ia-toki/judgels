@@ -6,6 +6,7 @@ import static judgels.api.contest.contestant.ContestContestantState.REGISTRABLE_
 import static judgels.api.contest.contestant.ContestContestantState.REGISTRANT;
 import static judgels.api.contest.contestant.ContestContestantStatus.APPROVED;
 import static judgels.api.contest.module.ContestModuleType.DIVISION;
+import static judgels.api.contest.module.ContestModuleType.HIDDEN;
 import static judgels.api.contest.module.ContestModuleType.REGISTRATION;
 import static judgels.api.contest.module.ContestModuleType.VIRTUAL;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +38,7 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
 
     @Test
     void register_unregister_myself_as_contestant() {
-        assertThat(getMyState(USER)).isEqualTo(NONE);
+        assertThat(getMyState(MANAGER)).isEqualTo(NONE);
 
         enableModule(contest, REGISTRATION);
         assertThat(getMyState(USER)).isEqualTo(REGISTRABLE);
@@ -191,20 +192,26 @@ class ContestContestantApiIntegrationTests extends BaseContestApiIntegrationTest
     }
 
     @Test
-    void get_approved_contestants__access() {
+    void get_approved_contestants_my_state__access() {
         addContestant(CONTESTANT);
 
-        AccessAssert getApprovedContestants = assertAccess(
+        AccessAssert get = assertAccess(
                 token -> contestantClient.getApprovedContestants(token, contest.getJid()),
-                token -> contestantClient.getApprovedContestantsCount(token, contest.getJid()));
+                token -> contestantClient.getApprovedContestantsCount(token, contest.getJid()),
+                token -> contestantClient.getMyContestantState(token, contest.getJid()));
 
-        getApprovedContestants
+        get
                 .unauthorized(GUEST)
                 .forbidden(USER)
                 .permitted(ADMIN, MANAGER, SUPERVISOR_A, SUPERVISOR_B, CONTESTANT);
 
         enableModule(contest, REGISTRATION);
-        getApprovedContestants.permitted(USER);
+        get.permitted(USER);
+
+        enableModule(contest, HIDDEN);
+        get
+                .forbidden(SUPERVISOR_A, SUPERVISOR_B, CONTESTANT, USER)
+                .permitted(ADMIN, MANAGER);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package judgels.contest.editorial;
 
+import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 import static judgels.core.JudgelsRequestChecks.checkAllowed;
 import static judgels.core.JudgelsRequestChecks.checkFound;
@@ -9,6 +10,7 @@ import com.google.common.collect.Maps;
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -34,10 +36,13 @@ import judgels.contest.ContestStore;
 import judgels.contest.log.ContestLogger;
 import judgels.contest.module.ContestModuleStore;
 import judgels.contest.problem.ContestProblemStore;
+import judgels.core.api.AuthHeader;
 import judgels.profile.ProfileStore;
+import judgels.session.ActorChecker;
 
 @Path("/api/v2/contests/{contestJid}/editorial")
 public class ContestEditorialResource {
+    @Inject protected ActorChecker actorChecker;
     @Inject protected ContestLogger contestLogger;
     @Inject protected ContestEditorialRoleChecker roleChecker;
     @Inject protected ContestStore contestStore;
@@ -54,11 +59,13 @@ public class ContestEditorialResource {
     public ContestEditorialResponse getEditorial(
             @Context HttpServletRequest req,
             @Context UriInfo uriInfo,
+            @HeaderParam(AUTHORIZATION) Optional<AuthHeader> authHeader,
             @PathParam("contestJid") String contestJid,
             @QueryParam("language") Optional<String> language) {
 
+        String actorJid = actorChecker.check(authHeader);
         Contest contest = checkFound(contestStore.getContestByJid(contestJid));
-        checkAllowed(roleChecker.canView(contest));
+        checkAllowed(roleChecker.canView(actorJid, contest));
 
         EditorialModuleConfig config = checkFound(contestModuleStore.getEditorialModuleConfig(contestJid));
 
