@@ -59,17 +59,11 @@ export default function AdminLayout() {
           title: 'Roles',
         },
         {
-          path: 'ratings',
-          titleIcon: <TimelineLineChart />,
-          title: 'Ratings',
-          visible: isRatingEnabled(),
-        },
-        {
           path: 'settings',
           titleIcon: <Cog />,
           title: 'Settings',
         },
-      ].filter(child => child.visible !== false),
+      ],
     },
     {
       title: 'Problem',
@@ -99,7 +93,13 @@ export default function AdminLayout() {
           titleIcon: <Console />,
           title: 'Contests',
         },
-      ],
+        {
+          path: 'ratings',
+          titleIcon: <TimelineLineChart />,
+          title: 'Contest Ratings',
+          visible: isRatingEnabled(),
+        },
+      ].filter(child => child.visible !== false),
     },
     {
       title: 'Training',
