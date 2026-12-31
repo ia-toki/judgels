@@ -61,7 +61,8 @@ class ProblemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
         assertThat(problem.getAdditionalNote()).isEqualTo("This is a new problem");
         assertThat(problemClient.getProblem(adminToken, problem.getJid())).isEqualTo(problem);
         assertThat(problemClient.getProblemBySlug(adminToken, "problem-new")).isEqualTo(problem);
-        assertNotFound(() -> problemClient.getProblemBySlug(adminToken, "problem-a"));
+        assertNotFound(() -> problemClient.getProblemBySlug(adminToken, "problem-a"))
+                .hasMessageContaining("Problem 'problem-a' not found.");
 
         problem = problemClient.updateProblem(adminToken, problem.getJid(), new ProblemUpdateData.Builder()
                 .slug("problem-newer")

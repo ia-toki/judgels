@@ -93,9 +93,11 @@ class ProblemBundleSubmissionApiIntegrationTests extends BaseCatalogApiIntegrati
         // A submission is reachable only through its own problem.
         String otherProblemJid = createBundleProblem(ADMIN, "other-problem").getJid();
         assertNotFound(() -> submissionClient
-                .getBundleSubmissionWithAnswerById(adminToken, otherProblemJid, submission.getId()));
+                .getBundleSubmissionWithAnswerById(adminToken, otherProblemJid, submission.getId()))
+                .hasMessageContaining("Submission '" + submission.getId() + "' not found.");
         assertNotFound(() -> submissionClient
-                .regradeBundleSubmission(adminToken, otherProblemJid, submission.getJid()));
+                .regradeBundleSubmission(adminToken, otherProblemJid, submission.getJid()))
+                .hasMessageContaining("Submission '" + submission.getJid() + "' not found.");
 
         String programmingProblemJid = createProblem(ADMIN, "programming-problem").getJid();
         assertNotFound(() -> submissionClient.getBundleSubmissions(adminToken, programmingProblemJid))

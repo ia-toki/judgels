@@ -40,7 +40,7 @@ public class ContestWebResource {
 
         String actorJid = actorChecker.check(authHeader);
         // Not a 403, which would tell that the slug exists.
-        Contest contest = checkFound(contestStore.getContestBySlug(contestSlug)
+        Contest contest = checkFound("Contest", contestSlug, contestStore.getContestBySlug(contestSlug)
                 .filter(c -> contestRoleChecker.canView(actorJid, c)));
         return new ContestWithWebConfig.Builder()
                 .contest(contest)
@@ -57,7 +57,7 @@ public class ContestWebResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
         return new ContestWithWebConfig.Builder()
                 .contest(contest)
@@ -74,7 +74,7 @@ public class ContestWebResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
         return webConfigFetcher.fetchConfig(actorJid, contest);
     }

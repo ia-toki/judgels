@@ -227,7 +227,8 @@ class UserRoleApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void set_roles__not_found() {
-        assertNotFound(() -> roleClient.setRoles(adminToken, "bogus", ADMIN_ROLES));
+        assertNotFound(() -> roleClient.setRoles(adminToken, "bogus", ADMIN_ROLES))
+                .hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test

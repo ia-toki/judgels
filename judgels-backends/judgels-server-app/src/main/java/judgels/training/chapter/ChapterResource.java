@@ -58,7 +58,7 @@ public class ChapterResource {
         String actorJid = actorChecker.check(authHeader);
         checkAllowed(roleChecker.isAdmin(actorJid));
 
-        return checkFound(chapterStore.getChapterBySlug(chapterSlug));
+        return checkFound("Chapter", chapterSlug, chapterStore.getChapterBySlug(chapterSlug));
     }
 
     @POST
@@ -88,7 +88,7 @@ public class ChapterResource {
             ChapterUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Chapter chapter = checkFound(chapterStore.getChapterByJid(chapterJid));
+        Chapter chapter = checkFound("Chapter", chapterJid, chapterStore.getChapterByJid(chapterJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
         checkSlugValid(data.getSlug(), chapter.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);

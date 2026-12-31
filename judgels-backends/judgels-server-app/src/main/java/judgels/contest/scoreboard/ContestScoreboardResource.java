@@ -57,7 +57,7 @@ public class ContestScoreboardResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(scoreboardRoleChecker.canViewDefault(actorJid, contest));
 
         boolean canManage = scoreboardRoleChecker.canManage(actorJid, contest);
@@ -100,7 +100,7 @@ public class ContestScoreboardResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(scoreboardRoleChecker.canManage(actorJid, contest));
 
         scoreboardIncrementalMarker.invalidateMark(contestJid);

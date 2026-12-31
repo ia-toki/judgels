@@ -69,7 +69,7 @@ public class ContestClarificationResource {
             ContestClarificationData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(clarificationRoleChecker.canCreate(actorJid, contest));
         checkTitleValid(data.getTitle());
 
@@ -96,7 +96,7 @@ public class ContestClarificationResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(clarificationRoleChecker.canViewOwn(actorJid, contest));
 
         boolean canSupervise = clarificationRoleChecker.canSupervise(actorJid, contest);
@@ -171,9 +171,10 @@ public class ContestClarificationResource {
             ContestClarificationAnswerData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(clarificationRoleChecker.canManage(actorJid, contest));
-        checkFound(clarificationStore.getClarification(contestJid, clarificationJid));
+        checkFound(
+                "Clarification", clarificationJid, clarificationStore.getClarification(contestJid, clarificationJid));
 
         ContestClarification clarification = clarificationStore.answerClarification(
                 contestJid,

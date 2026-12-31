@@ -366,7 +366,7 @@ public class ProblemGradingResource {
 
     // Only a programming problem is graded by an engine; a bundle problem has no grading files.
     private void checkProgramming(String problemJid) {
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.PROGRAMMING) {
             throw new NotFoundException("The problem is not a programming problem.");
         }

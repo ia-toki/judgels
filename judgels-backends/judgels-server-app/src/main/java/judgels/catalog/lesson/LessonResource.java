@@ -96,7 +96,7 @@ public class LessonResource {
             @PathParam("lessonJid") String lessonJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canView(actorJid, lesson));
 
         return lesson;
@@ -112,7 +112,7 @@ public class LessonResource {
 
         String actorJid = actorChecker.check(authHeader);
         // Not a 403, which would tell that the slug exists.
-        return checkFound(lessonStore.getLessonBySlug(lessonSlug)
+        return checkFound("Lesson", lessonSlug, lessonStore.getLessonBySlug(lessonSlug)
                 .filter(lesson -> roleChecker.canView(actorJid, lesson)));
     }
 
@@ -127,7 +127,7 @@ public class LessonResource {
             LessonUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canEdit(actorJid, lesson));
         checkSlugValid(data.getSlug(), lesson.getSlug());
 
@@ -140,6 +140,6 @@ public class LessonResource {
 
         lessonStore.updateLesson(lessonJid, data);
 
-        return checkFound(lessonStore.getLessonByJid(lessonJid));
+        return checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
     }
 }

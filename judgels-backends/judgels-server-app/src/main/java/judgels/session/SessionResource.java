@@ -2,13 +2,13 @@ package judgels.session;
 
 import static jakarta.ws.rs.core.HttpHeaders.AUTHORIZATION;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
-import static judgels.core.JudgelsRequestChecks.checkFound;
 
 import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -75,7 +75,10 @@ public class SessionResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork
     public Session logInWithGoogle(GoogleCredentials credentials) {
-        String email = checkFound(googleAuth).verifyIdToken(credentials.getIdToken()).getEmail();
+        String email = googleAuth
+                .orElseThrow(() -> new NotFoundException("Google login is disabled."))
+                .verifyIdToken(credentials.getIdToken())
+                .getEmail();
 
         User user = userStore.getUserByEmail(email).orElseThrow(ForbiddenException::new);
         return sessionStore.createSession(SessionTokenGenerator.newToken(), user.getJid());

@@ -116,7 +116,8 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG)));
 
-        assertNotFound(() -> problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "C"));
+        assertNotFound(() -> problemSetProblemClient.getProblem(userToken, problemSet.getJid(), "C"))
+                .hasMessageContaining("Problem 'C' not found.");
     }
 
     @Test
@@ -124,7 +125,8 @@ class ProblemSetProblemApiIntegrationTests extends BaseTrainingApiIntegrationTes
         problemSetProblemClient.setProblems(adminToken, problemSet.getJid(), List.of(
                 problemSetProblemData("A", PROBLEM_1_SLUG)));
 
-        assertNotFound(() -> problemSetProblemClient.getProblemEditorial(userToken, problemSet.getJid(), "A"));
+        assertNotFound(() -> problemSetProblemClient.getProblemEditorial(userToken, problemSet.getJid(), "A"))
+                .hasMessageContaining("The problem has no editorial.");
     }
 
     @Test

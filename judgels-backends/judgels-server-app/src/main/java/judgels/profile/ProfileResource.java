@@ -38,7 +38,7 @@ public class ProfileResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ProfileDetails getProfileByUsername(@PathParam("username") String username) {
-        return checkFound(profileStore.getProfileDetailsByUsername(clock.instant(), username));
+        return checkFound("User", username, profileStore.getProfileDetailsByUsername(clock.instant(), username));
     }
 
     @GET
@@ -46,6 +46,6 @@ public class ProfileResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ProfileDetails getProfile(@PathParam("userJid") String userJid) {
-        return checkFound(profileStore.getProfileDetails(clock.instant(), userJid));
+        return checkFound("User", userJid, profileStore.getProfileDetails(clock.instant(), userJid));
     }
 }

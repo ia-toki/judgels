@@ -111,7 +111,7 @@ public class UserRoleResource {
         String actorJid = actorChecker.check(authHeader);
         Set<UserRole> manageableRoles = roleChecker.getManageableRoles(actorJid);
         checkAllowed(!manageableRoles.isEmpty());
-        checkFound(userStore.getUserByJid(userJid));
+        checkFound("User", userJid, userStore.getUserByJid(userJid));
 
         checkRoles(roles, manageableRoles);
         checkAllowed(!isSuperadmin(userJid));

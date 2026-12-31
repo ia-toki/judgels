@@ -36,7 +36,8 @@ class UserAvatarApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
 
     @Test
     void delete_avatar__not_found() {
-        assertNotFound(() -> avatarClient.deleteAvatar(superadminToken, "bogus"));
+        assertNotFound(() -> avatarClient.deleteAvatar(superadminToken, "bogus"))
+                .hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test

@@ -55,7 +55,7 @@ class ContestHistoryApiIntegrationTests extends BaseContestApiIntegrationTests {
 
     @Test
     void get_public_history__not_found() {
-        assertNotFound(() -> historyClient.getPublicHistory("bogus"));
+        assertNotFound(() -> historyClient.getPublicHistory("bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 
     // No API sets the final rank.

@@ -55,7 +55,7 @@ public class ProblemPartnerResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.isAuthorOrAbove(actorJid, problem));
 
         List<ProblemPartner> partners = partnerStore.getPartners(problemJid);
@@ -75,7 +75,7 @@ public class ProblemPartnerResource {
             List<ProblemPartnerData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.isAuthorOrAbove(actorJid, problem));
 
         Set<String> usernames = data.stream().map(ProblemPartnerData::getUsername).collect(Collectors.toSet());

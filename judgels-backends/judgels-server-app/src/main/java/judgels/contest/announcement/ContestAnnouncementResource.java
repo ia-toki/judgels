@@ -57,7 +57,7 @@ public class ContestAnnouncementResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canViewPublished(actorJid, contest));
 
         boolean canSupervise = announcementRoleChecker.canSupervise(actorJid, contest);
@@ -92,7 +92,7 @@ public class ContestAnnouncementResource {
             ContestAnnouncementData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canManage(actorJid, contest));
         checkTitleValid(data.getTitle());
         ContestAnnouncement announcement = announcementStore.createAnnouncement(contestJid, data);
@@ -114,9 +114,9 @@ public class ContestAnnouncementResource {
             ContestAnnouncementData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(announcementRoleChecker.canManage(actorJid, contest));
-        checkFound(announcementStore.getAnnouncement(contestJid, announcementJid));
+        checkFound("Announcement", announcementJid, announcementStore.getAnnouncement(contestJid, announcementJid));
         checkTitleValid(data.getTitle());
 
         contestLogger.log(contestJid, "UPDATE_ANNOUNCEMENT", announcementJid);

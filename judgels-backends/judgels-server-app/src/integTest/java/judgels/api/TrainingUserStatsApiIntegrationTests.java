@@ -33,6 +33,6 @@ class TrainingUserStatsApiIntegrationTests extends BaseTrainingApiIntegrationTes
 
     @Test
     void get_user_stats__not_found() {
-        assertNotFound(() -> userStatsClient.getUserStats("bogus"));
+        assertNotFound(() -> userStatsClient.getUserStats("bogus")).hasMessageContaining("User 'bogus' not found.");
     }
 }

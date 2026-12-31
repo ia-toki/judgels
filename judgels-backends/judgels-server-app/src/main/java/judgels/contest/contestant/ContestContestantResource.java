@@ -68,7 +68,7 @@ public class ContestContestantResource {
             @QueryParam("page") @DefaultValue("1") int pageNumber) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canSupervise(actorJid, contest));
 
         Page<ContestContestant> contestants = contestantStore.getContestants(contestJid, pageNumber, PAGE_SIZE);
@@ -101,7 +101,7 @@ public class ContestContestantResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canViewApproved(actorJid, contest));
 
         var userJids = contestantStore.getApprovedContestantJids(contestJid);
@@ -122,7 +122,7 @@ public class ContestContestantResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canViewApproved(actorJid, contest));
 
         return contestantStore.getApprovedContestantsCount(contestJid);
@@ -136,7 +136,7 @@ public class ContestContestantResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         Profile profile = profileStore.getProfile(actorJid);
         checkAllowed(contestantRoleChecker.canRegister(actorJid, profile.getRating(), contest));
 
@@ -153,7 +153,7 @@ public class ContestContestantResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canUnregister(actorJid, contest));
 
         contestLogger.log(contestJid, "UNREGISTER_CONTEST");
@@ -170,7 +170,7 @@ public class ContestContestantResource {
             @PathParam("contestJid") String contestJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestRoleChecker.canView(actorJid, contest));
         Profile profile = profileStore.getProfile(actorJid);
 
@@ -188,7 +188,7 @@ public class ContestContestantResource {
             UsersAddData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canManage(actorJid, contest));
 
         checkArgument(data.getUsernames().size() <= 1000, "Cannot add more than 1000 users.");
@@ -213,7 +213,7 @@ public class ContestContestantResource {
             UsersRemoveData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(contestantRoleChecker.canManage(actorJid, contest));
 
         checkArgument(data.getUsernames().size() <= 100, "Cannot remove more than 100 users.");

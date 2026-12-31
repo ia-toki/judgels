@@ -105,7 +105,7 @@ public class ProblemResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
 
         return problem;
@@ -120,7 +120,7 @@ public class ProblemResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
 
         return new ProblemPermissions.Builder()
@@ -139,7 +139,7 @@ public class ProblemResource {
 
         String actorJid = actorChecker.check(authHeader);
         // Not a 403, which would tell that the slug exists.
-        return checkFound(problemStore.getProblemBySlug(problemSlug)
+        return checkFound("Problem", problemSlug, problemStore.getProblemBySlug(problemSlug)
                 .filter(problem -> roleChecker.canView(actorJid, problem)));
     }
 
@@ -154,7 +154,7 @@ public class ProblemResource {
             ProblemUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
         checkSlugValid(data.getSlug(), problem.getSlug());
 
@@ -167,7 +167,7 @@ public class ProblemResource {
 
         problemStore.updateProblem(problemJid, data);
 
-        return checkFound(problemStore.getProblemByJid(problemJid));
+        return checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
     }
 
     private static void checkGradingEngineValid(String gradingEngine) {

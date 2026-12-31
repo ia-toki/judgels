@@ -80,7 +80,8 @@ class CourseChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         createChapter("chapter");
         courseChapterClient.setChapters(adminToken, course.getJid(), List.of(courseChapterData("A", "chapter")));
 
-        assertNotFound(() -> courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "C"));
+        assertNotFound(() -> courseChapterClient.getChapter(tokenOf(GUEST), course.getJid(), "C"))
+                .hasMessageContaining("Chapter 'C' not found.");
     }
 
     @Test

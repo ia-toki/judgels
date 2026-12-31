@@ -37,7 +37,8 @@ class ArchiveApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(archive.getDescription()).isEqualTo("This is a new archive");
         assertThat(archiveClient.getArchives(userToken).getData()).containsExactly(archiveB, archive);
         assertThat(archiveClient.getArchiveBySlug(tokenOf(GUEST), "archive-new")).isEqualTo(archive);
-        assertNotFound(() -> archiveClient.getArchiveBySlug(tokenOf(GUEST), "archive-a"));
+        assertNotFound(() -> archiveClient.getArchiveBySlug(tokenOf(GUEST), "archive-a"))
+                .hasMessageContaining("Archive 'archive-a' not found.");
     }
 
     @Test

@@ -100,7 +100,7 @@ public class ProblemTagResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
 
         return tagStore.findTopicTags(problemJid);
@@ -116,7 +116,7 @@ public class ProblemTagResource {
             Set<String> topicTags) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
 
         Set<String> knownTags = Sets.union(Set.copyOf(ProblemTags.TOPIC_TAGS), tagStore.findTopicTags(problemJid));

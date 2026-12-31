@@ -53,7 +53,7 @@ public class TrainingUserStatsResource {
     @UnitOfWork(readOnly = true)
     public UserStats getUserStats(@QueryParam("username") String username) {
         checkRequired("username", username);
-        String userJid = checkFound(userStore.translateUsernameToJid(username));
+        String userJid = checkFound("User", username, userStore.translateUsernameToJid(username));
         return statsStore.getUserStats(userJid);
     }
 }

@@ -80,8 +80,10 @@ class ProblemSubmissionApiIntegrationTests extends BaseCatalogApiIntegrationTest
 
         assertThat(submissionClient.getSubmissions(adminToken, problemJid).getData().getPage()).isEmpty();
         assertNotFound(() -> submissionClient
-                .getSubmissionWithSourceById(adminToken, problemJid, otherSubmission.getId()));
-        assertNotFound(() -> submissionClient.regradeSubmission(adminToken, problemJid, otherSubmission.getJid()));
+                .getSubmissionWithSourceById(adminToken, problemJid, otherSubmission.getId()))
+                .hasMessageContaining("Submission '" + otherSubmission.getId() + "' not found.");
+        assertNotFound(() -> submissionClient.regradeSubmission(adminToken, problemJid, otherSubmission.getJid()))
+                .hasMessageContaining("Submission '" + otherSubmission.getJid() + "' not found.");
 
         String bundleProblemJid = createBundleProblem(ADMIN, "bundle-problem").getJid();
         assertNotFound(() -> submissionClient.getSubmissions(adminToken, bundleProblemJid))

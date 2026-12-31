@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -80,7 +81,7 @@ public class ProblemSetProblemResource {
             @PathParam("problemSetJid") String problemSetJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
         List<ProblemSetProblem> problems = problemStore.getProblems(problemSetJid);
 
@@ -112,9 +113,9 @@ public class ProblemSetProblemResource {
             @PathParam("problemAlias") String problemAlias) {
 
         actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
-        return checkFound(problemStore.getProblemByAlias(problemSetJid, problemAlias));
+        return checkFound("Problem", problemAlias, problemStore.getProblemByAlias(problemSetJid, problemAlias));
     }
 
     @GET
@@ -130,9 +131,10 @@ public class ProblemSetProblemResource {
             @QueryParam("language") Optional<String> language) {
 
         actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
-        ProblemSetProblem problem = checkFound(problemStore.getProblemByAlias(problemSetJid, problemAlias));
+        ProblemSetProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(problemSetJid, problemAlias));
         String problemJid = problem.getProblemJid();
         ProblemInfo problemInfo = problemService.getProblem(problemJid);
 
@@ -173,9 +175,10 @@ public class ProblemSetProblemResource {
             @PathParam("problemAlias") String problemAlias) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
-        ProblemSetProblem problem = checkFound(problemStore.getProblemByAlias(problemSetJid, problemAlias));
+        ProblemSetProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(problemSetJid, problemAlias));
         String problemJid = problem.getProblemJid();
         Set<String> problemJids = ImmutableSet.of(problemJid);
 
@@ -218,10 +221,13 @@ public class ProblemSetProblemResource {
             @PathParam("problemAlias") String problemAlias,
             @QueryParam("language") Optional<String> language) {
 
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
-        ProblemSetProblem problem = checkFound(problemStore.getProblemByAlias(problemSetJid, problemAlias));
-        ProblemEditorialInfo editorial = checkFound(problemService.getProblemEditorial(req, uriInfo, problem.getProblemJid(), language));
+        ProblemSetProblem problem = checkFound(
+                "Problem", problemAlias, problemStore.getProblemByAlias(problemSetJid, problemAlias));
+        ProblemEditorialInfo editorial = problemService
+                .getProblemEditorial(req, uriInfo, problem.getProblemJid(), language)
+                .orElseThrow(() -> new NotFoundException("The problem has no editorial."));
         return new ProblemSetProblemEditorialResponse.Builder()
                 .editorial(editorial)
                 .build();
@@ -236,7 +242,7 @@ public class ProblemSetProblemResource {
             List<ProblemSetProblemData> data) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
 
         Set<String> aliases = data.stream().map(ProblemSetProblemData::getAlias).collect(Collectors.toSet());

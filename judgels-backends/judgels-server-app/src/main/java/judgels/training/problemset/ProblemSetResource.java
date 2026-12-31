@@ -122,7 +122,7 @@ public class ProblemSetResource {
             @PathParam("problemSetJid") String problemSetJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        checkFound("Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
 
         ProblemSetProgress progress = statsStore
                 .getProblemSetProgressesMap(actorJid, ImmutableSet.of(problemSetJid))
@@ -137,7 +137,7 @@ public class ProblemSetResource {
     @Produces(APPLICATION_JSON)
     @UnitOfWork(readOnly = true)
     public ProblemSet getProblemSetBySlug(@PathParam("problemSetSlug") String problemSetSlug) {
-        return checkFound(problemSetStore.getProblemSetBySlug(problemSetSlug));
+        return checkFound("Problem set", problemSetSlug, problemSetStore.getProblemSetBySlug(problemSetSlug));
     }
 
     @GET
@@ -146,7 +146,7 @@ public class ProblemSetResource {
     @UnitOfWork(readOnly = true)
     public ProblemSet searchProblemSet(@QueryParam("contestJid") String contestJid) {
         checkRequired("contestJid", contestJid);
-        return checkFound(problemSetStore.getProblemSetByContestJid(contestJid));
+        return checkFound("Problem set of contest", contestJid, problemSetStore.getProblemSetByContestJid(contestJid));
     }
 
     @POST
@@ -231,7 +231,8 @@ public class ProblemSetResource {
             ProblemSetUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        ProblemSet problemSet = checkFound(problemSetStore.getProblemSetByJid(problemSetJid));
+        ProblemSet problemSet = checkFound(
+                "Problem set", problemSetJid, problemSetStore.getProblemSetByJid(problemSetJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
         checkSlugValid(data.getSlug(), problemSet.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);

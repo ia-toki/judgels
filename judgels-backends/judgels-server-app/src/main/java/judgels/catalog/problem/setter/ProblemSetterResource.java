@@ -54,7 +54,7 @@ public class ProblemSetterResource {
             @PathParam("problemJid") String problemJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
 
         Map<ProblemSetterRole, List<String>> setterJidsMap = problemStore.getProblemSetters(problemJid);
@@ -77,7 +77,7 @@ public class ProblemSetterResource {
             Map<ProblemSetterRole, List<String>> setterUsernamesMap) {
 
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
 
         setterUsernamesMap.forEach((role, setterUsernames) -> checkArgument(

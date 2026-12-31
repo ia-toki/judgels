@@ -123,7 +123,8 @@ class ContestAnnouncementApiIntegrationTests extends BaseContestApiIntegrationTe
                         .title("Welcome!")
                         .content("Good luck")
                         .status(PUBLISHED)
-                        .build()));
+                        .build()))
+                .hasMessageContaining("Announcement '" + announcement.getJid() + "' not found.");
 
         assertThat(getAnnouncements(MANAGER)).containsExactly(announcement);
     }

@@ -71,7 +71,7 @@ public class CourseResource {
 
         actorChecker.check(authHeader);
 
-        return checkFound(courseStore.getCourseBySlug(courseSlug));
+        return checkFound("Course", courseSlug, courseStore.getCourseBySlug(courseSlug));
     }
 
     @POST
@@ -101,7 +101,7 @@ public class CourseResource {
             CourseUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Course course = checkFound(courseStore.getCourseByJid(courseJid));
+        Course course = checkFound("Course", courseJid, courseStore.getCourseByJid(courseJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
         checkSlugValid(data.getSlug(), course.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);

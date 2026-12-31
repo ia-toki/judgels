@@ -23,14 +23,14 @@ public class ProblemAccessChecker {
 
     public String checkCanView(AuthHeader authHeader, String problemJid) {
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canView(actorJid, problem));
         return actorJid;
     }
 
     public String checkCanEdit(AuthHeader authHeader, String problemJid) {
         String actorJid = actorChecker.check(authHeader);
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         checkAllowed(roleChecker.canEdit(actorJid, problem));
         return actorJid;
     }

@@ -29,7 +29,8 @@ class ChapterApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(chapter.getName()).isEqualTo("New Chapter");
         assertThat(chapterClient.getChapters(adminToken).getData()).containsExactly(chapterB, chapter);
         assertThat(chapterClient.getChapterBySlug(adminToken, "chapter-new")).isEqualTo(chapter);
-        assertNotFound(() -> chapterClient.getChapterBySlug(adminToken, "chapter-a"));
+        assertNotFound(() -> chapterClient.getChapterBySlug(adminToken, "chapter-a"))
+                .hasMessageContaining("Chapter 'chapter-a' not found.");
     }
 
     @Test

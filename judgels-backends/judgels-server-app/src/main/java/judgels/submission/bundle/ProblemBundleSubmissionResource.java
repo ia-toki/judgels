@@ -86,12 +86,16 @@ public class ProblemBundleSubmissionResource {
         Problem problem = checkFoundBundle(problemJid);
         checkAllowed(roleChecker.canView(actorJid, problem));
 
-        BundleSubmission submission = checkFoundInProblem(submissionStore.getSubmissionById(submissionId), problemJid);
+        BundleSubmission submission = checkFoundInProblem(
+                submissionId, submissionStore.getSubmissionById(submissionId), problemJid);
 
         return new ProblemBundleSubmissionWithAnswerResponse.Builder()
                 .data(submission)
                 .answer(bundleSubmitter.createBundleAnswerFromPastSubmission(submission.getJid()))
-                .profile(checkFound(Optional.ofNullable(profileStore.getProfile(submission.getAuthorJid()))))
+                .profile(checkFound(
+                        "User",
+                        submission.getAuthorJid(),
+                        Optional.ofNullable(profileStore.getProfile(submission.getAuthorJid()))))
                 .build();
     }
 
@@ -132,7 +136,7 @@ public class ProblemBundleSubmissionResource {
         checkAllowed(roleChecker.canEdit(actorJid, problem));
 
         bundleSubmitter.regradeSubmission(
-                checkFoundInProblem(submissionStore.getSubmissionByJid(submissionJid), problemJid));
+                checkFoundInProblem(submissionJid, submissionStore.getSubmissionByJid(submissionJid), problemJid));
     }
 
     @POST
@@ -157,14 +161,16 @@ public class ProblemBundleSubmissionResource {
 
     // Only a bundle problem is answered as a whole; a programming problem takes source code.
     private Problem checkFoundBundle(String problemJid) {
-        Problem problem = checkFound(problemStore.getProblemByJid(problemJid));
+        Problem problem = checkFound("Problem", problemJid, problemStore.getProblemByJid(problemJid));
         if (problem.getType() != ProblemType.BUNDLE) {
             throw new NotFoundException("The problem is not a bundle problem.");
         }
         return problem;
     }
 
-    private static BundleSubmission checkFoundInProblem(Optional<BundleSubmission> submission, String problemJid) {
-        return checkFound(submission.filter(s -> s.getProblemJid().equals(problemJid)));
+    private static BundleSubmission checkFoundInProblem(
+            Object submissionId, Optional<BundleSubmission> submission, String problemJid) {
+
+        return checkFound("Submission", submissionId, submission.filter(s -> s.getProblemJid().equals(problemJid)));
     }
 }

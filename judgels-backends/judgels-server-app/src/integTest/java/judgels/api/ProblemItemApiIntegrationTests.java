@@ -157,9 +157,12 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
                 .containsExactly(item1Jid, item2Jid);
         assertThat(itemClient.getItem(adminToken, problemJid, item1Jid, null).getNumber()).contains(1);
 
-        assertNotFound(() -> itemClient.moveItemUp(adminToken, problemJid, item3Jid));
-        assertNotFound(() -> itemClient.moveItemDown(adminToken, problemJid, item3Jid));
-        assertNotFound(() -> itemClient.deleteItem(adminToken, problemJid, item3Jid));
+        assertNotFound(() -> itemClient.moveItemUp(adminToken, problemJid, item3Jid))
+                .hasMessageContaining("Item '" + item3Jid + "' not found.");
+        assertNotFound(() -> itemClient.moveItemDown(adminToken, problemJid, item3Jid))
+                .hasMessageContaining("Item '" + item3Jid + "' not found.");
+        assertNotFound(() -> itemClient.deleteItem(adminToken, problemJid, item3Jid))
+                .hasMessageContaining("Item '" + item3Jid + "' not found.");
     }
 
     @Test
@@ -224,13 +227,15 @@ class ProblemItemApiIntegrationTests extends BaseCatalogApiIntegrationTests {
     void create_update_get_items__not_found() {
         String problemJid = createBundleProblem(ADMIN, "problem").getJid();
 
-        assertNotFound(() -> itemClient.getItem(adminToken, problemJid, "bogus", null));
+        assertNotFound(() -> itemClient.getItem(adminToken, problemJid, "bogus", null))
+                .hasMessageContaining("Item 'bogus' not found.");
         assertNotFound(() -> itemClient.updateItem(
                 adminToken,
                 problemJid,
                 "bogus",
                 "en-US",
-                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))));
+                itemUpdateData(ItemType.ESSAY, "", essayConfig(10))))
+                .hasMessageContaining("Item 'bogus' not found.");
 
         Problem programmingProblem = createProblem(ADMIN, "programming-problem");
         assertNotFound(() -> itemClient.getItems(adminToken, programmingProblem.getJid(), null))

@@ -243,7 +243,8 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 .build()))
                 .hasMessageContaining("The password cannot be empty.");
 
-        assertNotFound(() -> userClient.getUserByUsername(adminToken, "hani"));
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "hani"))
+                .hasMessageContaining("User 'hani' not found.");
     }
 
     @Test
@@ -276,8 +277,9 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
     void get_update_export_users__not_found() {
         assertNotFound(() -> userClient.exportUsers(adminToken, List.of(USER, "bogus")))
                 .hasMessageContaining("User 'bogus' not found.");
-        assertNotFound(() -> userClient.getUser(adminToken, "bogus"));
-        assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()));
+        assertNotFound(() -> userClient.getUser(adminToken, "bogus")).hasMessageContaining("User 'bogus' not found.");
+        assertNotFound(() -> userClient.updateUser(adminToken, "bogus", new UserUpdateData.Builder().build()))
+                .hasMessageContaining("User 'bogus' not found.");
     }
 
     @Test
@@ -298,7 +300,8 @@ class UserApiIntegrationTests extends BaseJudgelsApiIntegrationTests {
                 + "putu,123\n"))
                 .hasMessageContaining("Row 3: expected 3 columns but found 2.");
         // Nothing is imported when a row is bad.
-        assertNotFound(() -> userClient.getUserByUsername(adminToken, "oki"));
+        assertNotFound(() -> userClient.getUserByUsername(adminToken, "oki"))
+                .hasMessageContaining("User 'oki' not found.");
 
         assertBadRequest(() -> userClient.importUsers(adminToken, "username,password,email\n"
                 + "oki,123,mimi@domain.com\n"))

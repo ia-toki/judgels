@@ -106,7 +106,7 @@ public class LessonVersionResource {
             @PathParam("lessonJid") String lessonJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canView(actorJid, lesson));
 
         return lessonStore.userCloneExists(actorJid, lessonJid);
@@ -128,7 +128,7 @@ public class LessonVersionResource {
     // so they must not create one.
     private String checkCanEdit(AuthHeader authHeader, String lessonJid) {
         String actorJid = actorChecker.check(authHeader);
-        Lesson lesson = checkFound(lessonStore.getLessonByJid(lessonJid));
+        Lesson lesson = checkFound("Lesson", lessonJid, lessonStore.getLessonByJid(lessonJid));
         checkAllowed(roleChecker.canEdit(actorJid, lesson));
         return actorJid;
     }

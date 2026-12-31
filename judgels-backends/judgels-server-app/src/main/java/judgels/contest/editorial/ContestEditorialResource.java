@@ -11,6 +11,7 @@ import io.dropwizard.hibernate.UnitOfWork;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -64,10 +65,11 @@ public class ContestEditorialResource {
             @QueryParam("language") Optional<String> language) {
 
         String actorJid = actorChecker.check(authHeader);
-        Contest contest = checkFound(contestStore.getContestByJid(contestJid));
+        Contest contest = checkFound("Contest", contestJid, contestStore.getContestByJid(contestJid));
         checkAllowed(roleChecker.canView(actorJid, contest));
 
-        EditorialModuleConfig config = checkFound(contestModuleStore.getEditorialModuleConfig(contestJid));
+        EditorialModuleConfig config = contestModuleStore.getEditorialModuleConfig(contestJid)
+                .orElseThrow(() -> new NotFoundException("The contest has no editorial."));
 
         List<ContestProblem> problems = problemStore.getProblems(contestJid);
 

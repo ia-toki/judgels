@@ -287,7 +287,8 @@ public class TrainingItemSubmissionResource {
             @PathParam("submissionJid") String submissionJid) {
 
         String actorJid = actorChecker.check(authHeader);
-        ItemSubmission submission = checkFound(submissionStore.getSubmissionByJid(submissionJid));
+        ItemSubmission submission = checkFound(
+                "Submission", submissionJid, submissionStore.getSubmissionByJid(submissionJid));
         checkAllowed(submissionRoleChecker.canManage(actorJid));
 
         itemSubmissionRegrader.regradeSubmission(submission);

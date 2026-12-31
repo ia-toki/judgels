@@ -55,7 +55,7 @@ public class ArchiveResource {
 
         actorChecker.check(authHeader);
 
-        return checkFound(archiveStore.getArchiveBySlug(archiveSlug));
+        return checkFound("Archive", archiveSlug, archiveStore.getArchiveBySlug(archiveSlug));
     }
 
     @POST
@@ -85,7 +85,7 @@ public class ArchiveResource {
             ArchiveUpdateData data) {
 
         String actorJid = actorChecker.check(authHeader);
-        Archive archive = checkFound(archiveStore.getArchiveByJid(archiveJid));
+        Archive archive = checkFound("Archive", archiveJid, archiveStore.getArchiveByJid(archiveJid));
         checkAllowed(roleChecker.isAdmin(actorJid));
         checkSlugValid(data.getSlug(), archive.getSlug());
         data.getName().ifPresent(JudgelsRequestChecks::checkNameValid);

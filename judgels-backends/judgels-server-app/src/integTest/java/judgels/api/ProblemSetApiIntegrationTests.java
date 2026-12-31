@@ -60,7 +60,8 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         assertThat(problemSet.getDescription()).isEqualTo("This is a new problem set");
         assertThat(problemSet.getContestTime()).isEqualTo(Instant.ofEpochSecond(2));
         assertThat(problemSetClient.getProblemSetBySlug(userToken, "problem-set-new")).isEqualTo(problemSet);
-        assertNotFound(() -> problemSetClient.getProblemSetBySlug(userToken, "problem-set-a"));
+        assertNotFound(() -> problemSetClient.getProblemSetBySlug(userToken, "problem-set-a"))
+                .hasMessageContaining("Problem set 'problem-set-a' not found.");
     }
 
     @Test
@@ -139,7 +140,8 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
 
     @Test
     void get_problem_set_stats__not_found() {
-        assertNotFound(() -> problemSetClient.getProblemSetStats(userToken, "bogus"));
+        assertNotFound(() -> problemSetClient.getProblemSetStats(userToken, "bogus"))
+                .hasMessageContaining("Problem set 'bogus' not found.");
     }
 
     @Test
@@ -148,8 +150,10 @@ class ProblemSetApiIntegrationTests extends BaseTrainingApiIntegrationTests {
         createProblemSetFromContest(CONTEST_1_SLUG);
         Contest otherContest = createContest(CONTEST_2_SLUG);
 
-        assertNotFound(() -> problemSetClient.searchProblemSet(otherContest.getJid()));
-        assertNotFound(() -> problemSetClient.searchProblemSet("bogus"));
+        assertNotFound(() -> problemSetClient.searchProblemSet(otherContest.getJid()))
+                .hasMessageContaining("Problem set of contest '" + otherContest.getJid() + "' not found.");
+        assertNotFound(() -> problemSetClient.searchProblemSet("bogus"))
+                .hasMessageContaining("Problem set of contest 'bogus' not found.");
     }
 
     @Test
