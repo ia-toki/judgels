@@ -1,4 +1,4 @@
-FROM alpine:3.21.3
+FROM alpine:3.25.1
 
 RUN apk --no-cache add binutils openjdk17-jdk openjdk17-jmods
 RUN /usr/lib/jvm/java-17-openjdk/bin/jlink \
@@ -8,7 +8,7 @@ RUN /usr/lib/jvm/java-17-openjdk/bin/jlink \
     --output "/judgels/java"
 
 
-FROM alpine:3.21.3
+FROM alpine:3.25.1
 
 ENV JAVA_HOME=/judgels/java
 ENV PATH="$PATH:$JAVA_HOME/bin"
