@@ -196,7 +196,7 @@ class ContestClarificationApiIntegrationTests extends BaseContestApiIntegrationT
         params.status = "BOGUS";
 
         assertBadRequest(() -> clarificationClient.getClarifications(supervisorAToken, contest.getJid(), params))
-                .hasMessageContaining("Query param 'status' has an invalid value");
+                .hasMessageContaining("query param status must be one of [ASKED, ANSWERED]");
     }
 
     @Test

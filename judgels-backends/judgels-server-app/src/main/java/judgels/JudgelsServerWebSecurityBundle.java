@@ -5,7 +5,7 @@ import io.dropwizard.core.setup.Environment;
 import jakarta.servlet.DispatcherType;
 import java.util.EnumSet;
 import judgels.WebSecurityConfiguration.CorsConfiguration;
-import org.eclipse.jetty.servlets.CrossOriginFilter;
+import org.eclipse.jetty.ee10.servlets.CrossOriginFilter;
 
 public class JudgelsServerWebSecurityBundle implements ConfiguredBundle<JudgelsServerApplicationConfiguration> {
     @Override
