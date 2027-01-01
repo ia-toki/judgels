@@ -1,27 +1,71 @@
-/**
- * CSS files with the .module.css suffix will be treated as CSS modules
- * and scoped locally.
- */
-
-.heroBanner {
-  padding: 4rem 0;
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.heroBanner img {
-  height: 100px;
-}
-
-@media screen and (max-width: 996px) {
-  .heroBanner {
-    padding: 2rem;
-  }
-}
-
-.buttons {
-  display: flex;
+.hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem 3rem;
   align-items: center;
-  justify-content: center;
+  margin: 12px 12px 0;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1.25rem, 3.5vw, 3.5rem);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-paper);
+}
+
+.title {
+  /* Offsets the space on the left of the letters, to align with the text below. */
+  margin: 0 0 0 -0.03em;
+  font-family: 'JetBrains Mono Variable', var(--ifm-font-family-monospace);
+  font-size: clamp(1.9rem, 3.7vw, 3.8rem);
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+  word-spacing: -0.15em;
+  text-wrap: balance;
+}
+
+.text {
+  max-width: 34rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.text a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.illustration {
+  max-width: 40rem;
+  justify-self: end;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(3rem, 6vw, 5.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  list-style: none;
+}
+
+.featureTitle {
+  font-size: 1.4rem;
+}
+
+@media (max-width: 996px) {
+  .hero,
+  .features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .illustration {
+    justify-self: center;
+  }
 }

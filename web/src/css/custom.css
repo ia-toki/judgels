@@ -1,67 +1,93 @@
-/**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
- */
+/* The design is based on https://github.com/kompetitif/kompetitif.id. */
 
-/* You can override the default Infima variables here. */
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
 :root {
-  --ifm-color-primary: #3b73b9;
-  --ifm-color-primary-dark: #29784c;
-  --ifm-color-primary-darker: #277148;
-  --ifm-color-primary-darkest: #205d3b;
-  --ifm-color-primary-light: #33925d;
-  --ifm-color-primary-lighter: #359962;
-  --ifm-color-primary-lightest: #3cad6e;
-  --ifm-code-font-size: 95%;
-  --ifm-navbar-background-color: #334155;
-  --ifm-navbar-link-color: #e3e3e3;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --site-ink: #201b15;
+  --site-border: #51473d;
+  --site-radius: 6px;
+
+  /* Graph paper. */
+  --site-paper:
+    linear-gradient(rgb(32 27 21 / 5%) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgb(32 27 21 / 5%) 1px, transparent 1px) 0 0 / 24px
+      24px,
+    #e1ecfa;
+
+  --ifm-global-radius: 4px;
+
+  --ifm-font-family-base:
+    'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --ifm-heading-font-weight: 800;
+
+  --ifm-background-color: #fdfdfd;
+  --ifm-background-surface-color: #fdfdfd;
+  --ifm-font-color-base: var(--site-ink);
+  --ifm-heading-color: var(--site-ink);
+  --ifm-navbar-link-color: var(--site-ink);
+
+  --ifm-color-primary: #111111;
+  --ifm-color-primary-dark: #0b0b0b;
+  --ifm-color-primary-darker: #080808;
+  --ifm-color-primary-darkest: #000000;
+  --ifm-color-primary-light: #2b2b2b;
+  --ifm-color-primary-lighter: #333333;
+  --ifm-color-primary-lightest: #4a4a4a;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
-  --ifm-color-primary: #3b73b9;
-  --ifm-color-primary-dark: #21af90;
-  --ifm-color-primary-darker: #1fa588;
-  --ifm-color-primary-darkest: #1a8870;
-  --ifm-color-primary-light: #29d5b0;
-  --ifm-color-primary-lighter: #32d8b4;
-  --ifm-color-primary-lightest: #4fddbf;
-  --ifm-link-color: #60a5fa;
-  --ifm-background-color: #1f2937 !important;
-  --ifm-background-surface-color: #334155 !important;
-  --ifm-navbar-link-hover-color: var(--ifm-link-color);
-  --ifm-footer-background-color: var(--ifm-background-surface-color);
-  --ifm-breadcrumb-color-active: #e3e3e3;
-  --ifm-menu-color-active: #e3e3e3;
-  --ifm-menu-color-background-active: var(--ifm-background-surface-color);
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+.markdown a:not(.hash-link) {
+  text-decoration: underline;
 }
 
-.hero__title {
-  font-size: 4rem;
-  color: var(--ifm-navbar-link-color);
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
 }
 
-.hero__subtitle {
-  color: var(--ifm-navbar-link-color);
+/* Navbar */
+
+/* A border that does not take up space. */
+.navbar {
+  box-shadow: 0 1px 0 var(--ifm-color-emphasis-300);
 }
 
-[data-theme='light'] .hero__title, [data-theme='light'] .hero__subtitle {
-  color: white;
+/* Like the homepage title. */
+.navbar__title {
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
-.navbar__link--active {
-  background-color: #e3e3e3;
-  border-radius: 0.25rem;
-  color: var(--ifm-navbar-background-color);
+.navbar__link {
+  border-radius: var(--ifm-global-radius);
 }
 
+.navbar__items .navbar__link:hover {
+  background-color: var(--ifm-color-emphasis-100);
+}
+
+.navbar__link--active,
+.menu__link--active,
 .table-of-contents__link--active {
-  color: var(--ifm-link-color);
+  font-weight: var(--ifm-font-weight-bold);
 }
 
-pre.prism-code {
-  background-color: var(--ifm-code-background);
+/* Footer */
+
+.footer {
+  --ifm-footer-background-color: transparent;
+  --ifm-footer-color: var(--site-ink);
+  --ifm-footer-link-color: var(--site-ink);
+
+  border-top: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.footer__copyright a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
