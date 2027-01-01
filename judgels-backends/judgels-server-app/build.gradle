@@ -21,9 +21,9 @@ dependencies {
     implementation "org.apache.commons:commons-text:$apacheCommonsTextVersion"
     implementation "org.eclipse.jgit:org.eclipse.jgit:5.13.5.202508271544-r"
 
-    implementation "com.amazonaws:aws-java-sdk-s3:$awsJavaSdkS3Version"
-    implementation "javax.xml.bind:jaxb-api:$awsJaxbVersion"
-    implementation "org.glassfish.jaxb:jaxb-runtime:$awsJaxbVersion"
+    implementation("software.amazon.awssdk:s3:$awsSdkVersion") {
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    }
     implementation "org.glassfish.jersey.core:jersey-client:$jerseyVersion"
 
     implementation "io.dropwizard:dropwizard-core:$dropwizardVersion"
