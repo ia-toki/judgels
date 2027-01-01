@@ -1,0 +1,27 @@
+- name: Set up certbot
+  include_tasks: setup_certbot.yml
+  tags: always
+
+# v4 served the client, the API and the admin on three domains, each with its own site.
+# v5 serves everything on one domain, so the old sites are removed when upgrading.
+- name: Remove the v4 nginx domain configs
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/nginx/sites-enabled/judgels-client
+    - /etc/nginx/sites-available/judgels-client
+    - /etc/nginx/sites-enabled/judgels-server-api
+    - /etc/nginx/sites-available/judgels-server-api
+    - /etc/nginx/sites-enabled/judgels-server-admin
+    - /etc/nginx/sites-available/judgels-server-admin
+    - /etc/nginx/passwords/judgels-server-admin
+  notify: Reload nginx
+  tags: always
+
+- name: Configure domains
+  include_tasks: configure_domain.yml
+  loop: "{{ domains }}"
+  loop_control:
+    loop_var: domain
+  tags: always
