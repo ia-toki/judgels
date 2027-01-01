@@ -151,15 +151,14 @@ jobs:
         if: steps.changed-files.outputs.judgels-grader == '1'
         run: ./ci/scripts/build_judgels_grader.sh
 
-  deploy-web:
-    if: github.ref == 'refs/heads/master' && github.repository_owner == 'ia-toki'
+  build-web:
     runs-on: ubuntu-24.04
-    env:
-      WEB_HOST: ${{ secrets.WEB_HOST }}
-      WEB_KNOWN_HOSTS: ${{ secrets.WEB_KNOWN_HOSTS }}
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.changed-files.outputs.web }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 50
 
@@ -167,29 +166,47 @@ jobs:
         name: Check changed files
         run: python3 ci/scripts/check-changed-files.py | bash
 
-      - name: Set up node
-        if: steps.changed-files.outputs.web == '1'
-        uses: actions/setup-node@v3
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Build web
-        if: steps.changed-files.outputs.web == '1'
         run: |
           cd web
           npm ci
+          npm run typecheck
           npm run build
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: web/build
+          include-hidden-files: true
+
+  deploy-web:
+    needs: build-web
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository_owner == 'kompetitif' && needs.build-web.outputs.changed == '1'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    concurrency: deploy-web
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: build
+
       - name: Install SSH key
-        if: steps.changed-files.outputs.web == '1'
         uses: shimataro/ssh-key-action@v2
         with:
           key: ${{ secrets.WEB_PRIVATE_KEY }}
           known_hosts: ${{ secrets.WEB_KNOWN_HOSTS }}
 
-      - name: Rsync web
-        if: steps.changed-files.outputs.web == '1'
-        run: rsync -avzh web/build/ root@${WEB_HOST}:/var/www/html/judgels --delete
+      - name: Rsync
+        env:
+          WEB_HOST: ${{ secrets.WEB_HOST }}
+        run: rsync -avzh build/ "root@${WEB_HOST}:/var/www/html/judgels.kompetitif.dev" --delete
 
   deploy-tlx-staging:
     needs: build
