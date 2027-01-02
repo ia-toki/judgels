@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       rabbitmq:
-        image: rabbitmq
+        image: rabbitmq:4.4.2-management-alpine
         ports:
           - 5672:5672
     steps:
